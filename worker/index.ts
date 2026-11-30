@@ -25,22 +25,35 @@ const JSON_TYPE = contentTypes.json;
 // inline styles and images still render.
 const MEDIA_POLICY = "sandbox; default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'";
 
+// Every answer the Worker writes carries these, as public/_headers gives the files it doesn't (tests/worker.spec.ts
+// holds the two to the same list). Framing, a content policy and HSTS are left out: the site is meant to be embedded,
+// its pages run inline scripts, and HSTS belongs to the domain.
+const SECURITY: Record<string, string> = {
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'strict-origin-when-cross-origin',
+  'permissions-policy': 'camera=(), microphone=(), geolocation=()',
+};
+
+// A missing release is remembered at the edge for a minute, so a request for a version that doesn't exist costs one
+// R2 read a minute and not one each. Its answer to the client stays no-store.
+const MISSING_FOR = 60;
+
 // What a fetcher can read next, named in a 404 under /r/ and in one for a missing file.
 const REGISTRY_INDEX = 'The registry index is /r/registry.json';
 const DOCS_INDEX = 'The docs index is /llms.txt';
 
 export default {
-  async fetch(request, env): Promise<Response> {
+  async fetch(request, env, ctx): Promise<Response> {
     const { pathname } = new URL(request.url);
     if (request.method === 'OPTIONS' && pathname.startsWith('/r/')) return preflight();
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return plain(405, 'Method not allowed', { allow: 'GET, HEAD' });
     }
     const release = RELEASE.exec(pathname);
-    if (release) return fromBucket(request, env, pathname.slice(1), release[1] === 'next' ? 'next' : 'release');
+    if (release) return fromBucket(request, env, ctx, pathname.slice(1), release[1] === 'next' ? 'next' : 'release');
     if (pathname.startsWith('/r/')) return LATEST.test(pathname) ? fromAssets(request, env) : notFound(REGISTRY_INDEX);
     if (pathname.startsWith('/media/')) {
-      return MEDIA.test(pathname) ? fromBucket(request, env, pathname.slice(1), 'media') : notFound();
+      return MEDIA.test(pathname) ? fromBucket(request, env, ctx, pathname.slice(1), 'media') : notFound();
     }
     // Any other path reaches the Worker only when no asset matches it (wrangler.jsonc). A file that isn't there is a
     // 404, so a fetcher can tell it from a page, and a route gets the app's shell, with the request's method and headers.
@@ -82,34 +95,101 @@ const markdownPath = (pathname: string): string => (pathname === '/' ? '/overvie
 function varied(response: Response): Response {
   const out = new Response(response.body, response);
   out.headers.append('vary', 'Accept');
+  for (const [name, value] of Object.entries(SECURITY)) out.headers.set(name, value);
   return out;
 }
 
 // A release is readable once its registry.json exists. The publisher writes it last and refuses the release from then
 // on, so an item read after the marker is seen is final. The marker is read first: an item read alongside it could
-// capture bytes that a retry replaces before the marker appears, and serve them as immutable.
-async function fromBucket(request: Request, env: Env, key: string, kind: Kind): Promise<Response> {
+// capture bytes that a retry replaces before the marker appears, and serve them as immutable. Since a release never
+// changes, it's kept in the edge cache once read, and a missing one for MISSING_FOR seconds.
+async function fromBucket(request: Request, env: Env, ctx: ExecutionContext | undefined, key: string, kind: Kind): Promise<Response> {
   const marker = kind === 'release' && !key.endsWith('/registry.json') ? key.replace(/[^/]+$/, 'registry.json') : null;
-  let object: R2ObjectBody | null;
+  const edge = kind === 'release' && typeof caches !== 'undefined' ? caches.default : null;
+  const cacheKey = new Request(new URL(`/${key}`, request.url));
+  const remember = (response: Response) => {
+    const stored = edge?.put(cacheKey, response);
+    if (stored) ctx ? ctx.waitUntil(stored) : stored.catch(() => {});
+  };
+  const cached = await edge?.match(cacheKey);
+  if (cached) {
+    if (cached.status === 404) return notFound(REGISTRY_INDEX);
+    return respond(request, await cached.arrayBuffer(), new Headers(cached.headers), httpDate(cached.headers.get('last-modified')));
+  }
+  const missing = () => {
+    if (edge) remember(new Response(null, { status: 404, headers: { 'cache-control': `public, max-age=${MISSING_FOR}` } }));
+    return notFound(kind === 'media' ? undefined : REGISTRY_INDEX);
+  };
+  const range = kind === 'media' && request.method === 'GET' ? request.headers.get('range') : null;
+  let object: R2ObjectBody | null | undefined;
+  let part: Part | null = null;
   try {
-    if (marker && !(await env.BUCKET.head(marker))) return notFound(REGISTRY_INDEX);
-    object = await env.BUCKET.get(key);
+    if (marker && !(await env.BUCKET.head(marker))) return missing();
+    if (range) {
+      // The object's size and tag come first, to work out the part and whether If-Range still holds.
+      const found = await env.BUCKET.head(key);
+      if (!found) return missing();
+      const ifRange = request.headers.get('if-range');
+      const asked = ifRange === null || ifRange === found.httpEtag ? parseRange(range, found.size) : null;
+      // Preconditions come before Range (RFC 9110 §13.2.2), so with one sent the whole file goes to respond() for them.
+      const conditional = ['if-match', 'if-none-match', 'if-modified-since', 'if-unmodified-since'].some((name) => request.headers.has(name));
+      if (asked === 'unsatisfiable' && !conditional) return plain(416, 'Range not satisfiable', { 'content-range': `bytes */${found.size}` });
+      if (asked !== 'unsatisfiable') part = asked;
+      if (part) {
+        // Only the object the part was worked out from: one replaced since the head is served whole.
+        const same = await env.BUCKET.get(key, { range: part, onlyIf: { etagMatches: found.etag } });
+        if (same && 'body' in same) object = same;
+        else part = null;
+      }
+    }
+    object ??= part ? null : await env.BUCKET.get(key);
   } catch (error) {
     // The patterns already keep keys valid, so this is R2 failing. A 404 would tell shadcn the item doesn't exist.
     console.error(error);
     return plain(503, 'Storage unavailable', { 'retry-after': '30' });
   }
-  if (!object) return notFound(kind === 'media' ? undefined : REGISTRY_INDEX);
+  if (!object) return missing();
   const headers = new Headers({
     'cache-control': CACHE[kind],
     'content-type': kind === 'media' ? typeOf(key) : JSON_TYPE,
     etag: object.httpEtag,
     'last-modified': object.uploaded.toUTCString(),
-    'x-content-type-options': 'nosniff',
+    ...SECURITY,
   });
-  if (kind === 'media') headers.set('content-security-policy', MEDIA_POLICY);
-  else headers.set('access-control-allow-origin', '*');
-  return respond(request, object.body, headers, httpDate(headers.get('last-modified')));
+  const modified = httpDate(headers.get('last-modified'));
+  if (kind === 'media') {
+    headers.set('content-security-policy', MEDIA_POLICY);
+    headers.set('accept-ranges', 'bytes');
+    if (part) {
+      headers.set('content-range', `bytes ${part.offset}-${part.offset + part.length - 1}/${object.size}`);
+      headers.set('content-length', String(part.length));
+      return respond(request, object.body, headers, modified, 206);
+    }
+  } else headers.set('access-control-allow-origin', '*');
+  if (!edge) return respond(request, object.body, headers, modified);
+  const body = await new Response(object.body).arrayBuffer();
+  remember(new Response(body, { headers }));
+  return respond(request, body, headers, modified);
+}
+
+type Part = { offset: number; length: number };
+
+// One range of bytes, as RFC 9110 §14.1.2 writes it: `bytes=a-b`, `bytes=a-` or `bytes=-n`. Several ranges, another
+// unit or a malformed header is ignored, which serves the whole file, as the RFC allows.
+function parseRange(header: string, size: number): Part | 'unsatisfiable' | null {
+  const match = /^bytes=(\d*)-(\d*)$/i.exec(header.trim());
+  if (!match || (match[1] === '' && match[2] === '')) return null;
+  if (match[1] === '') {
+    const suffix = Number(match[2]);
+    if (suffix === 0 || size === 0) return 'unsatisfiable';
+    const length = Math.min(suffix, size);
+    return { offset: size - length, length };
+  }
+  const start = Number(match[1]);
+  const end = match[2] === '' ? size - 1 : Math.min(Number(match[2]), size - 1);
+  if (match[2] !== '' && Number(match[2]) < start) return null;
+  if (start >= size) return 'unsatisfiable';
+  return { offset: start, length: end - start + 1 };
 }
 
 // /r/<name>.json is the deployed build's own dist/r: on production the latest release, since only a release tag deploys
@@ -125,7 +205,7 @@ async function fromAssets(request: Request, env: Env): Promise<Response> {
   const headers = new Headers(asset.headers);
   headers.set('access-control-allow-origin', '*');
   headers.set('content-type', JSON_TYPE);
-  headers.set('x-content-type-options', 'nosniff');
+  for (const [name, value] of Object.entries(SECURITY)) headers.set(name, value);
   return respond(request, asset.body, headers, httpDate(asset.headers.get('last-modified')));
 }
 
@@ -133,9 +213,10 @@ async function fromAssets(request: Request, env: Env): Promise<Response> {
 // If-Modified-Since, answers 304. Dates compare in whole seconds, as HTTP dates carry them.
 async function respond(
   request: Request,
-  body: ReadableStream | null,
+  body: ReadableStream | ArrayBuffer | null,
   headers: Headers,
   modified: number | null,
+  status = 200,
 ): Promise<Response> {
   const h = request.headers;
   const etag = headers.get('etag');
@@ -151,8 +232,10 @@ async function respond(
     ifNoneMatch !== null
       ? matches(ifNoneMatch, etag, false)
       : modifiedSince !== null && modified !== null && modified <= modifiedSince;
-  if (!failed && !notModified) return new Response(body, { headers });
-  await body?.cancel();
+  if (!failed && !notModified) return new Response(body, { status, headers });
+  if (body instanceof ReadableStream) await body.cancel();
+  headers.delete('content-range');
+  headers.delete('content-length');
   return failed ? plain(412, 'Precondition failed') : new Response(null, { status: 304, headers });
 }
 
@@ -201,7 +284,7 @@ const plain = (status: number, body: string, extra: Record<string, string> = {})
       'access-control-allow-origin': '*',
       'cache-control': 'no-store',
       'content-type': 'text/plain; charset=utf-8',
-      'x-content-type-options': 'nosniff',
+      ...SECURITY,
       ...extra,
     },
   });

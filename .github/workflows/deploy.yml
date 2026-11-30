@@ -157,7 +157,7 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: node scripts/publish-r2.mjs public/r r/next --remote
+        run: node scripts/publish-r2.mjs public/r r/next --remote --prune
       - name: Upload a preview version
         if: steps.plan.outputs.publish == 'true' && github.ref_type == 'branch'
         env:

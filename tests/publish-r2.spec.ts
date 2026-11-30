@@ -27,14 +27,34 @@ if (verb === 'get') {
 
 interface Call { verb: string; key: string; rest: string[]; authorization?: string }
 
-/** Answers HEAD for the marker as MARKER says (200 here, 404 missing, 403 broken), records every call and takes PUT. */
-async function s3StandIn(marker: string, calls: Call[]) {
+/**
+ * Answers HEAD for the marker as MARKER says (200 here, 404 missing, 403 broken; `raced` is missing, and then a 412 for
+ * its conditional upload), lists `stored` in pages of two, records every call and takes PUT and DELETE.
+ */
+async function s3StandIn(marker: string, calls: Call[], stored: string[] = []) {
   const server = createServer((request, response) => {
-    const key = decodeURIComponent(new URL(request.url!, 'http://stand-in').pathname.slice(1));
-    const verb = request.method === 'HEAD' ? 'get' : request.method!.toLowerCase();
-    calls.push({ verb, key, rest: ['--content-type', String(request.headers['content-type'])], authorization: request.headers.authorization });
+    const url = new URL(request.url!, 'http://stand-in');
+    const key = decodeURIComponent(url.pathname.slice(1));
+    const listing = request.method === 'GET' && url.searchParams.get('list-type') === '2';
+    const verb = request.method === 'HEAD' ? 'get' : listing ? 'list' : request.method!.toLowerCase();
+    const condition = request.headers['if-none-match'];
+    calls.push({ verb, key, rest: ['--content-type', String(request.headers['content-type']), ...(condition ? ['--if-none-match', String(condition)] : []), ...(listing ? [url.search] : [])], authorization: request.headers.authorization });
     request.resume().on('end', () => {
-      response.statusCode = verb === 'put' ? 200 : { here: 200, missing: 404 }[marker] ?? 403;
+      if (listing && marker === 'unlisted') {
+        response.statusCode = 403;
+        response.end('AccessDenied');
+        return;
+      }
+      if (listing) {
+        const prefix = url.searchParams.get('prefix')!;
+        const start = Number(url.searchParams.get('continuation-token') ?? 0);
+        const keys = stored.filter((k) => k.startsWith(prefix));
+        const page = keys.slice(start, start + 2);
+        const more = start + 2 < keys.length;
+        response.end(`<?xml version="1.0"?><ListBucketResult>${page.map((k) => `<Contents><Key>${k.replaceAll('&', '&amp;')}</Key></Contents>`).join('')}<IsTruncated>${more}</IsTruncated>${more ? `<NextContinuationToken>${start + 2}</NextContinuationToken>` : ''}</ListBucketResult>`);
+        return;
+      }
+      response.statusCode = verb === 'delete' ? 204 : verb === 'put' ? (marker === 'raced' && condition ? 412 : 200) : { here: 200, missing: 404, raced: 404, unlisted: 404 }[marker] ?? 403;
       response.end();
     });
   });
@@ -44,7 +64,7 @@ async function s3StandIn(marker: string, calls: Call[]) {
 
 const KEYS = { R2_ACCESS_KEY_ID: 'stand-in-id', R2_SECRET_ACCESS_KEY: 'stand-in-secret' };
 
-async function publish(args: string[], { marker = 'missing', keys = KEYS as Record<string, string>, endpointSet = true, files = ['registry.json', 'button.json', 'list.json', 'a/b.svg', 'x.constructor'] } = {}) {
+async function publish(args: string[], { marker = 'missing', keys = KEYS as Record<string, string>, endpointSet = true, files = ['registry.json', 'button.json', 'list.json', 'a/b.svg', 'x.constructor'], stored = [] as string[], bucket = undefined as string | undefined } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'publish-r2-'));
   mkdirSync(join(root, 'scripts'));
   mkdirSync(join(root, 'node_modules/wrangler/bin'), { recursive: true });
@@ -60,12 +80,14 @@ async function publish(args: string[], { marker = 'missing', keys = KEYS as Reco
   const calls = join(root, 'calls.jsonl');
   writeFileSync(calls, '');
   const remote: Call[] = [];
-  const { server, endpoint } = await s3StandIn(marker, remote);
+  const { server, endpoint } = await s3StandIn(marker, remote, stored);
   // The keys option is the whole credential set: R2 keys or an account ID it leaves out are unset, whatever the shell has.
   const env: Record<string, string | undefined> = { ...process.env, CALLS: calls, MARKER: marker, R2_ENDPOINT: endpoint };
   for (const name of [...Object.keys(KEYS), 'CLOUDFLARE_ACCOUNT_ID']) delete env[name];
   Object.assign(env, keys);
   if (!endpointSet) delete env.R2_ENDPOINT;
+  if (bucket) env.R2_BUCKET = bucket;
+  else delete env.R2_BUCKET;
   let status: number | null, stdout = '', stderr = '', log: Call[];
   try {
     // Asynchronous, so the stand-in in this process can answer while the script runs.
@@ -81,7 +103,7 @@ async function publish(args: string[], { marker = 'missing', keys = KEYS as Reco
     server.close();
     rmSync(root, { recursive: true });
   }
-  return { status, output: stdout + stderr, calls: log, puts: log.filter(({ verb }) => verb === 'put').map(({ key }) => key) };
+  return { status, output: stdout + stderr, calls: log, puts: log.filter(({ verb }) => verb === 'put').map(({ key }) => key), deletes: log.filter(({ verb }) => verb === 'delete').map(({ key }) => key) };
 }
 
 const release = `r/v${VERSION}`;
@@ -150,4 +172,52 @@ test('refuses a prefix that climbs or has an empty segment, and needs exactly on
     expect(status, args.join(' ')).toBe(2);
     expect(calls, args.join(' ')).toEqual([]);
   }
+});
+
+test('a release retried remotely deletes what the interrupted attempt left, and lands its marker only if it\'s new', async () => {
+  const left = [`${release}/button.json`, `${release}/old.json`, `${release}/a/gone & back.svg`, `r/next/old.json`];
+  const { status, calls, deletes, puts } = await publish([release, '--remote', '--immutable'], { stored: left });
+  expect(status).toBe(0);
+  expect(deletes.sort()).toEqual([`lede-design/${release}/a/gone & back.svg`, `lede-design/${release}/old.json`]);
+  const verbs = calls.map(({ verb }) => verb);
+  // Listed in pages: three keys under the prefix, two to a page.
+  expect(verbs.filter((verb) => verb === 'list')).toHaveLength(2);
+  expect(calls.find(({ verb }) => verb === 'list')!.rest.at(-1)).toContain(`prefix=${encodeURIComponent(`${release}/`)}`);
+  expect(verbs.lastIndexOf('delete')).toBeLessThan(verbs.lastIndexOf('put'));
+  expect(puts.at(-1)).toBe(`lede-design/${release}/registry.json`);
+  const marker = calls.filter(({ verb }) => verb === 'put').map(({ key, rest }) => [key.split('/').at(-1), rest.includes('--if-none-match')]);
+  expect(marker.filter(([, conditional]) => conditional)).toEqual([['registry.json', true]]);
+
+  const raced = await publish([release, '--remote', '--immutable'], { marker: 'raced' });
+  expect(raced.status).toBe(3);
+  expect(raced.output).toContain(`lede-design/${release}/registry.json was published by another run meanwhile`);
+});
+
+test('--prune deletes what the build no longer has, only remotely and only when asked', async () => {
+  const stored = ['r/next/button.json', 'r/next/dropped.json', 'r/nextish/keep.json'];
+  const pruned = await publish(['r/next', '--remote', '--prune'], { stored });
+  expect(pruned.status).toBe(0);
+  expect(pruned.deletes).toEqual(['lede-design/r/next/dropped.json']);
+  expect((await publish(['r/next', '--remote'], { stored })).deletes).toEqual([]);
+  const local = await publish(['r/next', '--local', '--prune']);
+  expect(local.status).toBe(2);
+  expect(local.output).toContain('--prune needs --remote');
+});
+
+test('R2_BUCKET names the bucket, and must be a bucket name', async () => {
+  const { status, puts } = await publish(['r/next', '--remote'], { bucket: 'lede-staging' });
+  expect(status).toBe(0);
+  for (const key of puts) expect(key).toMatch(/^lede-staging\/r\/next\//);
+  const bad = await publish(['r/next', '--remote'], { bucket: 'Bad_Name' });
+  expect([bad.status, bad.calls]).toEqual([2, []]);
+});
+
+test('a release still lands when its leftovers can\'t be listed, and --prune fails then', async () => {
+  const released = await publish([release, '--remote', '--immutable'], { marker: 'unlisted' });
+  expect(released.status).toBe(0);
+  expect(released.output).toContain('left what an earlier attempt uploaded');
+  expect(released.puts.at(-1)).toBe(`lede-design/${release}/registry.json`);
+  const next = await publish(['r/next', '--remote', '--prune'], { marker: 'unlisted' });
+  expect(next.status).toBe(1);
+  expect(next.output).toContain("couldn't list lede-design/r/next/");
 });

@@ -1,3 +1,10 @@
+# Every file the site serves. The Worker sets the same three on what it answers itself (worker/index.ts, SECURITY), and
+# tests/worker.spec.ts holds the two to one list.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
 # Vite fingerprints everything under /assets/, so a file there never changes.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable

@@ -117,6 +117,12 @@
 
 ### Changed
 
+- **The registry's host is cheaper to read and safer to publish to.** A release's items are kept at the edge once
+  read, and a version that doesn't exist is remembered for a minute, so neither costs an R2 read each time. Media
+  answers a `Range` request with that part, which video needs to seek. Every page, file and error carries
+  `X-Content-Type-Options`, `Referrer-Policy` and `Permissions-Policy`. The publisher lands a release's
+  `registry.json` only if no other run did, deletes what an interrupted attempt left, takes the bucket from
+  `R2_BUCKET`, and with `--prune` drops from `r/next` an item the build no longer has.
 - **json-render's `catalog.prompt()` is Lede's prompt**, with Lede's rules and json-render's examples in this
   catalog's terms, and its `mode` has no default: `'inline'` for a chat, `'standalone'` for a spec alone. It used to be
   json-render's own, which left both out and defaulted to standalone. A call with no options now fails to type-check;
