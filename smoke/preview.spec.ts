@@ -82,3 +82,13 @@ test('a missing file or registry item is a 404, not the app', async ({ request }
     expect(await response.text(), path).not.toMatch(SHELL);
   }
 });
+
+// public/_headers gives the files these, and the Worker gives what it answers itself (#60).
+test('the site, a route, the registry and a 404 carry the security headers', async ({ request }) => {
+  for (const path of ['/', '/components', '/r/registry.json', '/missing.txt', '/assets/missing.js']) {
+    const headers = (await request.get(path)).headers();
+    expect(headers['x-content-type-options'], path).toBe('nosniff');
+    expect(headers['referrer-policy'], path).toBe('strict-origin-when-cross-origin');
+    expect(headers['permissions-policy'], path).toBe('camera=(), microphone=(), geolocation=()');
+  }
+});
