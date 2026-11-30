@@ -369,7 +369,9 @@ test('pages mode: a stale page being fetched again is not clamped by a count tha
   assert.deepEqual(t.snap().rows, rows(9, 3));
 });
 
-test('the walk back stops at a cached short page when no count bounds it', async () => {
+// #17: only a fresh page bounds the walk. A reload marks every held page for fetching again, so the cached short page
+// no longer ends it outright: the walk finds it in a few requests instead.
+test('the walk back after a reload finds the short last page in a few requests when no count bounds it', async () => {
   const t = setup({ mode: 'pages', fetchCount: undefined, pageSize: 10 });
   await t.serve(35);
   for (const p of [1, 2, 3]) { t.store.setPage(p); await t.serve(35); }
@@ -382,7 +384,25 @@ test('the walk back stops at a cached short page when no count bounds it', async
   await t.serve(35);
   assert.equal(t.page().page, 3);
   assert.deepEqual(t.snap().rows, rows(30, 5));
-  assert.equal(t.reqs.length - before, 2, 'page 3 is cached and short: nothing between was asked for');
+  assert.ok(t.reqs.length - before <= 8, `${t.reqs.length - before} requests to find the end`);
+});
+
+test('with no count, the walk back past a deep link skips stale cached pages, so deleted rows never show (#17)', async () => {
+  const t = setup({ mode: 'pages', fetchCount: undefined, pageSize: 10 });
+  await t.serve(200);
+  for (let p = 1; p < 20; p++) { t.store.setPage(p); await t.serve(200); }
+  t.tick(500);                              // every held page is now stale
+  const shown: number[] = [];
+  // Rows offered as this page's: the last page's rows may stay on screen as `previous` while the walk goes on.
+  const stop = t.store.subscribe(() => { if (t.snap().state.rows === 'current') for (const r of t.snap().rows) shown.push(r.id); });
+  const before = t.reqs.length;
+  t.store.setPage(30);                      // the server now holds 25 rows
+  await t.serve(25);
+  stop();
+  assert.equal(t.page().page, 2);
+  assert.deepEqual(t.snap().rows, rows(20, 5));
+  assert.equal(shown.filter((id) => id >= 25).length, 0, 'a stale page of deleted rows showed on the way');
+  assert.ok(t.reqs.length - before <= 8, `${t.reqs.length - before} requests to find the end`);
 });
 
 test('a count still owed after a failed one is asked for on the next visit, even when rows dropped the count meanwhile', async () => {

@@ -173,7 +173,8 @@ export class ServerRowsStore<Row> {
   /** The exact count was asked for in this visit. */
   private countAsked = false;
   /** Pages mode, no count: while finding the end of the list, the first page known to be empty. Ends with the view. */
-  private walk: { hi: number } | null = null;
+  /** A walk back to the end of the list: `hi` is the first page known empty; `saved` when it began after a failed refresh. */
+  private walk: { hi: number; saved?: boolean } | null = null;
   /** The last current rows, shown as `'previous'` while another key loads. */
   private previous: { rows: readonly Row[]; total?: Total; at?: number } = { rows: EMPTY };
   private rowsMemo: { pages: Array<Page<Row>>; rows: readonly Row[] } = { pages: [], rows: EMPTY };
@@ -551,7 +552,7 @@ export class ServerRowsStore<Row> {
     }
     // No count to say where the list ends: find it by halving between the last page known to hold rows and the first
     // known to be empty, so a deep link far past the end costs a few requests.
-    if (empty && p > 0) this.walk = { hi: p };
+    if (empty && p > 0) this.walk = { hi: p, saved: this.refreshFailed != null || this.walk?.saved };
     else if (!(settled && this.walk && page.rows.length === this.cfg.pageSize && p + 1 < this.walk.hi)) {
       if (settled) this.walk = null;
       return false;
@@ -559,11 +560,17 @@ export class ServerRowsStore<Row> {
     const hi = this.walk!.hi;
     let lo = 0;
     // By key: a deep link leaves the array sparse and long.
+    // Only a fresh page bounds the walk: one past `staleAfter` may hold rows deleted since, and walking back through
+    // such pages one at a time would show each of them on the way. After a failed refresh, nothing fresher can be had,
+    // so the saved pages bound it.
+    const trusted = (page: Page<Row>) => !!this.walk!.saved || !this.stale(page);
     for (const k of Object.keys(e.pages)) {
       const i = Number(k);
-      if ((e.pages[i]?.rows.length ?? 0) > 0 && i < hi && i > lo) lo = i;
+      const held = e.pages[i];
+      if (held && held.rows.length > 0 && trusted(held) && i < hi && i > lo) lo = i;
     }
-    const target = e.pages[lo] && e.pages[lo]!.rows.length < this.cfg.pageSize ? lo : hi - lo <= 1 ? lo : Math.floor((lo + hi) / 2);
+    const short = e.pages[lo] && trusted(e.pages[lo]!) && e.pages[lo]!.rows.length < this.cfg.pageSize;
+    const target = short ? lo : hi - lo <= 1 ? lo : Math.floor((lo + hi) / 2);
     this.moveTo(target);
     return true;
   }
@@ -586,6 +593,9 @@ export class ServerRowsStore<Row> {
     for (const p of this.wanted()) {
       const page = e?.pages[p];
       if (!page) break;
+      // A walk to the end passes through pages it is fetching again: their old copies may hold deleted rows, so the
+      // rows shown stay the last ones until the new copy arrives.
+      if (this.walk && !this.walk.saved && this.stale(page) && this.inflight.has(`${this.key}#${p}`)) break;
       out.push(page);
     }
     return out;

@@ -25,6 +25,10 @@
 
 ### Fixed
 
+- **A server table with no total finds the end of its list without showing deleted rows**: after a deep link past
+  the end, the walk back counts only pages fetched within `staleAfter`, and shows no page it is fetching again until
+  the new copy arrives. A probe across 20 stale pages takes 6 requests rather than 18. After a failed refresh, saved
+  pages still bound it.
 - **WorkbenchShell's server markup shows main alone on a narrow screen**, as the first render after it does, rather
   than every panel side by side until the script runs.
 - **WorkbenchShell's dividers follow the page's direction**: in a right-to-left page the start panel is on the right,
