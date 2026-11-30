@@ -25,6 +25,9 @@
 
 ### Fixed
 
+- **Going Back to the Data table guide with its 500-row example takes about half as long**: the docs site's two
+  `:has()` rules on every page's `.ld-flow` restyled the whole page on each change. Only the Work page has them now, and
+  it marks a failed load with a `data-failure` attribute in place of one. Nothing installed from the registry changes.
 - **WorkbenchShell's server markup shows main alone on a narrow screen**, as the first render after it does, rather
   than every panel side by side until the script runs.
 - **WorkbenchShell's dividers follow the page's direction**: in a right-to-left page the start panel is on the right,
