@@ -211,11 +211,29 @@ test('a date field passes the catalog and draws the browser’s own date input, 
 });
 
 test('the prompt names only this catalog’s components and actions in its examples', () => {
-  const raw = catalog.prompt({ mode: 'inline', customRules: rules });
+  // json-render's own prompt, with Lede's rules and before the fixes.
+  const raw = Object.getPrototypeOf(catalog).prompt({ mode: 'inline', customRules: rules });
   for (const [from] of promptFixes) expect(raw, `json-render's prompt no longer has: ${from}`).toContain(from);
-  const text = prompt();
+  const text = catalog.prompt({ mode: 'inline' });
   for (const name of ['"Card"', '"Select"', 'loadCities', '"type":"Screen","props":{},"repeat"', '"type":"Screen","props":{},"on"']) expect(text).not.toContain(name);
   expect(text).toContain('its binding is an array');
+});
+
+test('catalog.prompt is Lede’s prompt in the mode asked for, and the deprecated prompt() gives the same text', () => {
+  const inline = catalog.prompt({ mode: 'inline' });
+  expect(inline).toContain(promptFixes[0][1]);
+  expect(inline).toContain('its binding is an array');
+  expect(inline).not.toBe(catalog.prompt({ mode: 'standalone' }));
+  expect(prompt()).toBe(inline);
+  expect(prompt({ mode: 'standalone', system: 'Hi.' })).toBe(catalog.prompt({ mode: 'standalone', system: 'Hi.' }));
+  // A rule of the app's own comes after Lede's.
+  const own = catalog.prompt({ mode: 'inline', customRules: ['Answer in French.'] });
+  expect(own.indexOf('Answer in French.')).toBeGreaterThan(own.indexOf('its binding is an array'));
+  // Called from JavaScript with no mode, it says what to pass rather than guessing.
+  expect(() => (catalog.prompt as (options?: unknown) => string)()).toThrow(/needs \{ mode: 'inline' \}/);
+  // Everything else is json-render's catalog's.
+  expect(catalog.componentNames).toContain('Screen');
+  expect(catalog.validate({ root: 'a', elements: { a: { type: 'Screen', props: {}, children: [] } } }).success).toBe(true);
 });
 
 test('a required SegmentedControl starts with no choice and no error, which waits for a check to hold an action back', () => {

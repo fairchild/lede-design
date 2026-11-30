@@ -110,12 +110,18 @@
 
 ### Deprecated
 
+- **json-render's `prompt()`**: call `catalog.prompt({ mode })`, which gives the same text. Removed in 0.10.0.
 - **`Table.Caption`.** Name a table with Table.Root's `caption`, which labels it and can collapse it.
 - `useDataTable`'s `noun` option. The hook never read it, so it's optional now, and 0.10.0 removes it. `DataTable`
   still requires `noun`, so an options object typed `DataTableOptions` and spread into `DataTable` adds `noun` itself.
 
 ### Changed
 
+- **json-render's `catalog.prompt()` is Lede's prompt**, with Lede's rules and json-render's examples in this
+  catalog's terms, and its `mode` has no default: `'inline'` for a chat, `'standalone'` for a spec alone. It used to be
+  json-render's own, which left both out and defaulted to standalone. A call with no options now fails to type-check;
+  pass the mode it relied on. It takes json-render's other options, and `customRules` come after Lede's. The catalog's
+  other members are now inherited, so `{ ...catalog }` is empty: read them from `catalog`.
 - `paging`'s reference says that in client mode a sort orders only the rows given, so a paged list sorts on the
   server.
 - **Pull requests show how each look changed.** A new *Visual* workflow screenshots five pages under each look, in light
