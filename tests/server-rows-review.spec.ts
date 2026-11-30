@@ -369,6 +369,16 @@ test('pages mode: a stale page being fetched again is not clamped by a count tha
   assert.deepEqual(t.snap().rows, rows(9, 3));
 });
 
+test('with staleAfter 0, the walk back still finds the end', async () => {
+  const t = setup({ mode: 'pages', fetchCount: undefined, pageSize: 10, staleAfter: 0 });
+  await t.serve(200);
+  for (let p = 1; p < 20; p++) { t.store.setPage(p); await t.serve(200); }
+  t.store.setPage(30);
+  await t.serve(25);
+  assert.equal(t.page().page, 2);
+  assert.deepEqual(t.snap().rows, rows(20, 5));
+});
+
 // #17: only a fresh page bounds the walk. A reload marks every held page for fetching again, so the cached short page
 // no longer ends it outright: the walk finds it in a few requests instead.
 test('the walk back after a reload finds the short last page in a few requests when no count bounds it', async () => {
@@ -393,7 +403,7 @@ test('with no count, the walk back past a deep link skips stale cached pages, so
   for (let p = 1; p < 20; p++) { t.store.setPage(p); await t.serve(200); }
   t.tick(500);                              // every held page is now stale
   const shown: number[] = [];
-  // Rows offered as this page's: the last page's rows may stay on screen as `previous` while the walk goes on.
+  // Rows offered as this page's: while the walk fetches a page again, the table reads as loading.
   const stop = t.store.subscribe(() => { if (t.snap().state.rows === 'current') for (const r of t.snap().rows) shown.push(r.id); });
   const before = t.reqs.length;
   t.store.setPage(30);                      // the server now holds 25 rows

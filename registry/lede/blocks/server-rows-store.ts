@@ -255,6 +255,7 @@ export class ServerRowsStore<Row> {
       this.startRecount(e);
       for (const page of Object.values(e.pages)) if (page) page.invalid = true; // by key: a deep link leaves it sparse
     }
+    this.walk = null; // a walk that began after a failed refresh mustn't trust the pages just marked
     this.newVisit();
     this.sync();
   };
@@ -562,14 +563,14 @@ export class ServerRowsStore<Row> {
     // By key: a deep link leaves the array sparse and long.
     // Only a fresh page bounds the walk: one past `staleAfter` may hold rows deleted since, and walking back through
     // such pages one at a time would show each of them on the way. After a failed refresh, nothing fresher can be had,
-    // so the saved pages bound it.
-    const trusted = (page: Page<Row>) => !!this.walk!.saved || !this.stale(page);
+    // so the saved pages bound it. The page the walk just landed on is the newest copy there is, even when
+    // `staleAfter` is 0.
+    const trusted = (i: number) => !!this.walk!.saved || i === p || !this.stale(e.pages[i]!);
     for (const k of Object.keys(e.pages)) {
       const i = Number(k);
-      const held = e.pages[i];
-      if (held && held.rows.length > 0 && trusted(held) && i < hi && i > lo) lo = i;
+      if ((e.pages[i]?.rows.length ?? 0) > 0 && trusted(i) && i < hi && i > lo) lo = i;
     }
-    const short = e.pages[lo] && trusted(e.pages[lo]!) && e.pages[lo]!.rows.length < this.cfg.pageSize;
+    const short = e.pages[lo] && trusted(lo) && e.pages[lo]!.rows.length < this.cfg.pageSize;
     const target = short ? lo : hi - lo <= 1 ? lo : Math.floor((lo + hi) / 2);
     this.moveTo(target);
     return true;
@@ -593,8 +594,8 @@ export class ServerRowsStore<Row> {
     for (const p of this.wanted()) {
       const page = e?.pages[p];
       if (!page) break;
-      // A walk to the end passes through pages it is fetching again: their old copies may hold deleted rows, so the
-      // rows shown stay the last ones until the new copy arrives.
+      // A walk to the end passes through pages it is fetching again: their old copies may hold deleted rows, so they
+      // aren't shown, and the table reads as loading until the new copy arrives.
       if (this.walk && !this.walk.saved && this.stale(page) && this.inflight.has(`${this.key}#${p}`)) break;
       out.push(page);
     }
