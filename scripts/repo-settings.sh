@@ -19,13 +19,14 @@ say() { printf '\n== %s\n' "$*"; }
 environment() {
   local name=$1; shift
   local current
-  current=$(gh api "$R/environments/$name" 2>/dev/null || echo '{}')
+  # gh prints a failed call's body to stdout, so a missing environment's 404 is dropped, not parsed.
+  current=$(gh api "$R/environments/$name" 2>/dev/null) || current='{}'
   jq '{
     wait_timer: ([.protection_rules[]? | select(.type == "wait_timer") | .wait_timer][0] // 0),
     prevent_self_review: ([.protection_rules[]? | select(.type == "required_reviewers") | .prevent_self_review][0] // false),
     reviewers: ([.protection_rules[]? | select(.type == "required_reviewers") | .reviewers[] | {type, id: .reviewer.id}] | if length == 0 then null else . end),
     deployment_branch_policy: {protected_branches: false, custom_branch_policies: true}
-  }' <<< "$current" | gh api -X PUT "$R/environments/$name" --input - > /dev/null
+  } | with_entries(select(.value != null))' <<< "$current" | gh api -X PUT "$R/environments/$name" --input - > /dev/null
   local want=" $* " policy id ref type
   # Remove what isn't wanted, then add what's missing.
   while read -r id ref type; do
@@ -111,6 +112,7 @@ after() {
 }
 
 check() {
+  local e out
   say 'Merge buttons'
   gh api "$R" --jq '{allow_merge_commit, allow_squash_merge, allow_rebase_merge, allow_auto_merge, allow_update_branch, delete_branch_on_merge}'
   say 'Rulesets'
@@ -120,8 +122,10 @@ check() {
   say 'Environments'
   for e in release release-app preview cloudflare; do
     printf '%s: ' "$e"
-    gh api "$R/environments/$e/deployment-branch-policies" --jq '[.branch_policies[].name] | join(", ")' 2>/dev/null || echo 'missing'
-    gh api "$R/environments/$e/secrets" --jq '"  secrets: \([.secrets[].name] | join(", "))"' 2>/dev/null || true
+    out=$(gh api "$R/environments/$e/deployment-branch-policies" --jq '[.branch_policies[].name] | join(", ")' 2>/dev/null) || out=missing
+    echo "$out"
+    out=$(gh api "$R/environments/$e/secrets" --jq '"  secrets: \([.secrets[].name] | join(", "))"' 2>/dev/null) || out=''
+    [ -z "$out" ] || echo "$out"
   done
   say 'Repository secrets'
   gh secret list --repo "$REPO"
