@@ -166,11 +166,13 @@ html, body { margin: 0; background: var(--background-grouped); color: var(--fore
   flex: 0 1 640px; align-self: flex-start; margin-top: calc(var(--space-2) - var(--space-6));
   box-shadow: inset 0 0 0 1.5px var(--destructive), var(--shadow-float); outline: 1px solid transparent;
 }
-/* While it's up, the table's controls and rows scroll to below it. Its own buttons don't, so tabbing to them moves nothing. */
-.ld-flow:has(.docs-float .ld-dt-error) .ld-dt :is(a, button, input, select, [data-row-id]) { scroll-margin-top: var(--docs-float-bottom); }
+/* While it's up, the table's controls and rows scroll to below it. Its own buttons don't, so tabbing to them moves nothing.
+   The page marks it with `data-failure` rather than a `:has()` on its root, which would restyle the whole page on every
+   change inside it. */
+.docs-float-page[data-failure] .ld-dt :is(a, button, input, select, [data-row-id]) { scroll-margin-top: var(--docs-float-bottom); }
 /* On a phone's cards, at the top of the page, there's no room to scroll focus clear of it, so it fades for the controls above
-   the rows. It stays in the tab order, so Shift+Tab from them reaches it. */
-.ld-flow:has(.ld-dt[data-layout="cards"] :is(.ld-dt-top, .ld-dt-cardbar) :focus-visible) .docs-float { opacity: 0; pointer-events: none; }
+   the rows. It stays in the tab order, so Shift+Tab from them reaches it. Only the page with the float pays for the `:has()`. */
+.docs-float-page:has(.ld-dt[data-layout="cards"] :is(.ld-dt-top, .ld-dt-cardbar) :focus-visible) .docs-float { opacity: 0; pointer-events: none; }
 .docs-failure { flex: 1 1 320px; display: grid; gap: var(--space-1); }
 .docs-failure ul { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-1); font-size: var(--text-subheadline-size); line-height: var(--text-subheadline-line-height); }
 .docs-failure-actions { display: flex; align-items: center; gap: var(--space-1); }

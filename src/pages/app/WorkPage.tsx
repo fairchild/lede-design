@@ -247,7 +247,7 @@ export function WorkPage() {
   const place = (f: ArchiveFailure) => { const i = rows.rows.findIndex((r) => r.id === f.id); return i < 0 ? rows.rows.length : i; };
   const listed = [...(failure?.items ?? [])].sort((a, b) => place(a) - place(b));
   return (
-    <div className="ld-flow">
+    <div className="ld-flow docs-float-page" data-failure={failure ? '' : undefined}>
       <div className="docs-float">
         {failure ? (
           <div ref={card} className="ld-dt-error">
