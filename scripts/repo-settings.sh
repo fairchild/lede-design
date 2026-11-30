@@ -26,7 +26,7 @@ environment() {
     prevent_self_review: ([.protection_rules[]? | select(.type == "required_reviewers") | .prevent_self_review][0] // false),
     reviewers: ([.protection_rules[]? | select(.type == "required_reviewers") | .reviewers[] | {type, id: .reviewer.id}] | if length == 0 then null else . end),
     deployment_branch_policy: {protected_branches: false, custom_branch_policies: true}
-  } | with_entries(select(.value != null))' <<< "$current" | gh api -X PUT "$R/environments/$name" --input - > /dev/null
+  } | if .reviewers == null then del(.prevent_self_review) else . end | with_entries(select(.value != null))' <<< "$current" | gh api -X PUT "$R/environments/$name" --input - > /dev/null
   local want=" $* " policy id ref type
   # Remove what isn't wanted, then add what's missing.
   while read -r id ref type; do
