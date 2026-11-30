@@ -60,7 +60,7 @@ const textOf = (message: AppMessage | undefined) =>
   message?.parts.map((part) => (part.type === 'text' ? part.text : '')).join('') ?? '';
 
 /**
- * The reply as a model writes it under `prompt()`, in inline mode: its prose, then the spec as JSONL patches,
+ * The reply as a model writes it under `catalog.prompt({ mode: 'inline' })`: its prose, then the spec as JSONL patches,
  * one per line. Words go out a few at a time and each patch line in two halves, the way network chunks fall.
  */
 export function modelOutput(reply: Reply): string[] {

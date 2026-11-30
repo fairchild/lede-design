@@ -100,7 +100,7 @@ passed. Commands run in your app's folder, and `LEDE` is the path to a clone of 
    | `src/chat/mock-transport.ts` and `replies/*.json` | The scripted replies, which stream through `pipeJsonRender` like a model's |
    | `src/chat/app-message.ts` | `AppMessage`, a `UIMessage` whose data parts are json-render's spec patches |
    | `src/chat/assistant.ts` | Who the assistant is: its name, what it helps with and the suggested prompts |
-   | `src/chat/system.ts` | The system prompt the server sends, written by the catalog's `prompt()` |
+   | `src/chat/system.ts` | The system prompt the server sends, written by `catalog.prompt()` |
    | `src/chat/describe.ts` | Demo only: the note an action leaves, such as “You archived Grace Hopper.” In your app, a handler acts on its params instead, such as ``archive: ({ id }) => api.archive(id)`` |
    | `server/chat.ts` | The backend: `handleChat`, a fetch-style handler for any framework's route |
    | `tsconfig.server.json` | Typechecks the server, which `tsconfig.app.json` leaves out |
@@ -161,8 +161,8 @@ message.
 2. **The server asks the model.** The model gets a system prompt listing every component and action a screen may use,
    then the conversation, with each earlier screen as the person left it.
 
-   In the code: `server/chat.ts` calls `streamText` with the system prompt from `src/chat/system.ts`, which the
-   catalog's `prompt()` writes. `forModel` writes each earlier screen back as its patches with its state, since the AI
+   In the code: `server/chat.ts` calls `streamText` with the system prompt from `src/chat/system.ts`, which
+   `catalog.prompt()` writes. `forModel` writes each earlier screen back as its patches with its state, since the AI
    SDK's `convertToModelMessages` drops data parts.
 3. **The screen streams back.** The model writes its words, then the screen as a series of small changes, and the
    screen builds as each one arrives.
@@ -216,7 +216,7 @@ it: the client sends its id as `failed`, and the server leaves it out.
 | --- | --- |
 | `src/chat/` | The chat: the files step 4 copies. |
 | `src/guide/` and `chat.html` | The guide around the chat, at `index.html`: Try it, How it works and Build it, which draw this README. `chat.html` is the chat alone, as step 5 renders it. Step 4 leaves both out. |
-| `server/chat.ts` | The reference backend: `streamText` with Anthropic and the catalog's `prompt()`. |
+| `server/chat.ts` | The reference backend: `streamText` with Anthropic and `catalog.prompt()`. |
 | `templates/tsconfig.server.json` | The server's tsconfig for an app made with create-vite. |
 | `tests/mock-transport.test.ts` | Sends each scripted prompt through the mock and checks the spec against the catalog. |
 | `tests/describe.test.ts` | Checks each action's note, for literal params, params bound to state and rows drawn by repeat. |

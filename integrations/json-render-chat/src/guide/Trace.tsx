@@ -46,7 +46,7 @@ function Parts({ message, spec, asked, state, ran, held }: TraceProps) {
         {asked ? <Code label="Your words" code={asked.text} /> : null}
         {sent ? <Code label={`The state of ${count(sent, 'earlier screen')}, sent as screens`} code={json(asked?.screens)} /> : <p>No earlier screen had state to send.</p>}
         <p>
-          The system prompt comes first: {count(system.length, 'character')}, written by the catalog’s prompt().{' '}
+          The system prompt comes first: {count(system.length, 'character')}, written by catalog.prompt().{' '}
           <a href="#/prompt">Read the system prompt</a>
         </p>
       </section>

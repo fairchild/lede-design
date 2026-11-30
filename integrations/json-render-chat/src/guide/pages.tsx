@@ -73,7 +73,7 @@ export function SystemPrompt() {
     <div className="jrc-page">
       <PageHeader
         title="The system prompt"
-        summary={`The server sends the model these ${system.length.toLocaleString('en-US')} characters before the conversation. The catalog’s prompt() writes them in src/chat/system.ts.`}
+        summary={`The server sends the model these ${system.length.toLocaleString('en-US')} characters before the conversation. catalog.prompt() writes them in src/chat/system.ts.`}
         back={{ href: '#/', label: 'Try it' }}
         focusOnMount={false}
       />
