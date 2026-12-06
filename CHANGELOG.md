@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **An icon pack in `brand/`:** Lede's mark as SVGs and as PNGs from 32 to 1024px in light and dark, a square mark
+  for avatars, and the release app's icon, Tag. `npm run brand` writes it with the favicon set, and
+  `brand/README.md` says what each file is for.
+
 ## 0.9.1-rc.1
 
 A test prerelease of the release pipeline: the release app's current key and npm's trusted publishing, with no change to
