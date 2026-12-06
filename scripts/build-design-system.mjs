@@ -269,6 +269,8 @@ const GALLERY = {
   Card: { base: { children: 'Storage: 42 GB available' } },
   Disclosure: { base: { title: 'This week', summary: '2 decisions need you', children: 'The budget review and the launch date.' }, states: [['open', { defaultOpen: true }]] },
 };
+let renders = 0;
+const slug = (name) => name.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase();
 const renderGallery = async (componentNames) => {
   const rows = [];
   for (const componentName of componentNames) {
@@ -276,7 +278,8 @@ const renderGallery = async (componentNames) => {
     const component = api.get(componentName);
     if (!spec || !component) continue;
     const Component = (await vite.ssrLoadModule(`/${component.file}`))[componentName];
-    const render = (props) => renderToStaticMarkup(createElement(Component, { ...spec.base, ...props }));
+    // Each render gets its own id prefix, so markup copied from several renders into one page has no id twice.
+    const render = (props) => renderToStaticMarkup(createElement(Component, { ...spec.base, ...props }), { identifierPrefix: `${slug(componentName)}-${++renders}-` });
       const item = (label, caption, props) => ({ label, caption, componentName, props: { ...spec.base, ...props }, markup: render(props) });
     for (const prop of component.props.filter((p) => p.values)) {
       rows.push({ title: prop.name, items: prop.values.map((value) => item(`${prop.name}="${value}"`, value, { [prop.name]: value })) });
@@ -298,7 +301,8 @@ try {
     const components = Object.entries(mod).filter(([key, v]) => typeof v === 'function' && /^[A-Z]/.test(key));
     if (components.length !== 1) throw new Error(`${samplePath}: expected one component export, found ${components.map(([key]) => key).join(', ') || 'none'}`);
     const [[exportName, Sample]] = components;
-    const markup = renderToStaticMarkup(createElement(Sample, ARGS[item.name] ?? {}));
+    // The item's name prefixes every id React and Base UI write, so two items' markup can share a page.
+    const markup = renderToStaticMarkup(createElement(Sample, ARGS[item.name] ?? {}), { identifierPrefix: `${item.name}-` });
     const name = item.title.split(',')[0].trim();
     const group = item.files[0].path.startsWith('registry/lede/flows/') ? 'Flows' : item.name === 'json-render' ? 'Generated UI' : item.type === 'registry:component' ? 'Components' : 'Blocks';
     const code = read(samplePath).trim();

@@ -3,7 +3,7 @@
 // and llms-full.txt. Built from the same pages and registry the site renders, so neither can drift from the other.
 // scripts/llms/vite-plugin.mjs runs it in every build and in the dev server.
 import { existsSync, readFileSync } from 'node:fs';
-import { stringify } from 'yaml';
+import { parse, stringify } from 'yaml';
 import { fileURLToPath } from 'node:url';
 import { readApi } from '../design-system-api.mjs';
 import { SITE, checkHeadings, createConverter, twinPath } from './markdown.mjs';
@@ -78,6 +78,9 @@ export async function generate(load) {
     const lines = items.map(({ item }) => `- [${item.title}](${SITE}/reference/${item.name}.md): \`@lede/${item.name}\`${imports[item.name] ? `, \`${imports[item.name].replace(/\n/g, ' ')}\`` : ''}. ${firstSentence(item.description)}${item.meta.stability === 'experimental' ? ' Experimental.' : ''}`);
     return `## ${title}\n\n${lines.join('\n')}`;
   });
+  // The no-build guide's title and description, from its template's front matter, so a dev server whose public/r
+  // predates the guide still builds these files. Its version line is a placeholder, so only these two are read.
+  const webGuide = parse(/^---\n([\s\S]*?)\n---\n/.exec(read('scripts/design-system/html.md'))[1].split('\n').filter((line) => /^(title|description): /.test(line)).join('\n'));
   const template = read(TEMPLATE)
     .replaceAll('{{VERSION}}', version)
     // Functions, so a `$` in a description stays a `$`: a replacement string would read `$&` and `$$` as patterns.
@@ -90,7 +93,11 @@ export async function generate(load) {
   const section = (title, lines) => `# ${title}\n\n${lines.join('\n')}`;
   const itemSections = (prefix) => groups.map(({ title, items }) => section(title, items.map(({ item, meta }) => entry(meta.title, `${prefix}${item.name}.md`, meta.description))));
   files.set('index.md', `${frontMatter({ okf_version: '0.2' })}${[
-    section('Docs', twins.map((twin) => entry(twin.meta.title, twin.path.slice(1), twin.meta.description))),
+    section('Docs', [
+      ...twins.map((twin) => entry(twin.meta.title, twin.path.slice(1), twin.meta.description)),
+      // The guide the registry build writes beside the items (scripts/build-web.mjs), with front matter of its own.
+      entry(webGuide.title, 'r/html.md', webGuide.description),
+    ]),
     ...itemSections('reference/'),
     section('Other indexes', [
       entry('Reference pages', 'reference/index.md', 'Every registry item\'s reference page, by group.'),
@@ -113,6 +120,9 @@ export async function generate(load) {
   const sizes = (fullSize) => template.replace(/\{\{SIZE ([^}]+)\}\}/g, (_, name) => {
     if (name === 'reference') return `${Math.min(...referenceSizes)} to ${Math.max(...referenceSizes)} KB`;
     if (name === '/llms-full.txt') return `${fullSize} KB`;
+    // A file the registry build writes beside the items, such as /r/html.md, read from where it wrote it.
+    // `npm run dev` doesn't run that build, so there it may be missing.
+    if (name.startsWith('/r/')) return existsSync(`public${name}`) ? `${kilobytes(read(`public${name}`))} KB` : 'size unknown until `npm run registry`';
     if (!files.has(name.slice(1))) throw new Error(`scripts/llms/llms.md asks the size of ${name}, which the build doesn't write.`);
     return `${kilobytes(files.get(name.slice(1)))} KB`;
   });
