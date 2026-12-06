@@ -23,6 +23,10 @@
 - **`useStackedPanes()` moves to `@lede/lede-utils`**, so WorkbenchShell no longer installs MasterDetail.
   `@lede/blocks/master-detail` still exports it.
 
+- `integrations/flow-tools`: an experiment that offers InboxFlow's and AppearanceFlow's callbacks to an AI agent as
+  tools, through WebMCP or the AI SDK, with a consequential gate, a notice that names the assistant and a benchmark
+  against browser tools. Nothing installed from the registry changes.
+
 ### Fixed
 
 - **Going Back to the Data table guide with its 500-row example takes about half as long**: the docs site's two
