@@ -4,6 +4,14 @@
 
 ### Added
 
+- **Lede with no build step, for plain HTML pages and Claude artifacts.** Each release publishes the npm package
+  `lede-design`, so a page links `https://cdn.jsdelivr.net/npm/lede-design@<version>/lede.css`, and Lede's site serves
+  the same files at `/r/v<version>/`. `lede.css` is every token, component and block; `lede-<look>.css` adds a look;
+  `lede.js`, on the `react.js` and `react-dom.js` beside it, is every component as `window.Lede`; and `html.md` is the
+  guide, with a page to start from, the rules and each component's markup. Claude artifacts may load from jsDelivr, so
+  the links work there as they are. [Integrations](https://lede.cloudcompute.com/integrations#html) has lines to paste
+  into Claude's instructions so it builds pages and artifacts with Lede. The markup gives each component's ids its own
+  prefix, so markup copied from several components can share a page.
 - **A screen benchmark**, `benchmarks/screen-agent/`: a fresh agent does a job in Daybook (Inbox, Work, Settings) with
   browser tools only, and the harness counts its tool calls, text read and cost and checks what the screen holds after.
   The first batch, on Haiku: 9 calls for the Inbox task, 12 for Settings and 29 for Work, whose 50-row page answers

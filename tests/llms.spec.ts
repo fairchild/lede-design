@@ -82,7 +82,7 @@ test('llms.txt opens with a Start here section, and each size it prints is the s
   const start = llms.slice(llms.indexOf('## Start here'), llms.indexOf('## Docs'));
   const kilobytes = (text: string) => Math.max(1, Math.round(Buffer.byteLength(text, 'utf8') / 1024));
   const sized = [...start.matchAll(/\]\(https:\/\/lede\.cloudcompute\.com(\/[^)]+)\) \((\d+) KB\)/g)];
-  expect(sized.map(([, path]) => path)).toEqual(['/overview.md', '/choose.md', '/layouts.md', '/blocks.md', '/reference/index.md', '/foundations.md', '/llms-full.txt']);
+  expect(sized.map(([, path]) => path)).toEqual(['/overview.md', '/choose.md', '/layouts.md', '/blocks.md', '/reference/index.md', '/r/html.md', '/foundations.md', '/llms-full.txt']);
   for (const [, path, size] of sized) expect(`${path} ${kilobytes(await read(request, path))} KB`).toBe(`${path} ${size} KB`);
   // The range of the reference pages, from every one the build serves.
   const names = (JSON.parse(readFileSync('registry.json', 'utf8')) as { items: { name: string }[] }).items.map((item) => item.name);

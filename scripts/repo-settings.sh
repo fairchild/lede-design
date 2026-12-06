@@ -74,6 +74,8 @@ before() {
   environment release main
   environment release-app main develop
   environment preview develop
+  # deploy.yml's npm job publishes lede-design from a v* tag. npm's trusted publishing names this environment.
+  environment npm 'v*'
 
   say "Secrets: the release app's key, in release-app and release"
   echo "Make a new key on the app's page (Settings → Developer settings → GitHub Apps → lede-release → Generate a"
@@ -120,7 +122,7 @@ check() {
     gh api "$R/rulesets/$r" --jq '"\(.name): \([.rules[].type] | join(", ")); bypass \([.bypass_actors[]? | .actor_type] | join(", "))"'
   done
   say 'Environments'
-  for e in release release-app preview cloudflare; do
+  for e in release release-app preview cloudflare npm; do
     printf '%s: ' "$e"
     out=$(gh api "$R/environments/$e/deployment-branch-policies" --jq '[.branch_policies[].name] | join(", ")' 2>/dev/null) || out=missing
     echo "$out"

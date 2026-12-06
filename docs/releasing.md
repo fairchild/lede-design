@@ -95,7 +95,12 @@ for Deploy. Watch both on the [Actions tab](https://github.com/fairchild/lede-de
 curl -fsS https://lede.cloudcompute.com/r/v$NEW/registry.json | head -c 100     # the release's registry
 curl -fsS https://lede.cloudcompute.com/llms.txt | grep -m1 "r/v$NEW"           # the site names the release
 curl -fsS https://raw.githubusercontent.com/fairchild/lede-design/registry/r/v$NEW/registry.json | head -c 100   # the mirror
+curl -fsS https://cdn.jsdelivr.net/npm/lede-design@$NEW/lede.css | head -c 100   # the npm package, on jsDelivr
 ```
+
+Deploy's `npm` job publishes the npm package `lede-design` after the release is in R2: the files a page with no build
+step links (`lede.css`, `lede.js`, `html.md` and the rest, from `scripts/build-web.mjs`), byte for byte the ones at
+`r/v$NEW/`. A prerelease goes under the `next` dist-tag. If the job fails, *Re-run failed jobs* retries it alone; if the `deploy` job failed first, the npm job was skipped, and the re-run runs both, leaving what's already in R2 as it was.
 
 Then publish the design system for claude.ai, as [How the code is organized](../CONTRIBUTING.md#how-the-code-is-organized)
 says (`npm run design-system`).
@@ -186,6 +191,24 @@ runs no Deploy, and the tag ruleset can't name it.
 The rulesets in `.github/rulesets/` are the record of these settings: change a file and import it again (or edit the
 ruleset to match) so the two don't drift. [repo-settings.md](repo-settings.md) covers the rest of the repo's settings
 and the `develop` ruleset that requires a pull request and `check`, whose bypass list needs the app as well.
+
+### npm
+
+Deploy's `npm` job publishes `lede-design` with npm's trusted publishing: GitHub vouches for the run, so no npm token is
+stored. It needs an npm account that owns the package, and, once:
+
+1. Run `scripts/repo-settings.sh before`, or in *Settings → Environments* add an environment named `npm` that admits
+   `v*` tags only.
+2. Publish the first version. npm sets trusted publishing up on a package's settings page, so the package has to
+   exist first. Either publish one by hand from a build of the release (`npm run build`, then `npm publish dist-npm
+   --access public`, signed in with `npm login`), or let the release's run do it with a token: create a granular access
+   token on npmjs.com with *Read and write* on all packages, store it with `gh secret set NPM_TOKEN --repo
+   fairchild/lede-design --env npm`, and re-run the `npm` job.
+3. On npmjs.com, open `lede-design` → *Settings → Trusted publishing*, choose *GitHub Actions*, and enter
+   `fairchild`, `lede-design`, `deploy.yml` and the environment `npm`. A new setting must publish once within two days
+   or it lapses.
+4. Delete the `NPM_TOKEN` secret if you made one, and the token on npmjs.com. Under *Publishing access*, choose
+   *Require two-factor authentication and disallow tokens*, so only the workflow can publish.
 
 ### Cloudflare credentials
 

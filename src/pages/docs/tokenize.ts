@@ -1,4 +1,4 @@
-export type Language = 'tsx' | 'shell' | 'css' | 'json' | 'html';
+export type Language = 'tsx' | 'shell' | 'css' | 'json' | 'html' | 'text';
 type TokenKind = 'comment' | 'string' | 'keyword' | 'tag';
 interface Token { text: string; kind?: TokenKind }
 
@@ -37,6 +37,8 @@ const RULES: Record<Language, RegExp> = {
   json: new RegExp([`(?<string>${QUOTED})`, String.raw`(?<keyword>\b(?:true|false|null)\b)`].join('|'), 'g'),
   // HTML, and the JSON or attributes beside it in a snippet: no keywords, so `class` in a tag reads as an attribute.
   html: new RegExp([String.raw`(?<comment><!--[\s\S]*?-->)`, `(?<string>${QUOTED})`, String.raw`(?<=<\/?)(?<tag>[A-Za-z][\w-]*)`].join('|'), 'g'),
+  // Prose, such as instructions to paste: nothing colored. The group never matches.
+  text: /(?<comment>(?!))/g,
 };
 
 /** Splits code into colored runs. Runs are slices of `code` in order, so joining them gives `code` back. */
