@@ -15,3 +15,5 @@ each entry on every pull request.
   scripted mock transport and a reference server.
 - [`json-render-chat-plain/`](json-render-chat-plain/): the same chat with json-render's shadcn components in place of
   Lede, and a measured comparison of the two.
+- [`flow-tools/`](flow-tools/): an experiment that offers a flow's callbacks to an AI agent as tools, through WebMCP
+  or the AI SDK, and measures them against browser tools.
