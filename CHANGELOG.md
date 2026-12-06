@@ -4,6 +4,10 @@
 
 ### Added
 
+- **A screen benchmark**, `benchmarks/screen-agent/`: a fresh agent does a job in Daybook (Inbox, Work, Settings) with
+  browser tools only, and the harness counts its tool calls, text read and cost and checks what the screen holds after.
+  The first batch, on Haiku: 9 calls for the Inbox task, 12 for Settings and 29 for Work, whose 50-row page answers
+  each action with a 35,000-character snapshot.
 - **The `lede-design-system` skill ends with a checklist and offers to report Lede bugs.** "When you're done" lists
   the build, structure, token, overlay and four-theme checks, and asks for a report of the commands run, their exit
   codes and anything the docs got wrong. "When Lede has a bug" has the agent work around it, offer once to report it,
