@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.9.1-rc.1
+
+A test prerelease of the release pipeline: the release app's current key and npm's trusted publishing, with no change to
+the site. The registry for this release is `https://lede.cloudcompute.com/r/v0.9.1-rc.1/{name}.json`.
 
 ### Changed
 
