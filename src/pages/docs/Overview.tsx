@@ -221,7 +221,7 @@ export function Overview() {
           <li><RouterLink href="/blocks">Blocks</RouterLink>{sep}{BLOCKS} layouts and larger parts of a screen.</li>
           <li><RouterLink href="/layouts">Layouts</RouterLink>{sep}{LAYOUTS.length} page structures, each a block you can install.</li>
           <li><RouterLink href="/app">Demo app</RouterLink>{sep}{FLOWS.length} hero flows, whole screens built from blocks: {listed(FLOWS)}.</li>
-          <li><RouterLink href="/integrations">Integrations</RouterLink>{sep}{EXAMPLE_APPS.length} example apps for json-render, with Lede screens from JSON specs and in an AI SDK chat.</li>
+          <li><RouterLink href="/integrations">Integrations</RouterLink>{sep}{EXAMPLE_APPS.length} example apps: Lede screens from json-render specs and in an AI SDK chat, and flows as tools for an AI agent.</li>
           <li><RouterLink href="/decisions">Decisions</RouterLink>{sep}{decisionCount} records of how Lede is built and what keeps it that way.</li>
         </ul>
       </section>
