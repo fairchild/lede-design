@@ -2,6 +2,7 @@ import * as React from 'react';
 import { PageHeader } from '@lede/blocks/page-header';
 import { SummaryCard } from '@lede/blocks/summary-card';
 import { StatusList } from '@lede/blocks/status-list';
+import { ArchivedDemo } from './AgentActions';
 import { Page, Stack } from '@lede/blocks/page';
 import { ListGroup, ListRow } from '@lede/list';
 import { FormSection } from '@lede/blocks/form-section';
@@ -97,6 +98,10 @@ export function Blocks() {
           />
           <StatusList headingLevel={3} title="Needs attention later" items={[]} />
         </div></Live>
+      </Block>
+      <Block id="b-agent" item="agent-changes" title="AgentChanges & AgentMark" summary="What an agent did or proposes, as one line that opens to the list of changes, with its state in words and the next step beside it. AgentMark marks a row or field an agent changed, with its old value.">
+        <Live><div className="docs-demo-col"><ArchivedDemo /></div></Live>
+        <Button variant="tinted" href="/agent-actions">Agent actions: every state and how to write it</Button>
       </Block>
       <Block id="b-empty" item="empty-state" title="EmptyState" summary={<>A quiet <code>{'<section>'}</code> for a place with nothing in it: a heading, one sentence and at most one action.</>}>
         <Live><div className="docs-demo" style={{ display: 'block' }}>

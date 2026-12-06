@@ -30,3 +30,5 @@ export { useServerRows, pageKey } from './use-server-rows';
 export type { UseServerRowsOptions, ServerRows, ServerRowsRequest, ServerRowsResponse, ServerCountRequest } from './use-server-rows';
 export { AccentPicker, accentPickerLabels } from './accent-picker';
 export type { AccentPickerProps, AccentPickerLabels } from './accent-picker';
+export { AgentChanges, AgentMark, AgentGlyph, agentChangesLabels, agentMarkLabels } from './agent-changes';
+export type { AgentChangesProps, AgentChangesState, AgentChange, AgentChangesAction, AgentChangesLabels, AgentMarkProps, AgentMarkLabels } from './agent-changes';

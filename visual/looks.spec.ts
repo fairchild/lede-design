@@ -8,7 +8,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 
 const LOOKS = ['lede', 'skeuo', 'brutal', 'broadsheet'] as const;
 const SCHEMES = ['light', 'dark'] as const;
-const ROUTES = ['/looks', '/components', '/app/inbox/m1', '/app/settings/appearance', '/layouts/workbench'];
+const ROUTES = ['/looks', '/agent-actions', '/components', '/app/inbox/m1', '/app/settings/appearance', '/layouts/workbench'];
 const OUT = process.env.VISUAL_OUT_DIR || 'visual-screenshots';
 
 test.skip(!process.env.VISUAL, 'VISUAL is unset, so no screenshots are recorded or compared.');

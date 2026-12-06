@@ -237,6 +237,13 @@ export const ARRIVALS: Arrival[] = [
     escape: { url: /:\d+\/$/, target: link('Looks: the same principles in other styles') },
   },
   {
+    route: '/agent-actions', arrival: h1('Agent actions'),
+    via: { from: '/blocks', link: link('Agent actions: every state and how to write it'), back: link('Agent actions: every state and how to write it') },
+    tabs: [button('Show changes', { role: 'region', name: '14 archived by the assistant' })],
+    shiftTab: link('Blocks', main),
+    escape: { url: /\/blocks$/, target: link('Agent actions: every state and how to write it') },
+  },
+  {
     route: '/integrations', arrival: h1('Integrations'),
     via: { from: '/', link: link('Integrations', main), back: link('Integrations', main) },
     tabs: [link('Lede on claude.ai: a design system of your own', main), link('The Lede design system', main)],
@@ -1355,6 +1362,35 @@ export const ACTIONS: Action[] = [
     screen: 'Everywhere', action: 'ListRow details toggle', setup: async ({ page }) => { await page.goto('/fixtures/list-row'); },
     act: (d) => d.press(button(/^Deploy edge-sfo-2/)),
     target: button(/^Deploy edge-sfo-2/),
+  },
+  {
+    // Undo takes its own button away with the state it belonged to, so focus moves to the title, which reads the new state.
+    screen: 'Everywhere', action: 'AgentChanges Undo', setup: async ({ page }) => { await page.goto('/agent-actions'); },
+    act: (d) => d.press(button('Undo', { role: 'region', name: '14 archived by the assistant' })),
+    target: { role: 'heading', name: '14 messages back in the Inbox', level: 3 },
+  },
+  {
+    // A yes in the dialog takes the button that asked away with the state, so focus moves to the title too.
+    screen: 'Everywhere', action: 'AgentChanges confirm in its AlertDialog',
+    setup: async (d) => { await d.page.goto('/agent-actions'); await d.press(button('Delete 2 drafts…', { role: 'region', name: 'The assistant wants to delete 2 drafts' })); },
+    act: (d) => d.press(button('Delete', { role: 'alertdialog', name: 'Delete 2 drafts?' })),
+    target: { role: 'heading', name: '2 drafts deleted, with your OK', level: 3 },
+  },
+  {
+    screen: 'Everywhere', action: 'AgentChanges Apply', setup: async ({ page }) => { await page.goto('/agent-actions'); },
+    act: (d) => d.press(button('Apply 3 changes', { role: 'region', name: '3 changes from the assistant' })),
+    target: { role: 'heading', name: '3 settings changed by the assistant', level: 3 },
+  },
+  {
+    screen: 'Everywhere', action: 'AgentChanges Cancel in its AlertDialog',
+    setup: async (d) => { await d.page.goto('/agent-actions'); await d.press(button('Delete 2 drafts…', { role: 'region', name: 'The assistant wants to delete 2 drafts' })); },
+    act: (d) => d.press(button('Cancel', { role: 'alertdialog', name: 'Delete 2 drafts?' })),
+    target: button('Delete 2 drafts…', { role: 'region', name: 'The assistant wants to delete 2 drafts' }),
+  },
+  {
+    screen: 'Everywhere', action: 'AgentChanges Show changes', setup: async ({ page }) => { await page.goto('/agent-actions'); },
+    act: (d) => d.press(button('Show changes', { role: 'region', name: '14 archived by the assistant' })),
+    target: button('Hide changes', { role: 'region', name: '14 archived by the assistant' }),
   },
   {
     screen: 'Everywhere', action: 'A critical AlertDialog opens',

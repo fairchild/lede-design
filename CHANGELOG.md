@@ -4,6 +4,11 @@
 
 ### Added
 
+- **AgentChanges and AgentMark (experimental)** show what an agent did or proposes, as the
+  [Agent actions](https://lede.cloudcompute.com/agent-actions) page shows. AgentChanges is one line, such as “14
+  archived by the assistant”, with its state in words, a Show changes button that opens the list and up to three
+  actions, such as Undo, or Apply and Discard. A change not yet made draws a dashed edge, and an action can ask a person
+  in an AlertDialog first. AgentMark marks a row or field an agent changed, with its old value.
 - **AccentPicker takes a `label`**, which makes it its own named group, as SegmentedControl's does, and FormSection
   takes a `descriptionId` for the control in a `group={false}` section to read. Lede names a group once: fields by
   their FormSection's `legend`, and a control that is a group by its own `label`. The appearance and onboarding flows

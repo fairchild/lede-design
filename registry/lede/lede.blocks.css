@@ -393,6 +393,55 @@ button.ld-back { background: none; border: 0; font-family: inherit; font-weight:
 .ld-profile-error, .ld-flow-error { margin: 0 0 var(--space-4); padding: 0 var(--space-4); font-size: var(--text-subheadline-size); line-height: var(--text-subheadline-line-height); color: var(--destructive); overflow-wrap: anywhere; }
 .ld-profile-details .ld-row-subtitle { white-space: normal; }
 
+/* AgentChanges — what an agent did or proposes, summary first. A dashed edge means not yet made, a solid one made. The
+   state also reads in words, so the edge never carries it alone. */
+.ld-agent {
+  display: grid; gap: 0; margin: 0; padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4); border-radius: var(--radius-lg);
+  background: var(--card); color: var(--card-foreground); font-family: var(--font-sans); box-shadow: var(--edge-surface);
+}
+.ld-agent-pending { box-shadow: none; outline: var(--stroke-input) dashed var(--input); outline-offset: calc(-1 * var(--stroke-input)); }
+@container style(--ld-contrast: high) {
+  [data-theme$="-hc"] .ld-agent { box-shadow: 0 0 0 1px var(--input); }
+  /* The dashed outline is its edge, in --input. */
+  [data-theme$="-hc"] .ld-agent-pending { box-shadow: none; }
+}
+.ld-agent-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.ld-agent-badge {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--size-leading); height: var(--size-leading);
+  border-radius: var(--radius-capsule); background: color-mix(in srgb, var(--primary) 14%, var(--card)); color: var(--ld-primary-on-tint);
+}
+@container style(--ld-contrast: high) {
+  [data-theme$="-hc"] .ld-agent-badge { box-shadow: 0 0 0 1px var(--input); }
+}
+.ld-agent-glyph { flex: none; width: var(--size-icon-inline); height: var(--size-icon-inline); }
+.ld-agent-text { flex: 1 1 var(--layout-summary-min-width); min-width: 0; display: grid; gap: var(--space-0_5); overflow-wrap: break-word; }
+.ld-agent-title {
+  margin: 0; font-size: var(--text-headline-size); line-height: var(--text-headline-line-height); font-weight: var(--text-headline-weight);
+  border-radius: var(--radius-xs); outline: none;
+}
+.ld-agent-title:focus-visible { outline: var(--stroke-ring) solid var(--ring); outline-offset: var(--stroke-ring-offset); }
+.ld-agent-summary { margin: 0; font-size: var(--text-subheadline-size); line-height: var(--text-subheadline-line-height); color: var(--muted-foreground); }
+.ld-agent-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-inline-start: auto; }
+.ld-agent-actions .ld-btn-plain { color: var(--ld-primary-on-tint); }
+.ld-agent-list { list-style: none; margin: var(--space-3) 0 0; padding: 0; border-top: var(--stroke-hairline) solid var(--border); }
+.ld-agent-change {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--space-3); padding: var(--space-2) 0;
+  border-bottom: var(--stroke-hairline) solid var(--border); font-size: var(--text-subheadline-size); line-height: var(--text-subheadline-line-height);
+}
+.ld-agent-change:last-child { border-bottom: 0; padding-bottom: 0; }
+.ld-agent-change-title { grid-column: 1; font-weight: var(--weight-semibold); }
+.ld-agent-change-detail { grid-column: 1; color: var(--muted-foreground); }
+.ld-agent-diff { grid-column: 2; grid-row: 1 / span 2; align-self: center; text-align: end; }
+.ld-agent-diff del { color: var(--muted-foreground); }
+.ld-agent-diff ins { text-decoration: none; font-weight: var(--weight-semibold); }
+/* Undone and discarded changes never happened, so the spark goes quiet. */
+:is(.ld-agent-undone, .ld-agent-discarded) .ld-agent-badge { background: var(--fill-control); color: var(--muted-foreground); }
+
+/* AgentMark — a quiet mark on something an agent changed, in the size of the text around it. */
+.ld-agent-mark { color: var(--muted-foreground); }
+/* Inline, so the words wrap with the text around them. */
+.ld-agent-mark .ld-agent-glyph { display: inline-block; vertical-align: middle; margin-inline-end: var(--space-1); color: var(--ld-primary-on-tint); }
+
 /* DataTable */
 .ld-dt { display: grid; gap: var(--space-3); min-width: 0; font-family: var(--font-sans); }
 .ld-dt-top { display: grid; gap: var(--space-2); }
@@ -463,11 +512,13 @@ button.ld-back { background: none; border: 0; font-family: inherit; font-weight:
     forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; outline-color: Highlight; box-shadow: none;
   }
 
-  .ld-summary-card, .ld-form-body, .ld-message, .ld-inbox-notice, .ld-dt-notice, .ld-dt-empty, .ld-dt-select { border: 1px solid CanvasText; }
+  .ld-summary-card, .ld-form-body, .ld-message, .ld-inbox-notice, .ld-agent-made, .ld-dt-notice, .ld-dt-empty, .ld-dt-select { border: 1px solid CanvasText; }
   .ld-dt-error { border: var(--stroke-ring) solid CanvasText; }
   .ld-dt-card-selected .ld-row { border-inline-start: var(--stroke-marker) solid Highlight; padding-inline-start: calc(var(--space-4) - var(--stroke-marker)); }
 
   .ld-summary-chevron { opacity: 1; color: inherit; }
+  .ld-agent-pending { outline-color: CanvasText; }
+  .ld-agent-badge { border: 1px solid CanvasText; }
   .ld-summary-card:has(.ld-summary-target:focus-visible) { outline-color: Highlight; }
   .ld-unread-dot { background: CanvasText; }
 

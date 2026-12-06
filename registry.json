@@ -738,6 +738,32 @@
       ]
     },
     {
+      "name": "agent-changes",
+      "type": "registry:block",
+      "title": "AgentChanges, AgentMark",
+      "description": "What an agent did or proposes, as one line that opens to the list of changes, with its state in words and actions such as Undo or Apply. AgentMark marks a row or field an agent changed.",
+      "meta": {
+        "stability": "experimental"
+      },
+      "registryDependencies": [
+        "@lede/lede-theme",
+        "@lede/lede-utils",
+        "@lede/button",
+        "@lede/alert-dialog",
+        "@lede/status-text"
+      ],
+      "files": [
+        {
+          "path": "registry/lede/blocks/agent-changes.tsx",
+          "type": "registry:component",
+          "target": "components/lede/blocks/agent-changes.tsx"
+        }
+      ],
+      "categories": [
+        "blocks"
+      ]
+    },
+    {
       "name": "status-list",
       "type": "registry:block",
       "title": "StatusList",
