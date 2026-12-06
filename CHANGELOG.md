@@ -4,6 +4,14 @@
 
 ### Added
 
+- **Lede with no build step, for plain HTML pages and Claude artifacts.** Each release publishes the npm package
+  `lede-design`, so a page links `https://cdn.jsdelivr.net/npm/lede-design@<version>/lede.css`, and Lede's site serves
+  the same files at `/r/v<version>/`. `lede.css` is every token, component and block; `lede-<look>.css` adds a look;
+  `lede.js`, on the `react.js` and `react-dom.js` beside it, is every component as `window.Lede`; and `html.md` is the
+  guide, with a page to start from, the rules and each component's markup. Claude artifacts may load from jsDelivr, so
+  the links work there as they are. [Integrations](https://lede.cloudcompute.com/integrations#html) has lines to paste
+  into Claude's instructions so it builds pages and artifacts with Lede. The markup gives each component's ids its own
+  prefix, so markup copied from several components can share a page.
 - **AccentPicker takes a `label`**, which makes it its own named group, as SegmentedControl's does, and FormSection
   takes a `descriptionId` for the control in a `group={false}` section to read. Lede names a group once: fields by
   their FormSection's `legend`, and a control that is a group by its own `label`. The appearance and onboarding flows

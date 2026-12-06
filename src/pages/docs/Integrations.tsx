@@ -30,6 +30,32 @@ const ARTIFACT_CODE = `"files": {
 <link rel="stylesheet" href="lede.css">
 <div class="ld-theme" data-theme="light" data-surface="grouped">…</div>`;
 
+/** Where this release's files for a page with no build step live; they never change. */
+const FILES = `https://lede.cloudcompute.com/r/v${version}`;
+/** The latest release's copies, which the site serves from its own build. */
+const LATEST = 'https://lede.cloudcompute.com/r';
+/** The same files in the npm package, on a CDN that Claude artifacts may load from. */
+const CDN = `https://cdn.jsdelivr.net/npm/lede-design@${version}`;
+const LOOKS = registry.items.filter((item) => item.name.startsWith('look-')).map((item) => item.name.slice('look-'.length));
+const PAGE_CODE = `<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="${CDN}/lede.css">
+</head>
+<body style="margin:0">
+  <div class="ld-theme" data-surface="grouped">
+    <!-- Lede's markup, copied from html.md -->
+  </div>
+</body>
+</html>`;
+const INSTRUCTIONS_CODE = `When I ask for a web page, an HTML file or an artifact with a UI, build it with Lede, unless I name another design system.
+- Before building, read ${CDN}/html.md. It has a page to start from, Lede's rules and every component's markup.
+- Link ${CDN}/lede.css, pinned to that exact version. Claude artifacts may load from cdn.jsdelivr.net, so the link works there as it is.
+- Wrap the page in <div class="ld-theme"> and copy each component's markup from html.md as it is: its elements, classes and ARIA attributes.
+- When a control has to work, such as a switch or a whole flow, load react.js, react-dom.js and lede.js from the same folder, in that order, and mount the component from window.Lede.
+- Style anything of your own with Lede's tokens, such as var(--primary) and var(--space-4), in place of your own colors and sizes.`;
+
 /** "a, b and c", each in code: Lede’s lists have no serial comma. */
 const codeList = (names: string[]) => names.map((name, i) => (
   <Fragment key={name}>{i === 0 ? '' : i === names.length - 1 ? ' and ' : ', '}<code>{name}</code></Fragment>
@@ -39,16 +65,29 @@ export function Integrations() {
   const twin = useTwin();
   return (
     <div className="ld-flow">
-      <PageHeader title="Integrations" back={{ href: '/', label: 'Overview' }} summary="Each integration runs Lede beside another project. Claude builds with Lede from its design system, and json-render draws Lede screens from JSON specs, such as a model’s reply." />
+      <PageHeader title="Integrations" back={{ href: '/', label: 'Overview' }} summary="Each integration runs Lede beside another project. A plain HTML page or a Claude artifact links Lede’s stylesheet with no build step, and json-render draws Lede screens from JSON specs, such as a model’s reply." />
+      <section aria-labelledby="html" className="docs-section">
+        <h2 id="html" className="text-title-3">HTML pages and artifacts</h2>
+        <p className="docs-intro">A page with no build step links Lede’s stylesheet and copies the markup each component renders. Each release publishes the files to npm as <code>lede-design</code>, so a CDN serves them at <code>{CDN}/</code>, and Lede’s site at <code>{FILES}/</code>. A release’s files never change.</p>
+        <ul className="docs-rules list-disc">
+          <li><a href={`${LATEST}/html.md`}><code>html.md</code></a>: the guide, for people and agents. A page to start from, the themes, Lede’s rules, and every component’s props and markup, in one file.</li>
+          <li><a href={`${LATEST}/lede.css`}><code>lede.css</code></a>: every token in four themes, and every component and block. Enough for a page on its own.</li>
+          <li>{codeList(LOOKS.map((look) => `lede-${look}.css`))}: a look each, loaded after <code>lede.css</code> with <code>data-look</code> beside <code>data-theme</code>.</li>
+          <li>{codeList(['react.js', 'react-dom.js', 'lede.js'])}: React 19 and every component as <code>window.Lede</code>, for a control that has to work.</li>
+        </ul>
+        <CodeExample label="Lede on an HTML page" language="html" code={PAGE_CODE} defaultOpen />
+        <p className="docs-intro">A Claude artifact loads stylesheets and scripts only from a few CDNs, jsDelivr among them, so the CDN links work in one as they are. To have Claude build pages and artifacts with Lede, paste these lines into your instructions for Claude, such as a project’s instructions on claude.ai or <code>CLAUDE.md</code> in Claude Code:</p>
+        <CodeExample label="Instructions for Claude" language="text" code={INSTRUCTIONS_CODE} defaultOpen />
+      </section>
       <section aria-labelledby="claude" className="docs-section">
         <h2 id="claude" className="text-title-3">Claude</h2>
-        <p className="docs-intro">On claude.ai, in a chat artifact, a design canvas or a deck, Claude builds with Lede from a design system: an artifact that holds Lede’s tokens, its whole stylesheet and its components, working, generated from this repo. Claude reads its README first. A design system belongs to the account that publishes it, so each account or team publishes its own, in a few minutes.</p>
+        <p className="docs-intro">In a design canvas or a deck on claude.ai, Claude builds with Lede from a design system: an artifact that holds Lede’s tokens, its whole stylesheet and its components, working, generated from this repo. Claude reads its README first. A design system belongs to the account that publishes it, so each account or team publishes its own, in a few minutes.</p>
         <ul className="docs-rules list-disc">
           <li><a href={GUIDE_URL}>Lede on claude.ai: a design system of your own</a>: why, how to publish it and how to keep it current.</li>
           <li><a href={DESIGN_SYSTEM_URL}>The Lede design system</a> and <a href={CANVAS_URL}>the Lede canvas</a>: the maintainers’ own, which open only for people they’re shared with.</li>
           <li>A React app in Claude Code installs from the registry, as <RouterLink href="/#install">Overview → Install</RouterLink> shows. The repo’s <code>lede-design-system</code> skill gives Claude the layers and the rules.</li>
         </ul>
-        <p className="docs-intro">An HTML artifact copies the stylesheet from your design system and wraps the page in <code>ld-theme</code>:</p>
+        <p className="docs-intro">With a design system, an HTML artifact can copy the stylesheet from it in place of <code>lede.css</code>:</p>
         <CodeExample label="Lede in an HTML artifact" language="html" code={ARTIFACT_CODE} />
       </section>
       <section aria-labelledby="json-render" className="docs-section">

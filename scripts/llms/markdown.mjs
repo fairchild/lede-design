@@ -8,7 +8,7 @@ export const SITE = 'https://lede.cloudcompute.com';
 const REPO = 'https://github.com/fairchild/lede-design';
 const RAW = 'https://raw.githubusercontent.com/fairchild/lede-design';
 /** CodeExample's languages, as fences name them. */
-const FENCE = { shell: 'bash', tsx: 'tsx', css: 'css', json: 'json', html: 'html' };
+const FENCE = { shell: 'bash', tsx: 'tsx', css: 'css', json: 'json', html: 'html', text: 'text' };
 
 /**
  * A docs route's Markdown file: `/components` is `/components.md`, and `/` is `/overview.md`, since OKF reserves

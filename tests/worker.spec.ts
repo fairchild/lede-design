@@ -316,3 +316,38 @@ test('sends public/_headers’ security headers on every answer the Worker write
     for (const [name, value] of Object.entries(expected)) expect(header(name), `${response.url || response.status} ${name}`).toBe(value);
   }
 });
+
+test('serves a release’s no-build files with their own types, behind the same marker, and the latest from the build', async () => {
+  const stored = { ...RELEASE, 'r/v0.4.0/lede.css': { body: '.ld-theme{}' }, 'r/v0.4.0/lede.js': { body: 'window.Lede={}' }, 'r/v0.4.0/html.md': { body: '# Lede' } };
+  const types: [string, string][] = [
+    ['/r/v0.4.0/lede.css', 'text/css; charset=utf-8'],
+    ['/r/v0.4.0/lede.js', 'text/javascript; charset=utf-8'],
+    // Markdown as plain text, as the site serves its own: a fetch tool that reads text/markdown as HTML drops the code.
+    ['/r/v0.4.0/html.md', 'text/plain; charset=utf-8'],
+  ];
+  for (const [path, type] of types) {
+    const { status, header, reads } = await ask(path, stored);
+    expect(status, path).toBe(200);
+    expect(header('content-type'), path).toBe(type);
+    expect(header('cache-control'), path).toBe('public, max-age=31536000, immutable');
+    expect(header('access-control-allow-origin'), path).toBe('*');
+    expect(header('x-content-type-options'), path).toBe('nosniff');
+    expect(reads[0], path).toBe('head r/v0.4.0/registry.json');
+  }
+  expect((await ask('/r/v0.4.0/lede.css', { 'r/v0.4.0/lede.css': stored['r/v0.4.0/lede.css'] })).status, 'no marker, no file').toBe(404);
+  for (const path of ['/r/v0.4.0/lede.html', '/r/v0.4.0/lede.CSS', '/r/v0.4.0/lede.mjs']) expect((await ask(path, stored)).reads, path).toEqual([]);
+
+  const { env } = binding();
+  env.ASSETS.fetch = async (input: Request | string) => {
+    const { pathname } = new URL(typeof input === 'string' ? input : input.url);
+    if (pathname === '/r/lede.css') return new Response('.ld-theme{}', { headers: { 'content-type': 'text/css', etag: '"c"' } });
+    return new Response('<!doctype html>', { headers: { 'content-type': 'text/html' } });
+  };
+  const worker = await load();
+  const latest = await worker.fetch(new Request('https://lede.test/r/lede.css'), env);
+  expect(latest.status).toBe(200);
+  expect(latest.headers.get('content-type')).toBe('text/css; charset=utf-8');
+  expect(latest.headers.get('access-control-allow-origin')).toBe('*');
+  const missing = await worker.fetch(new Request('https://lede.test/r/missing.js'), env);
+  expect(missing.status, 'a page in place of a missing file is a 404').toBe(404);
+});

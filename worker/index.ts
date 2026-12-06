@@ -3,9 +3,11 @@ import contentTypes from './content-types.json' with { type: 'json' };
 // A key is the path without its leading slash. R2 keys are at most 1024 bytes, and these patterns admit only ASCII, so a
 // lookahead on the path's length keeps every key valid. A release item's marker, <dir>/registry.json, is at most 7 bytes
 // longer than the item's key (when the name is one character), so RELEASE stops at 1018 and MEDIA at 1025.
-// /r/v<semver>/<name>.json is a release and never changes; /r/next/<name>.json follows main.
-const RELEASE = /^(?=.{1,1018}$)\/r\/(v\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?|next)\/[a-z0-9-]+\.json$/;
-const LATEST = /^\/r\/[a-z0-9-]+\.json$/;
+// /r/v<semver>/<name>.json is a release and never changes; /r/next/<name>.json follows main. Beside the items, a release
+// holds the files a page links with no build step (lede.css, lede.js, html.md), so a name may end in .css, .js or .md.
+// Markdown is served as plain text, as the site's own is (public/_headers).
+const RELEASE = /^(?=.{1,1018}$)\/r\/(v\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?|next)\/[a-z0-9-]+\.(?:json|css|js|md)$/;
+const LATEST = /^\/r\/[a-z0-9-]+\.(?:json|css|js|md)$/;
 // The URL parser resolves . and .. segments (and %2e forms) before routing, so a key can't climb out of its prefix.
 const MEDIA = /^(?=.{1,1025}$)\/media\/[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)*$/;
 // A path whose last segment ends in an extension names a file. Routes of the docs site and Daybook have none.
@@ -18,8 +20,6 @@ const CACHE: Record<Kind, string> = {
   next: 'public, max-age=60, must-revalidate',
   media: 'public, max-age=86400',
 };
-
-const JSON_TYPE = contentTypes.json;
 
 // Media is served under the site's origin, so a file can't run as a page there: an SVG's scripts stay off, and its
 // inline styles and images still render.
@@ -51,7 +51,7 @@ export default {
     }
     const release = RELEASE.exec(pathname);
     if (release) return fromBucket(request, env, ctx, pathname.slice(1), release[1] === 'next' ? 'next' : 'release');
-    if (pathname.startsWith('/r/')) return LATEST.test(pathname) ? fromAssets(request, env) : notFound(REGISTRY_INDEX);
+    if (pathname.startsWith('/r/')) return LATEST.test(pathname) ? fromAssets(request, env, pathname) : notFound(REGISTRY_INDEX);
     if (pathname.startsWith('/media/')) {
       return MEDIA.test(pathname) ? fromBucket(request, env, ctx, pathname.slice(1), 'media') : notFound();
     }
@@ -151,7 +151,7 @@ async function fromBucket(request: Request, env: Env, ctx: ExecutionContext | un
   if (!object) return missing();
   const headers = new Headers({
     'cache-control': CACHE[kind],
-    'content-type': kind === 'media' ? typeOf(key) : JSON_TYPE,
+    'content-type': typeOf(key),
     etag: object.httpEtag,
     'last-modified': object.uploaded.toUTCString(),
     ...SECURITY,
@@ -192,19 +192,22 @@ function parseRange(header: string, size: number): Part | 'unsatisfiable' | null
   return { offset: start, length: end - start + 1 };
 }
 
-// /r/<name>.json is the deployed build's own dist/r: on production the latest release, since only a release tag deploys
-// it, and on a preview the build it was made from. A missing file comes back as something other than JSON, so the asset
-// is fetched without the request's conditional headers, anything that isn't JSON is a 404, and preconditions are
-// evaluated here against the JSON's own ETag.
-async function fromAssets(request: Request, env: Env): Promise<Response> {
+// /r/<name>.<ext> is the deployed build's own dist/r: on production the latest release, since only a release tag deploys
+// it, and on a preview the build it was made from. A missing file comes back as an error or as something other than the
+// file, so the asset is fetched without the request's conditional headers, a missing one is a 404, and preconditions are
+// evaluated here against the file's own ETag.
+async function fromAssets(request: Request, env: Env, pathname: string): Promise<Response> {
   const asset = await env.ASSETS.fetch(request.url, { method: request.method });
-  if (!asset.headers.get('content-type')?.startsWith('application/json')) {
+  // An item must come back as JSON. Any other file must come back at all, and not as a page.
+  const type = asset.headers.get('content-type')?.toLowerCase() ?? '';
+  const found = pathname.endsWith('.json') ? type.startsWith('application/json') : asset.ok && type !== '' && !type.startsWith('text/html');
+  if (!found) {
     await asset.body?.cancel();
     return notFound(REGISTRY_INDEX);
   }
   const headers = new Headers(asset.headers);
   headers.set('access-control-allow-origin', '*');
-  headers.set('content-type', JSON_TYPE);
+  headers.set('content-type', typeOf(pathname));
   for (const [name, value] of Object.entries(SECURITY)) headers.set(name, value);
   return respond(request, asset.body, headers, httpDate(asset.headers.get('last-modified')));
 }
