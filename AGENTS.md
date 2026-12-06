@@ -27,6 +27,9 @@ picks what to run.
 - `node benchmarks/docs-agent/run.mjs` — the docs benchmark: a fresh agent builds a screen from `llms.txt` alone, and
   the harness records what it read and checks what it built. It spends money, so nothing runs it automatically.
   `benchmarks/docs-agent/README.md` covers options and fairness.
+- `node benchmarks/screen-agent/run.mjs` — the screen benchmark: a fresh agent does a job in Daybook with browser tools
+  only, and the harness counts what it took and checks what the screen holds. It spends money too.
+  `benchmarks/screen-agent/README.md` covers options and fairness.
 - `SMOKE_URL=https://lede-preview.cloudcompute.com npx playwright test -c playwright.smoke.config.ts` — the smoke
   tests in `smoke/`, which read a deployed site: key pages render, every registry item and the llms files are served,
   and the Worker's 404s and Markdown answers hold. `deploy-preview.yml` runs them after each deploy to develop, against

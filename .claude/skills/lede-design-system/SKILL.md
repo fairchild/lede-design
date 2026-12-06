@@ -46,9 +46,24 @@ Flows are router-agnostic: data, hrefs and callbacks go in, and they do no fetch
 - **Respect user settings:** `prefers-color-scheme`, `prefers-contrast`, `prefers-reduced-motion` and `prefers-reduced-transparency`.
 - **Copy:** sentence case. Buttons start with a verb and name the outcome. Summaries lead with the number or the state ("2 decisions need you by Thursday"). Errors say how to fix the problem. No emoji.
 
-## Review checklist
-- One `h1`, named landmarks, no `div` buttons, no nested interactives.
-- Every level has a summary that someone can act on without opening it.
-- Only tokens; concentric radii.
-- Every portal has `ThemeScope` directly inside it.
-- Contrast passes in all four themes; axe is clean.
+## When you're done
+Go through this list before you say the work is finished. Check what you can, and say plainly what you couldn't.
+
+- **It builds.** In the Lede repo, `npm run build`, then `npm test` and `npm run contrast`. In another project, its own build, typecheck and tests.
+- **Structure:** one `h1`, named landmarks, no `div` buttons and no nested interactives.
+- **Disclosure:** every level has a summary that someone can act on without opening it.
+- **Tokens:** only tokens for colours and sizes, and concentric radii.
+- **Overlays:** every portal has `ThemeScope` directly inside it.
+- **Themes:** contrast passes and axe is clean in `light`, `dark`, `light-hc` and `dark-hc`. If the project has no axe run, open the screen in each theme and say that you checked by eye.
+- **Report:** end with the commands you ran and their exit codes, what you didn't check and why, and anything in Lede's docs that was wrong, missing or out of date.
+
+## When Lede has a bug
+A Lede bug is Lede not doing what its docs say: a component that renders or behaves wrongly when used as documented, a registry item or docs link that 404s, a docs example that doesn't work, a token pair that fails contrast, or docs that disagree with the code. When the project uses Lede in a way its docs don't describe, fix that in the project. In the Lede repo itself, fix the bug if it's within the task, and otherwise offer to report it as below.
+
+1. **Work around it and finish the task.** Keep the workaround small and local, with a comment that names the bug, so it can come out when Lede is fixed.
+2. **Look for an existing issue** in github.com/fairchild/lede-design, for example `gh search issues --repo fairchild/lede-design "<words>"`.
+3. **Offer once to report it.** At the end, in the report, say what the bug is and ask whether to report it to Lede. If an issue already exists, link it and offer to add what you found to it. Don't ask again if the person says no, and don't let the offer hold up the work.
+4. **Write a minimal reproduction.** Follow the repo's bug template (`.github/ISSUE_TEMPLATE/bug.md`): what happens, the steps, what you expected, and where (the Lede version from the registry URL, browser, theme). The reproduction is the smallest code that shows the bug using only Lede, with none of the project's own code, names, data or URLs, because the repository is public.
+5. **Show it, then file it only on a yes.** Show the person the full title and body. File it (`gh issue create --repo fairchild/lede-design`) only when they agree to that text, then give them the link. If you can't file it, give them the text and https://github.com/fairchild/lede-design/issues/new to paste it into.
+
+Never file an issue, comment or reaction without the person's yes. Report a security problem privately, at https://github.com/fairchild/lede-design/security/advisories/new.

@@ -9,6 +9,14 @@
   archived by the assistant”, with its state in words, a Show changes button that opens the list and up to three
   actions, such as Undo, or Apply and Discard. A change not yet made draws a dashed edge, and an action can ask a person
   in an AlertDialog first. AgentMark marks a row or field an agent changed, with its old value.
+- **A screen benchmark**, `benchmarks/screen-agent/`: a fresh agent does a job in Daybook (Inbox, Work, Settings) with
+  browser tools only, and the harness counts its tool calls, text read and cost and checks what the screen holds after.
+  The first batch, on Haiku: 9 calls for the Inbox task, 12 for Settings and 29 for Work, whose 50-row page answers
+  each action with a 35,000-character snapshot.
+- **The `lede-design-system` skill ends with a checklist and offers to report Lede bugs.** "When you're done" lists
+  the build, structure, token, overlay and four-theme checks, and asks for a report of the commands run, their exit
+  codes and anything the docs got wrong. "When Lede has a bug" has the agent work around it, offer once to report it,
+  search existing issues, and write a minimal reproduction, filed only when the person agrees.
 - **AccentPicker takes a `label`**, which makes it its own named group, as SegmentedControl's does, and FormSection
   takes a `descriptionId` for the control in a `group={false}` section to read. Lede names a group once: fields by
   their FormSection's `legend`, and a control that is a group by its own `label`. The appearance and onboarding flows
@@ -27,6 +35,10 @@
   SegmentedControl: its legend shows, and the control alone announces it.
 - **`useStackedPanes()` moves to `@lede/lede-utils`**, so WorkbenchShell no longer installs MasterDetail.
   `@lede/blocks/master-detail` still exports it.
+
+- `integrations/flow-tools`: an experiment that offers InboxFlow's and AppearanceFlow's callbacks to an AI agent as
+  tools, through WebMCP or the AI SDK, with a consequential gate, a notice that names the assistant and a benchmark
+  against browser tools. Nothing installed from the registry changes.
 
 ### Fixed
 
