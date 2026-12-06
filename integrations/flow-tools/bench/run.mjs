@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // Flow tools against browser tools: a fresh agent does the same inbox job twice, once through the tools the page
 // registers with WebMCP and once with Playwright MCP's browser tools, and the harness checks the result from what the
-// page reports. It spends money, so nothing runs it automatically. Run `npm run build` first.
+// page reports. It spends money, so nothing runs it automatically. It builds the demo in its `bench` mode first.
 //
 // node bench/run.mjs [--model claude-haiku-5-5] [--runs 3] [--task all|<name>] [--arm all|tools|browser] [--budget 1]
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync, mkdirSync, appendFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -84,7 +84,7 @@ function mcpConfig(arm, url, dir) {
 async function runOnce(arm, task, docs, outDir) {
   docs.reset();
   const work = mkdtempSync(join(tmpdir(), 'lede-flow-tools-'));
-  const url = `${docs.url}/?report&allow=all`;
+  const url = `${docs.url}/`;
   const env = isolatedEnv();
   const claudeArgs = [
     '-p', prompt(arm, task, url),
@@ -136,7 +136,9 @@ const arms = args.arm === 'all' ? ['tools', 'browser'] : [args.arm];
 const stamp = new Date().toISOString().replace(/[:.]/g, '-');
 const outDir = join(here, 'runs', stamp);
 mkdirSync(outDir, { recursive: true });
-const docs = await serve(join(app, 'dist'));
+const build = spawnSync('npx', ['vite', 'build', '--mode', 'bench', '--outDir', 'dist-bench'], { cwd: app, stdio: 'inherit' });
+if (build.status !== 0) process.exit(1);
+const docs = await serve(join(app, 'dist-bench'));
 const all = [];
 for (const task of tasks) {
   for (const arm of arms) {

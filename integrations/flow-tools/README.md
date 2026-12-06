@@ -53,8 +53,9 @@ This entry wraps them:
 with only the page's tools, through a small MCP server that opens the demo and relays what it registers with WebMCP,
 and once with only [Playwright MCP](https://github.com/microsoft/playwright-mcp)'s browser tools. The page reports
 each change to the harness's server, which checks the result whichever tools made it. It records tool calls, tokens,
-cost and time per run in `bench/runs/`. It spends money, so nothing runs it automatically. Run `npm run build` first,
-and set `PW_CHROMIUM` to use a Chromium you already have.
+cost and time per run in `bench/runs/`. It spends money, so nothing runs it automatically. It builds the demo in its `bench` mode, the only build that
+skips the delete question and reports each change, and needs Node 22.18 or later and a signed-in Claude Code. Set
+`PW_CHROMIUM` to use a Chromium you already have.
 
 ## Findings
 
@@ -62,7 +63,8 @@ and set `PW_CHROMIUM` to use a Chromium you already have.
   call. By clicking, the shortest path is to open the page, read it, press Select, tick four rows and press Archive:
   eight calls, each returning a fresh accessibility snapshot of the page, about 5,000 to 8,000 characters for this
   18-message inbox. Lede's unique row names (`More actions for Invoice 2291 for November`) keep that path unambiguous,
-  but its cost grows with the list. These counts are the floor by hand; the model runs above are what to quote.
+  but its cost grows with the list. These are the shortest paths, counted by hand. No model run is recorded yet: Claude
+  Code can't sign in from the cloud session that built this, so `bench/run.mjs` needs a machine where it can.
 - **Lede's flow shape needed no change.** Data in, named callbacks out, no fetching: every callback became a tool with
   a few lines of schema, and the flow didn't learn it exists. The kit has to be written per flow, though, and the
   words for the model (what a tool does, what it returns) are new copy each flow needs.

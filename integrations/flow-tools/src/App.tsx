@@ -29,7 +29,8 @@ type Store = ReturnType<typeof createStore>;
 
 const count = (n: number) => `${n} ${n === 1 ? 'message' : 'messages'}`;
 const DONE: Record<How, string> = { archived: 'Archived', deleted: 'Deleted' };
-const params = new URLSearchParams(location.search);
+/** The benchmark's build (`vite build --mode bench`) skips the question and reports each change; no other build can. */
+const BENCH = import.meta.env.MODE === 'bench';
 
 /** The notice says who did it, so a change the person didn't make by hand is never silent. */
 function remove(store: Store, how: How, by: Actor, ids: string[]) {
@@ -73,13 +74,26 @@ export function App() {
   const selectedId = route.startsWith('m/') ? route.slice(2) : undefined;
 
   // A consequential call waits on the person: the dialog names what the assistant asked for.
-  const [pending, setPending] = React.useState<(PendingCall & { answer: (yes: boolean) => void }) | null>(null);
+  type Queued = PendingCall & { answer: (yes: boolean) => void };
+  const [pending, setPending] = React.useState<Queued | null>(null);
+  const queue = React.useRef<Queued[]>([]);
+  // Leaving declines whatever is still waiting, so no call hangs.
+  React.useEffect(() => () => { for (const q of [...queue.current]) q.answer(false); }, []);
   const allow = React.useCallback<Allow>(
     (call) => {
-      if (params.get('allow') === 'all' || !call.tool.hints.consequential) return true;
+      if (BENCH || !call.tool.hints.consequential) return true;
+      // One question at a time: a call that comes while one is open waits its turn.
       return new Promise<boolean>((resolve) => {
         let settled = false;
-        setPending({ ...call, answer: (yes) => { if (!settled) { settled = true; setPending(null); resolve(yes); } } });
+        const ask: Queued = { ...call, answer: (yes) => {
+          if (settled) return;
+          settled = true;
+          resolve(yes);
+          queue.current = queue.current.filter((q) => q !== ask);
+          setPending(queue.current[0] ?? null);
+        } };
+        queue.current.push(ask);
+        setPending((open) => open ?? ask);
       });
     },
     [],
@@ -110,13 +124,15 @@ export function App() {
     return () => registration.abort();
   }, [box]);
 
-  // For the benchmark: each change goes to the harness's server, which checks the result after the agent stops.
+  // For the benchmark: each change goes to the harness's server, which checks the result after the agent stops. `seq`
+  // orders the reports, which can arrive out of order.
+  const seq = React.useRef(0);
   React.useEffect(() => {
-    if (!params.has('report')) return;
+    if (!BENCH) return;
     void fetch('/__state', {
       method: 'POST',
       keepalive: true,
-      body: JSON.stringify({ messages: state.messages.map((m) => m.id), removed: state.removed.map((r) => ({ how: r.how, by: r.by, ids: r.messages.map((m) => m.id) })), appearance: state.appearance }),
+      body: JSON.stringify({ seq: ++seq.current, messages: state.messages.map((m) => m.id), removed: state.removed.map((r) => ({ how: r.how, by: r.by, ids: r.messages.map((m) => m.id) })), appearance: state.appearance }),
     }).catch(() => undefined);
   }, [state]);
 

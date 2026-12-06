@@ -19,13 +19,16 @@ export interface ModelContext {
  * Registers each tool with the browser's agent through WebMCP, when the browser has it. Aborting `signal` unregisters
  * them, as WebMCP does. Returns whether there was a `document.modelContext` to register with.
  *
- * A call's result goes back as JSON text. A refusal or an error throws, so the agent sees it as a failed call.
+ * A call's result goes back as JSON text. A refusal or an error throws, so the agent sees it as a failed call. A tool
+ * the browser won't register, such as one whose name another script took, is reported in the console and skipped.
  */
 export function registerWebMCP(box: Toolbox, { signal }: { signal?: AbortSignal } = {}): boolean {
   const context = (document as Document & { modelContext?: ModelContext }).modelContext;
   if (!context?.registerTool) return false;
+  const failed = (name: string) => (error: unknown) => console.warn(`WebMCP didn’t register ${name}:`, error);
   for (const tool of box.tools) {
-    void context.registerTool(
+    try {
+      Promise.resolve(context.registerTool(
       {
         name: tool.name,
         title: tool.title,
@@ -39,7 +42,10 @@ export function registerWebMCP(box: Toolbox, { signal }: { signal?: AbortSignal 
         },
       },
       { signal },
-    );
+      )).catch(failed(tool.name));
+    } catch (error) {
+      failed(tool.name)(error);
+    }
   }
   return true;
 }

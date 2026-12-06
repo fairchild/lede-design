@@ -47,6 +47,16 @@ test('a delete waits for the person, and does nothing when they say no', async (
   await expect(notice(page, 'The assistant deleted 3 messages.')).toBeVisible();
 });
 
+test('two deletes at once are asked one after the other', async ({ page }) => {
+  const first = callTool(page, 'delete_messages', { where: { from: 'Weekly Brief' } });
+  const second = callTool(page, 'delete_messages', { where: { from: 'Digest' } });
+  await page.getByRole('alertdialog', { name: 'Delete 3 messages from The Weekly Brief?' }).getByRole('button', { name: 'Delete' }).click();
+  expect(await first).toMatchObject({ ok: true });
+  await page.getByRole('alertdialog', { name: 'Delete 2 messages from Design Digest?' }).getByRole('button', { name: 'Don’t allow' }).click();
+  expect(await second).toMatchObject({ ok: false });
+  await expect(rows(page)).toHaveCount(15);
+});
+
 test('Escape on the question declines it', async ({ page }) => {
   const declined = callTool(page, 'delete_messages', { where: { ids: ['m1'] } });
   await expect(page.getByRole('alertdialog')).toBeVisible();

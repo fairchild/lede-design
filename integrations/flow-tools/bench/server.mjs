@@ -1,4 +1,4 @@
-// Serves the built demo (`dist/`) for a run, and keeps the last state the page reports to POST /__state, so the
+// Serves the benchmark's build of the demo (`dist-bench/`) for a run, and keeps the last state the page reports to POST /__state, so the
 // harness can check the result after the agent stops, whichever tools it used.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -13,7 +13,10 @@ export async function serve(root) {
     if (req.method === 'POST' && url.pathname === '/__state') {
       let body = '';
       for await (const chunk of req) body += chunk;
-      try { state = JSON.parse(body); } catch { /* a cut-off beacon keeps the last good state */ }
+      try {
+        const next = JSON.parse(body);
+        if (!state || next.seq > state.seq) state = next;
+      } catch { /* a cut-off report keeps the last good state */ }
       res.writeHead(204).end();
       return;
     }

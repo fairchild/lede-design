@@ -34,6 +34,9 @@ const target = where.refine((w) => w.ids?.length || w.from || w.text || w.unread
   message: 'Name the messages: give ids, from, text or unread.',
 });
 
+/** A change's input. `pinned` is set by `resolve`, from the messages the selector matched when the call came in. */
+type Change = { where: Where; pinned?: string[] };
+
 const row = (m: InboxMessage) => ({ id: m.id, from: m.from, subject: m.subject, date: m.datetime, unread: !!m.unread });
 
 const plural = (n: number) => `${n} ${n === 1 ? 'message' : 'messages'}`;
@@ -52,9 +55,16 @@ const said = (w: Where, hit: InboxMessage[]) => {
  * can say what it did without a second read.
  */
 export function inboxTools(source: InboxSource) {
-  const change = (verb: 'archive' | 'delete', w: Where) => {
+  // The selector is matched once, when the call comes in, so `allow` and the change see the same messages. A message
+  // that arrives while the person is asked isn't touched, and one that left meanwhile is skipped.
+  const resolve = ({ where: w }: Change): Change => ({ where: w, pinned: source.messages().filter((m) => matches(m, w)).map((m) => m.id) });
+  const summary = (verb: string, { where: w, pinned = [] }: Change) => {
+    const hit = source.messages().filter((m) => pinned.includes(m.id));
+    return `${verb} ${plural(hit.length)} ${said(w, hit)}`;
+  };
+  const change = (verb: 'archive' | 'delete', { where: w, pinned = [] }: Change) => {
     const all = source.messages();
-    const hit = all.filter((m) => matches(m, w));
+    const hit = all.filter((m) => pinned.includes(m.id));
     const missing = w.ids?.filter((id) => !all.some((m) => m.id === id)) ?? [];
     if (hit.length) source[verb](hit.map((m) => m.id));
     return {
@@ -63,11 +73,7 @@ export function inboxTools(source: InboxSource) {
       left: all.length - hit.length,
     };
   };
-
-  const summary = (verb: string, w: Where) => {
-    const hit = source.messages().filter((m) => matches(m, w));
-    return `${verb} ${plural(hit.length)} ${said(w, hit)}`;
-  };
+  const changeTool = { input: z.object({ where: target }) as z.ZodType<Change>, resolve, needsAllow: (c: Change) => !!c.pinned?.length };
 
   return [
     defineTool({
@@ -99,19 +105,19 @@ export function inboxTools(source: InboxSource) {
       title: 'Archive messages',
       description:
         'Archives every message that matches, in one step, and returns the ones archived. The person sees a line saying the assistant archived them, with Undo.',
-      input: z.object({ where: target }),
-      describe: ({ where: w }) => summary('Archive', w),
-      run: ({ where: w }) => change('archive', w),
+      ...changeTool,
+      describe: (c) => summary('Archive', c),
+      run: (c) => change('archive', c),
     }),
     defineTool({
       name: 'delete_messages',
       title: 'Delete messages',
       description:
         'Deletes every message that matches, in one step, and returns the ones deleted. The person is asked first, and may say no.',
-      input: z.object({ where: target }),
+      ...changeTool,
       hints: { consequential: true },
-      describe: ({ where: w }) => summary('Delete', w),
-      run: ({ where: w }) => change('delete', w),
+      describe: (c) => summary('Delete', c),
+      run: (c) => change('delete', c),
     }),
   ];
 }

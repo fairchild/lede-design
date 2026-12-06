@@ -34,5 +34,8 @@
   },
   "overrides": {
     "playwright-core": "1.64.1"
+  },
+  "engines": {
+    "node": ">=22.18"
   }
 }

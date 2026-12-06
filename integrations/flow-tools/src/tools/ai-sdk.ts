@@ -26,6 +26,7 @@ export function onToolCall(box: Toolbox, addToolOutput: () => AddToolOutput) {
   const names = new Set(box.tools.map((t) => t.name));
   return async ({ toolCall }: { toolCall: { toolName: string; toolCallId: string; input: unknown; dynamic?: boolean } }) => {
     if (!names.has(toolCall.toolName)) return;
+    // `call` reports its own errors as outcomes, so every call gets an output and the chat never waits on one.
     const outcome = await box.call(toolCall.toolName, toolCall.input);
     const base = { tool: toolCall.toolName, toolCallId: toolCall.toolCallId };
     // Not awaited, as the AI SDK asks: awaiting it inside onToolCall can deadlock the chat.

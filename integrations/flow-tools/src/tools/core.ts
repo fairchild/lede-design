@@ -23,8 +23,15 @@ export interface FlowTool<I = any, O = unknown> {
   description: string;
   input: z.ZodType<I>;
   hints?: ToolHints;
+  /**
+   * Runs after the input is checked and before `allow`, to pin what the call will change, such as the ids a selector
+   * matches now, so the person approves exactly what `run` then does.
+   */
+  resolve?: (input: I) => I;
   /** What a call will do, in the words a person would use, such as “Delete 5 messages from Design Digest”. `allow` shows it. */
   describe?: (input: I) => string;
+  /** Whether this call needs `allow` at all. Default yes for any tool that isn't read-only; a call that changes nothing can skip it. */
+  needsAllow?: (input: I) => boolean;
   run: (input: I, context: { signal?: AbortSignal }) => O | Promise<O>;
 }
 
@@ -94,14 +101,15 @@ export function createToolbox(tools: FlowTool[], options: ToolboxOptions = {}): 
       const { tool, descriptor } = entry;
       const parsed = tool.input.safeParse(input ?? {});
       if (!parsed.success) return { ok: false, error: z.prettifyError(parsed.error) };
-      if (!descriptor.hints.readOnly) {
-        const summary = tool.describe?.(parsed.data) ?? descriptor.title;
-        const allowed = options.allow ? await options.allow({ tool: descriptor, input: parsed.data, summary }) : !descriptor.hints.consequential;
-        if (!allowed) return { ok: false, declined: true, error: `The person declined: ${summary}. Don't try again unless they ask.` };
-      }
-      if (signal?.aborted) return { ok: false, error: 'Cancelled.' };
       try {
-        return { ok: true, output: await tool.run(parsed.data, { signal }) };
+        const data = tool.resolve ? tool.resolve(parsed.data) : parsed.data;
+        if (!descriptor.hints.readOnly && (tool.needsAllow?.(data) ?? true)) {
+          const summary = tool.describe?.(data) ?? descriptor.title;
+          const allowed = options.allow ? await options.allow({ tool: descriptor, input: data, summary }) : !descriptor.hints.consequential;
+          if (!allowed) return { ok: false, declined: true, error: `The person declined: ${summary}. Don't try again unless they ask.` };
+        }
+        if (signal?.aborted) return { ok: false, error: 'Cancelled.' };
+        return { ok: true, output: await tool.run(data, { signal }) };
       } catch (error) {
         return { ok: false, error: error instanceof Error ? error.message : String(error) };
       }

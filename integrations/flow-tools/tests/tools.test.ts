@@ -21,7 +21,7 @@ function inbox(allow?: Allow) {
     }),
     { allow },
   );
-  return { box, archived, deleted, ids: () => messages.map((m) => m.id) };
+  return { box, archived, deleted, ids: () => messages.map((m) => m.id), add: (m: InboxMessage) => { messages = [m, ...messages]; } };
 }
 
 describe('the toolbox', () => {
@@ -84,6 +84,30 @@ describe('the toolbox', () => {
     allow.mockReturnValue(true);
     expect(await box.call('delete_messages', { where: { from: 'Design Digest' } })).toMatchObject({ ok: true });
     expect(deleted).toEqual([['m6', 'm13']]);
+  });
+
+  it('changes only what the person was asked about, even when a match arrives while they decide', async () => {
+    let inbox_: ReturnType<typeof inbox>;
+    const allow = vi.fn<Allow>(() => {
+      inbox_.add({ ...initialMessages[5], id: 'm19', subject: 'Issue 113' });
+      return true;
+    });
+    inbox_ = inbox(allow);
+    expect(await inbox_.box.call('delete_messages', { where: { from: 'digest' } })).toMatchObject({ ok: true, output: { deleted: [{ id: 'm6' }, { id: 'm13' }] } });
+    expect(inbox_.deleted).toEqual([['m6', 'm13']]);
+    expect(inbox_.ids()).toContain('m19');
+  });
+
+  it('doesn’t ask about a change that matches nothing', async () => {
+    const allow = vi.fn<Allow>(() => false);
+    const { box } = inbox(allow);
+    expect(await box.call('delete_messages', { where: { from: 'nobody' } })).toEqual({ ok: true, output: { deleted: [], left: 18 } });
+    expect(allow).not.toHaveBeenCalled();
+  });
+
+  it('reports an allow that throws as a failed call', async () => {
+    const { box } = inbox(() => { throw new Error('The dialog went away.'); });
+    expect(await box.call('delete_messages', { where: { ids: ['m1'] } })).toEqual({ ok: false, error: 'The dialog went away.' });
   });
 
   it('reports an error a tool throws as a failed call', async () => {
