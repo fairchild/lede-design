@@ -5,7 +5,8 @@ import { test, expect, type Page } from '@playwright/test';
 // which the five-place tab bar has no room for; the demo app and Decisions live on Overview.
 // The Mode and contrast controls there edit the same appearance as the demo's Settings → Appearance.
 const DOCS = ['/', '/foundations', '/components', '/blocks', '/layouts', '/decisions', '/integrations'];
-const VERSION = /^Version \d+\.\d+\.\d+$/;
+// A prerelease, such as 0.9.1-rc.1, names its suffix too.
+const VERSION = /^Version \d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
 
 const footer = (page: Page) => page.locator('.ld-shell-footer, .docs-page-foot').filter({ visible: true });
 
