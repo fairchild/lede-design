@@ -202,10 +202,13 @@ stored. It needs an npm account that owns the package, and, once:
 2. Publish the first version. npm sets trusted publishing up on a package's settings page, so the package has to
    exist first. Either publish one by hand from a build of the release (`npm run build`, then `npm publish dist-npm
    --access public`, signed in with `npm login`), or let the release's run do it with a token: create a granular access
-   token on npmjs.com with *Read and write* on all packages, store it with `gh secret set NPM_TOKEN --repo
-   fairchild/lede-design --env npm`, and re-run the `npm` job.
+   token on npmjs.com with *Read and write* on all packages and *Bypass two-factor authentication* ticked (without it
+   the run stops at a one-time-code prompt), store it with `gh secret set NPM_TOKEN --repo fairchild/lede-design --env
+   npm`, and re-run the `npm` job. `gh secret set` answers 404 when the `npm` environment doesn't exist yet.
 3. On npmjs.com, open `lede-design` → *Settings → Trusted publishing*, choose *GitHub Actions*, and enter
-   `fairchild`, `lede-design`, `deploy.yml` and the environment `npm`. A new setting must publish once within two days
+   `fairchild`, `lede-design`, `deploy.yml` and the environment `npm`. Tick *Allow `npm publish`*: without it npm
+   accepts only a staged publish, which waits on npmjs.com for a person to approve it. Leave *Allow `npm dist-tag`*
+   off, since the job sets the tag as it publishes. A new setting must publish once within two days
    or it lapses.
 4. Delete the `NPM_TOKEN` secret if you made one, and the token on npmjs.com. Under *Publishing access*, choose
    *Require two-factor authentication and disallow tokens*, so only the workflow can publish.
