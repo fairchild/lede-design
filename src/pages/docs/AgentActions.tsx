@@ -3,7 +3,7 @@ import { PageHeader } from '@lede/blocks/page-header';
 import { AgentChanges, AgentMark, type AgentChange, type AgentChangesState } from '@lede/blocks/agent-changes';
 import { ListGroup, ListRow } from '@lede/list';
 
-/* SPIKE: how a screen shows what an agent did, proposes or needs a person for. Linked from the Blocks page. */
+/* How a screen shows what an agent did, proposes or needs a person for. The Blocks page links here. */
 
 const NEWSLETTERS: AgentChange[] = [
   ['Component Weekly', 'This week in design systems', 'Nov 28'],
@@ -128,7 +128,7 @@ const RULES: { rule: string; why: string }[] = [
   { rule: 'Name the agent the way the product does, the same way every time.', why: 'One name lets a person tell its changes from their own and from other people’s.' },
   { rule: 'A change not yet made draws a dashed edge, and a made one a solid edge. The state is also a word.', why: 'Dashes read as a draft in every look, in high contrast and in forced colors, and the word carries the meaning for everyone else.' },
   { rule: 'Show a changed value as the old one struck through, then the new one.', why: 'The person judges the change without leaving the screen. A screen reader hears “was” and “now”.' },
-  { rule: 'Offer Undo for as long as it’s true, and say how long in the summary.', why: 'Undo that might fail is worse than none.' },
+  { rule: 'Offer Undo for as long as it’s true, and say how long in the summary.', why: 'Remove Undo once it can no longer put things back.' },
   { rule: 'What can’t be undone needs a person: an action with a confirm, which asks in an AlertDialog.', why: 'The agent proposes, and the person takes the step that sticks.' },
   { rule: 'Mark each row or field the agent changed with AgentMark until the person has seen it.', why: 'The mark stays at the point of use, so the change is found where it happened.' },
 ];

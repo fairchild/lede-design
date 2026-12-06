@@ -16,7 +16,9 @@ test.describe('AgentChanges', () => {
     await done.getByRole('button', { name: 'Undo' }).click();
     const back = page.getByRole('region', { name: '14 messages back in the Inbox' });
     await expect(back.getByText('Undone', { exact: true })).toBeVisible();
-    await expect(back.getByRole('heading', { name: '14 messages back in the Inbox' })).toBeFocused();
+    const heading = back.getByRole('heading', { name: '14 messages back in the Inbox' });
+    await expect(heading).toBeFocused();
+    await expect(heading).toHaveAccessibleDescription('Undone · Newsletters older than a week');
   });
 
   test('applied changes mark each row with its old value, and a dashed edge leaves', async ({ page }) => {
@@ -30,6 +32,10 @@ test.describe('AgentChanges', () => {
     const rows = page.getByRole('region', { name: 'Notifications' }).getByRole('listitem');
     await expect(rows.first()).toContainText('Changed by the assistant, was Every message');
     await expect(rows.first()).toContainText('Daily at 8 AM');
+    // The old value wraps with the subtitle and is never cut off, on a phone too.
+    const mark = rows.first().locator('.ld-agent-mark');
+    expect(await mark.evaluate((m) => m.getBoundingClientRect().right <= m.closest('li')!.getBoundingClientRect().right)).toBe(true);
+    expect(await mark.evaluate((m) => { const s = m.closest('.ld-row-subtitle') as HTMLElement; return s.scrollWidth <= s.clientWidth; })).toBe(true);
     await applied.getByRole('button', { name: 'Undo' }).click();
     await expect(rows.first()).not.toContainText('Changed by');
   });

@@ -35,6 +35,11 @@ changes, but draws none of it.
 2. **A history model.** UI SDK's `createHistory` records each change's source (person, agent or app). Lede could take a
    small `useAgentHistory()` that produces AgentChanges props, so apps don't hand-write state transitions.
 3. **How long Undo lasts.** The docs say “for as long as it's true”; a flow may want a time or a navigation boundary.
-4. **The agent's name and avatar.** `by` is a string; a product with several agents may want a picture per agent.
+4. **The agent's name and avatar.** Only AgentMark takes `by`; AgentChanges carries the agent in its title, and the
+   spark is fixed. A product with several agents may want `by` and an `icon` on AgentChanges too.
 5. **Agent tools (item 5.5).** Flow callbacks exposed as tools would produce exactly these states, and the screen-use
    benchmark (5.3) can measure them.
+6. **Slow actions.** `onSelect` may settle after a round trip, and focus follows, but there's no busy state yet: the
+   button stays enabled, and nothing marks the block `aria-busy`. A `Promise` return or a per-action `pending` would.
+7. **Partial accept.** A proposal is all or nothing; applying some of three changes needs a checkbox per change.
+8. **Markdown.** /agent-actions isn't in `llms.txt` yet; its rules are what an agent building with Lede most needs.

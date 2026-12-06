@@ -15,6 +15,7 @@ export type AgentChangesState = 'proposed' | 'needs-you' | 'applied' | 'undone' 
 
 /** One thing the agent changed, or would change. */
 export interface AgentChange {
+  /** Unique in the list; keys the row. */
   id: string;
   /** What it acts on, such as a message's subject or a setting's name. */
   title: React.ReactNode;
@@ -29,6 +30,7 @@ export interface AgentChange {
 export interface AgentChangesAction {
   /** A verb for what it does, such as “Undo” or “Apply 3 changes”. */
   label: string;
+  /** Runs on press, or on the person's yes when `confirm` is set. It may change `state` now or after a round trip. */
   onSelect: () => void;
   /** `'primary'` is the one filled button, `'critical'` destroys something. Default `'neutral'`. */
   tone?: ToneSubset<'neutral' | 'primary' | 'critical'>;
@@ -47,6 +49,8 @@ export interface AgentChangesLabels {
   show: string;
   /** The same button once the list is open. */
   hide: string;
+  /** The button that backs out of an action's `confirm` dialog. */
+  cancel: string;
   /** Read before a struck-through `before` value. */
   was: string;
   /** Read before an `after` value. */
@@ -57,6 +61,7 @@ export const agentChangesLabels: AgentChangesLabels = {
   state: { proposed: 'Proposed', 'needs-you': 'Needs you', applied: 'Done', undone: 'Undone', discarded: 'Discarded' },
   show: 'Show changes',
   hide: 'Hide changes',
+  cancel: 'Cancel',
   was: 'was',
   now: 'now',
 };
@@ -71,6 +76,7 @@ export interface AgentChangesProps {
    * names the block.
    */
   title: React.ReactNode;
+  /** Where the changes stand. It sets the edge, the state word and the spark's color. */
   state: AgentChangesState;
   /** One line after the state word, such as what the agent was asked or why it stopped. */
   summary?: React.ReactNode;
@@ -87,6 +93,7 @@ export interface AgentChangesProps {
   headingLevel?: 2 | 3 | 4 | 5 | 6;
   /** Words to use in place of the English defaults in `agentChangesLabels`. */
   labels?: Partial<AgentChangesLabels>;
+  /** Classes for the `<section>`. */
   className?: string;
 }
 
@@ -110,6 +117,7 @@ export function AgentChanges(props: AgentChangesProps) {
   const state = { ...agentChangesLabels.state, ...props.labels?.state };
   const H = `h${props.headingLevel ?? 3}` as 'h3';
   const titleId = React.useId();
+  const summaryId = React.useId();
   const titleRef = React.useRef<HTMLHeadingElement>(null);
   const [open, setOpen] = React.useState(props.defaultOpen ?? false);
   // An action usually changes `state`, and its button goes with the old one, now or once a slow action settles. Focus
@@ -118,9 +126,11 @@ export function AgentChanges(props: AgentChangesProps) {
   const pressed = React.useRef<HTMLElement | null>(null);
   const land = React.useCallback(() => {
     const button = pressed.current;
-    if (!button || button.isConnected) return;
-    pressed.current = null;
+    if (!button) return;
     const at = document.activeElement;
+    // The person moved on while a slow action ran, so its result leaves focus where they are.
+    if (button.isConnected) { if (at && at !== document.body && at !== button) pressed.current = null; return; }
+    pressed.current = null;
     if (!at || at === document.body) titleRef.current?.focus();
   }, []);
   React.useLayoutEffect(land);
@@ -129,6 +139,16 @@ export function AgentChanges(props: AgentChangesProps) {
     flushSync(onSelect);
     land();
   };
+  // A new state is said once, politely, when the agent changed it with focus elsewhere. After the person's own action
+  // focus is on the title, which reads it with its description.
+  const stateWord = state[props.state];
+  const [said, setSaid] = React.useState('');
+  const shown = React.useRef(props.state);
+  React.useEffect(() => {
+    if (shown.current === props.state) return;
+    shown.current = props.state;
+    setSaid(titleRef.current === document.activeElement ? '' : `${stateWord}: ${titleRef.current?.textContent ?? ''}`);
+  }, [props.state, stateWord]);
   const pending = props.state === 'proposed' || props.state === 'needs-you';
   return (
     <Collapsible.Root
@@ -137,11 +157,12 @@ export function AgentChanges(props: AgentChangesProps) {
       render={<section aria-labelledby={titleId} />}
       className={cn('ld-agent', pending ? 'ld-agent-pending' : 'ld-agent-made', `ld-agent-${props.state}`, props.className)}
     >
+      <p className="ld-sr-only" role="status" aria-live="polite">{said}</p>
       <div className="ld-agent-head">
         <span className="ld-agent-badge"><AgentGlyph /></span>
         <div className="ld-agent-text">
-          <H ref={titleRef} id={titleId} tabIndex={-1} className="ld-agent-title">{props.title}</H>
-          <p className="ld-agent-summary">
+          <H ref={titleRef} id={titleId} aria-describedby={summaryId} tabIndex={-1} className="ld-agent-title">{props.title}</H>
+          <p id={summaryId} className="ld-agent-summary">
             <StatusText tone={TONE[props.state]}>{state[props.state]}</StatusText>
             {props.summary ? <> · {props.summary}</> : null}
           </p>
@@ -151,7 +172,7 @@ export function AgentChanges(props: AgentChangesProps) {
             <Collapsible.Trigger render={<Button variant="plain" size="sm" />}>{open ? l.hide : l.show}</Collapsible.Trigger>
           ) : null}
           {/* Keyed by state too, so a label two states share is a new button, and focus follows the new state. */}
-          {props.actions?.map((a, i) => <Action key={`${props.state} ${i} ${a.label}`} action={a} run={run} titleRef={titleRef} />)}
+          {props.actions?.map((a, i) => <Action key={`${props.state} ${i} ${a.label}`} action={a} run={run} titleRef={titleRef} cancel={l.cancel} />)}
         </div>
       </div>
       {props.changes.length ? (
@@ -177,7 +198,7 @@ export function AgentChanges(props: AgentChangesProps) {
   );
 }
 
-function Action({ action: a, run, titleRef }: { action: AgentChangesAction; run: (button: HTMLElement, onSelect: () => void) => void; titleRef: React.RefObject<HTMLHeadingElement | null> }) {
+function Action({ action: a, run, titleRef, cancel }: { cancel: string; action: AgentChangesAction; run: (button: HTMLElement, onSelect: () => void) => void; titleRef: React.RefObject<HTMLHeadingElement | null> }) {
   const variant = a.tone === 'primary' ? 'filled' : 'gray';
   const tone = a.tone === 'critical' ? 'critical' : undefined;
   const triggerRef = React.useRef<HTMLButtonElement>(null);
@@ -193,6 +214,7 @@ function Action({ action: a, run, titleRef }: { action: AgentChangesAction; run:
       title={a.confirm.title}
       description={a.confirm.description}
       confirmLabel={a.confirm.confirmLabel}
+      cancelLabel={cancel}
       tone={a.tone === 'critical' ? 'critical' : 'primary'}
       onConfirm={() => { if (triggerRef.current) run(triggerRef.current, a.onSelect); else a.onSelect(); }}
       finalFocus={finalFocus}
