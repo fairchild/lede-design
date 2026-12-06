@@ -41,7 +41,7 @@ interface Setting { id: string; title: string; from: string; to: string }
 const SETTINGS: Setting[] = [
   { id: 'digest', title: 'Email digest', from: 'Every message', to: 'Daily at 8 AM' },
   { id: 'quiet', title: 'Quiet hours', from: 'Off', to: '6 PM to 8 AM' },
-  { id: 'mentions', title: 'Notify me about', from: 'Everything', to: 'Mentions only' },
+  { id: 'mentions', title: 'Notify me about', from: 'All', to: 'Mentions only' },
 ];
 
 /** Proposed, then applied or discarded, with the rows it touches marked. */
@@ -71,7 +71,7 @@ function SettingsDemo() {
             : [{ label: 'Show the proposal again', onSelect: () => setState('proposed') }]
         }
       />
-      <ListGroup title="Notifications" headingLevel={3}>
+      <ListGroup title="Alerts" headingLevel={3}>
         {SETTINGS.map((s) => (
           <ListRow
             key={s.id}

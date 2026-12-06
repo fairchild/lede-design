@@ -29,7 +29,7 @@ test.describe('AgentChanges', () => {
     await proposal.getByRole('button', { name: 'Apply 3 changes' }).click();
     const applied = page.getByRole('region', { name: '3 settings changed by the assistant' });
     await expect(applied).toHaveCSS('outline-style', 'none');
-    const rows = page.getByRole('region', { name: 'Notifications' }).getByRole('listitem');
+    const rows = page.getByRole('region', { name: 'Alerts' }).getByRole('listitem');
     await expect(rows.first()).toContainText('Changed by the assistant, was Every message');
     await expect(rows.first()).toContainText('Daily at 8 AM');
     // The old value wraps with the subtitle and is never cut off, on a phone too.
