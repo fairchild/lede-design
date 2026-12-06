@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.9.0
+
+Agent actions (AgentChanges and AgentMark), Lede with no build step on npm and jsDelivr, flow callbacks as agent tools,
+a screen benchmark, and the 0.9.0 review fixes across tables, shells, flows and the registry host. The registry for this
+release is `https://lede.cloudcompute.com/r/v0.9.0/{name}.json`.
 
 ### Added
 
