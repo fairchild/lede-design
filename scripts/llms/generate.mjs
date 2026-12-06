@@ -78,7 +78,9 @@ export async function generate(load) {
     const lines = items.map(({ item }) => `- [${item.title}](${SITE}/reference/${item.name}.md): \`@lede/${item.name}\`${imports[item.name] ? `, \`${imports[item.name].replace(/\n/g, ' ')}\`` : ''}. ${firstSentence(item.description)}${item.meta.stability === 'experimental' ? ' Experimental.' : ''}`);
     return `## ${title}\n\n${lines.join('\n')}`;
   });
-  const webGuide = parse(/^---\n([\s\S]*?)\n---\n/.exec(read('public/r/html.md'))[1]);
+  // The no-build guide's title and description, from its template's front matter, so a dev server whose public/r
+  // predates the guide still builds these files. Its version line is a placeholder, so only these two are read.
+  const webGuide = parse(/^---\n([\s\S]*?)\n---\n/.exec(read('scripts/design-system/html.md'))[1].split('\n').filter((line) => /^(title|description): /.test(line)).join('\n'));
   const template = read(TEMPLATE)
     .replaceAll('{{VERSION}}', version)
     // Functions, so a `$` in a description stays a `$`: a replacement string would read `$&` and `$$` as patterns.
@@ -119,7 +121,8 @@ export async function generate(load) {
     if (name === 'reference') return `${Math.min(...referenceSizes)} to ${Math.max(...referenceSizes)} KB`;
     if (name === '/llms-full.txt') return `${fullSize} KB`;
     // A file the registry build writes beside the items, such as /r/html.md, read from where it wrote it.
-    if (name.startsWith('/r/')) return `${kilobytes(read(`public${name}`))} KB`;
+    // `npm run dev` doesn't run that build, so there it may be missing.
+    if (name.startsWith('/r/')) return existsSync(`public${name}`) ? `${kilobytes(read(`public${name}`))} KB` : 'size unknown until `npm run registry`';
     if (!files.has(name.slice(1))) throw new Error(`scripts/llms/llms.md asks the size of ${name}, which the build doesn't write.`);
     return `${kilobytes(files.get(name.slice(1)))} KB`;
   });

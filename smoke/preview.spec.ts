@@ -82,7 +82,7 @@ test('the files a page links with no build step are served with their types, to 
     ['/r/lede.js', /^text\/javascript/, /window\.Lede/],
     ['/r/react.js', /^text\/javascript/, /window\.React\b/],
     ['/r/react-dom.js', /^text\/javascript/, /window\.ReactDOM/],
-    ['/r/html.md', /^text\/plain/, /^# Lede in an HTML page or artifact/],
+    ['/r/html.md', /^text\/plain/, /^# Lede in an HTML page or artifact$/m],
   ];
   for (const [path, type, body] of files) {
     const response = await request.get(path, { failOnStatusCode: false });

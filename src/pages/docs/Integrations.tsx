@@ -40,6 +40,7 @@ const LOOKS = registry.items.filter((item) => item.name.startsWith('look-')).map
 const PAGE_CODE = `<!doctype html>
 <html lang="en" data-theme="light">
 <head>
+  <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="stylesheet" href="${CDN}/lede.css">
 </head>

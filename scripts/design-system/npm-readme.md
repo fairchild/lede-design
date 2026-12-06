@@ -16,6 +16,7 @@ Link the stylesheet from a CDN, wrap the page in `ld-theme` and copy each compon
 <!doctype html>
 <html lang="en" data-theme="light">
 <head>
+  <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="stylesheet" href="{{CDN}}/lede.css">
 </head>

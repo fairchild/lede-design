@@ -52,8 +52,15 @@ jobs:
             jq -e --arg name "$name" '.name == $name' "$name.json" >/dev/null
           done
           # The files a page links with no build step, from 0.9.0 on: html.md, the stylesheet, a stylesheet per look and
-          # the scripts. A release from before has none of them.
-          if curl -fsS --retry 3 -o html.md "$base/html.md"; then
+          # the scripts. A release from before has none of them, and answers 404; anything else but 200 fails the run, so
+          # a release is never mirrored without them.
+          code=$(curl -sS --retry 3 -o html.md -w '%{http_code}' "$base/html.md")
+          if [ "$code" = 404 ]; then
+            rm -f html.md
+          elif [ "$code" != 200 ]; then
+            echo "::error::$base/html.md answered $code."
+            exit 1
+          else
             files="lede.css lede.js react.js react-dom.js $(jq -r '.items[].name | select(startswith("look-")) | "lede-\(ltrimstr("look-")).css"' registry.json)"
             for file in $files; do
               [[ "$file" =~ ^[a-z0-9-]+\.(css|js)$ ]] || { echo "::error::Unexpected file name $file"; exit 1; }

@@ -151,7 +151,8 @@ async function fromBucket(request: Request, env: Env, ctx: ExecutionContext | un
   if (!object) return missing();
   const headers = new Headers({
     'cache-control': CACHE[kind],
-    'content-type': typeOf(key),
+    // A script under /media/ stays bytes, so a page on this origin can't run one; a release's lede.js is a script.
+    'content-type': kind === 'media' && /\.js$/i.test(key) ? 'application/octet-stream' : typeOf(key),
     etag: object.httpEtag,
     'last-modified': object.uploaded.toUTCString(),
     ...SECURITY,

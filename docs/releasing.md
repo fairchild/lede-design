@@ -100,7 +100,7 @@ curl -fsS https://cdn.jsdelivr.net/npm/lede-design@$NEW/lede.css | head -c 100  
 
 Deploy's `npm` job publishes the npm package `lede-design` after the release is in R2: the files a page with no build
 step links (`lede.css`, `lede.js`, `html.md` and the rest, from `scripts/build-web.mjs`), byte for byte the ones at
-`r/v$NEW/`. A prerelease goes under the `next` dist-tag. If the job fails, *Re-run failed jobs* retries it alone.
+`r/v$NEW/`. A prerelease goes under the `next` dist-tag. If the job fails, *Re-run failed jobs* retries it alone; if the `deploy` job failed first, the npm job was skipped, and the re-run runs both, leaving what's already in R2 as it was.
 
 Then publish the design system for claude.ai, as [How the code is organized](../CONTRIBUTING.md#how-the-code-is-organized)
 says (`npm run design-system`).

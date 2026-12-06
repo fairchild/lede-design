@@ -336,6 +336,8 @@ test('serves a release’s no-build files with their own types, behind the same 
   }
   expect((await ask('/r/v0.4.0/lede.css', { 'r/v0.4.0/lede.css': stored['r/v0.4.0/lede.css'] })).status, 'no marker, no file').toBe(404);
   for (const path of ['/r/v0.4.0/lede.html', '/r/v0.4.0/lede.CSS', '/r/v0.4.0/lede.mjs']) expect((await ask(path, stored)).reads, path).toEqual([]);
+  // A script under /media/ stays bytes, so a page on this origin can't run it.
+  expect((await ask('/media/x.js', { 'media/x.js': { body: 'alert(1)' } })).header('content-type')).toBe('application/octet-stream');
 
   const { env } = binding();
   env.ASSETS.fetch = async (input: Request | string) => {
