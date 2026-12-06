@@ -17,4 +17,8 @@ export const EXAMPLE_APPS: ExampleApp[] = [
     recipe: 'AGENTS.md',
   },
   { folder: 'json-render-chat-plain', summary: 'The same chat with json-render’s shadcn components in place of Lede, and a measured comparison of the two.' },
+  {
+    folder: 'flow-tools',
+    summary: <>An experiment that offers a flow’s callbacks to an AI agent as tools, through WebMCP or the AI SDK, and measures them against browser tools.</>,
+  },
 ];
