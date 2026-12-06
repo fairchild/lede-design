@@ -2,10 +2,11 @@ import * as React from 'react';
 import { PageHeader } from '@lede/blocks/page-header';
 import { AgentChanges, AgentMark, type AgentChange, type AgentChangesState } from '@lede/blocks/agent-changes';
 import { ListGroup, ListRow } from '@lede/list';
+import { Button } from '@lede/button';
 
 /* How a screen shows what an agent did, proposes or needs a person for. The Blocks page links here. */
 
-const NEWSLETTERS: AgentChange[] = [
+export const NEWSLETTERS: AgentChange[] = [
   ['Component Weekly', 'This week in design systems', 'Nov 28'],
   ['Frontend Digest', '5 talks we liked this month', 'Nov 27'],
   ['The Pragmatic Type', 'Variable fonts, two years on', 'Nov 27'],
@@ -142,6 +143,7 @@ export function AgentActions() {
         the list, with the state in words and the person’s next step beside it. Every look draws it, and it reads the same
         to an agent as to a person: a named region, a heading and buttons that say what they act on.
       </p>
+      <div><Button variant="tinted" href="/agent-actions/demo">Try the demo: an assistant tidies Daybook</Button></div>
 
       <section aria-labelledby="aa-done" className="docs-section">
         <h2 id="aa-done" className="text-title-3">Done, with Undo</h2>

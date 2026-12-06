@@ -239,9 +239,16 @@ export const ARRIVALS: Arrival[] = [
   {
     route: '/agent-actions', arrival: h1('Agent actions'),
     via: { from: '/blocks', link: link('Agent actions: every state and how to write it'), back: link('Agent actions: every state and how to write it') },
-    tabs: [button('Show changes', { role: 'region', name: '14 archived by the assistant' })],
+    tabs: [link('Try the demo: an assistant tidies Daybook'), button('Show changes', { role: 'region', name: '14 archived by the assistant' })],
     shiftTab: link('Blocks', main),
     escape: { url: /\/blocks$/, target: link('Agent actions: every state and how to write it') },
+  },
+  {
+    route: '/agent-actions/demo', arrival: h1('Agent actions demo'),
+    via: { from: '/agent-actions', link: link('Try the demo: an assistant tidies Daybook'), back: link('Try the demo: an assistant tidies Daybook') },
+    tabs: [button(/^Ask: “Clean up my inbox/)],
+    shiftTab: link('Agent actions', main),
+    escape: { url: /\/agent-actions$/, target: link('Try the demo: an assistant tidies Daybook') },
   },
   {
     route: '/integrations', arrival: h1('Integrations'),
@@ -1386,6 +1393,25 @@ export const ACTIONS: Action[] = [
     setup: async (d) => { await d.page.goto('/agent-actions'); await d.press(button('Delete 2 drafts…', { role: 'region', name: 'The assistant wants to delete 2 drafts' })); },
     act: (d) => d.press(button('Cancel', { role: 'alertdialog', name: 'Delete 2 drafts?' })),
     target: button('Delete 2 drafts…', { role: 'region', name: 'The assistant wants to delete 2 drafts' }),
+  },
+  {
+    // The ask button stays, with the next request on it, and the assistant's reply is read from the log.
+    screen: 'Agent actions demo', action: 'Ask the assistant', setup: async ({ page }) => { await page.goto('/agent-actions/demo'); },
+    act: (d) => d.press(button(/^Ask: “Clean up my inbox/)),
+    target: button(/^Ask: “Clear Tuesday morning/),
+  },
+  {
+    // The last request takes the ask button away, so focus moves to the drafts it brought, waiting for the person.
+    screen: 'Agent actions demo', action: 'The last request',
+    setup: async (d) => { await d.page.goto('/agent-actions/demo'); await d.press(button(/^Ask: “Clean up/)); await d.press(button(/^Ask: “Clear Tuesday/)); },
+    act: (d) => d.press(button(/^Ask: “Anything else/)),
+    target: { role: 'heading', name: 'The assistant wants to delete 2 drafts', level: 3 },
+  },
+  {
+    screen: 'Agent actions demo', action: 'Start the demo over',
+    setup: async (d) => { await d.page.goto('/agent-actions/demo'); for (const ask of [/^Ask: “Clean up/, /^Ask: “Clear Tuesday/, /^Ask: “Anything else/]) await d.press(button(ask)); await d.press(button('Keep them')); },
+    act: (d) => d.press(button('Start the demo over')),
+    target: button(/^Ask: “Clean up my inbox/),
   },
   {
     screen: 'Everywhere', action: 'AgentChanges Show changes', setup: async ({ page }) => { await page.goto('/agent-actions'); },
