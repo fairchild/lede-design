@@ -1,9 +1,10 @@
 // Draws Lede's mark, Headline, into the files that carry it outside the site: public/favicon.svg, public/favicon.ico,
-// public/apple-touch-icon.png, the social card public/og.png and the README's mark in .github/assets/. Colors come
+// public/apple-touch-icon.png, the social card public/og.png, the README's mark in .github/assets/ and the icon pack in
+// brand/ (the mark's SVGs and PNGs, and the release app's icon, Tag). brand/README.md says what each file is. Colors come
 // from `primary` and `primary-foreground` in tokens/tokens.json, so a change there reaches every file on the next run.
 // The shape matches src/brand-mark.tsx. The card's text is set in Inter, an open font, from @fontsource-variable/inter,
 // so every machine sets the card in the same font. Run `npm run brand` and commit what it writes.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 
 const tokens = JSON.parse(readFileSync('tokens/tokens.json', 'utf8'));
@@ -17,6 +18,18 @@ const mark = ({ round = true, tileFill = 'class="t"', lineFill = 'class="l"' } =
   `<rect ${lineFill} x="3" y="4" width="10" height="2" rx="1"/>`,
   `<rect ${lineFill} x="3" y="8" width="10" height="1" rx="0.5"/>`,
   `<rect ${lineFill} x="3" y="11" width="7" height="1" rx="0.5"/>`,
+].join('');
+
+/** The release app's icon, Tag: the mark's tile cut as a version tag, with a hole, on a pale tile that reads on
+ * GitHub's light and dark themes. GitHub rounds an app's logo itself, so the tile fills the square. */
+const RELEASE_TILE = '#e6f0fd';
+const releaseTag = () => [
+  `<rect width="16" height="16" fill="${RELEASE_TILE}"/>`,
+  `<path d="M1.6 8L5 3.6H14.4V12.4H5Z" fill="${tile.light}" stroke="${tile.light}" stroke-width="1.2" stroke-linejoin="round"/>`,
+  `<circle cx="4.9" cy="8" r="0.85" fill="${RELEASE_TILE}"/>`,
+  `<rect x="6.7" y="5.5" width="6.3" height="1.6" rx="0.8" fill="${line.light}"/>`,
+  `<rect x="6.7" y="8.2" width="6.3" height="0.85" rx="0.425" fill="${line.light}"/>`,
+  `<rect x="6.7" y="10.3" width="4.3" height="0.85" rx="0.425" fill="${line.light}"/>`,
 ].join('');
 
 const themed = (theme, opts) => mark({ ...opts, tileFill: `fill="${tile[theme]}"`, lineFill: `fill="${line[theme]}"` });
@@ -74,5 +87,22 @@ writeFileSync('public/favicon.ico', ico(icoSizes));
 writeFileSync('public/apple-touch-icon.png', await shoot(svg(themed('light', { round: false }), 180), 180, 180, false));
 for (const theme of ['light', 'dark']) writeFileSync(`.github/assets/mark-${theme}.png`, await shoot(svg(themed(theme), 96), 96, 96));
 writeFileSync('public/og.png', await shoot(card, 1200, 630, false));
+
+// The icon pack: SVG sources and PNGs at the sizes other services ask for.
+mkdirSync('brand/lede/png', { recursive: true });
+mkdirSync('brand/release-app/png', { recursive: true });
+writeFileSync('brand/lede/mark.svg', favicon);
+for (const theme of ['light', 'dark']) {
+  writeFileSync(`brand/lede/mark-${theme}.svg`, svg(themed(theme)) + '\n');
+  for (const size of [32, 64, 128, 256, 512, 1024]) {
+    writeFileSync(`brand/lede/png/mark-${theme}-${size}.png`, await shoot(svg(themed(theme), size), size, size));
+  }
+}
+writeFileSync('brand/lede/mark-square.svg', svg(themed('light', { round: false })) + '\n');
+writeFileSync('brand/lede/png/mark-square-1024.png', await shoot(svg(themed('light', { round: false }), 1024), 1024, 1024, false));
+writeFileSync('brand/release-app/lede-release.svg', svg(releaseTag()) + '\n');
+for (const size of [256, 512, 1024]) {
+  writeFileSync(`brand/release-app/png/lede-release-${size}.png`, await shoot(svg(releaseTag(), size), size, size, false));
+}
 await browser.close();
-console.log('brand: wrote public/favicon.svg, favicon.ico (16, 32, 48), apple-touch-icon.png, og.png and .github/assets/mark-{light,dark}.png');
+console.log('brand: wrote public/favicon.svg, favicon.ico (16, 32, 48), apple-touch-icon.png, og.png, .github/assets/mark-{light,dark}.png and brand/');
