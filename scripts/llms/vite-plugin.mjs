@@ -64,8 +64,9 @@ export function llms() {
       server.middlewares.use(async (req, res, next) => {
         const path = pathOf(req.url);
         if (path === null) return next();
-        // Any other Markdown path is a file the site doesn't have: 404, as the Worker and the preview server answer.
-        if (!isGenerated(path)) return path.endsWith('.md') ? send(res, 404, 'Not found\n') : next();
+        // Any other Markdown path is a file the site doesn't have: 404, as the Worker and the preview server answer. One
+        // under r/ is the registry build's, such as r/html.md, which Vite serves from public/ when it's there.
+        if (!isGenerated(path)) return path.endsWith('.md') && !path.startsWith('r/') ? send(res, 404, 'Not found\n') : next();
         try {
           files ??= generate((id) => server.ssrLoadModule(id));
           const body = (await files).get(path);

@@ -75,10 +75,38 @@ test('the registry serves every item it lists', async ({ request }) => {
   expect(missing, 'registry items the site doesn’t serve').toEqual([]);
 });
 
+test('the files a page links with no build step are served with their types, to any origin', async ({ request }) => {
+  const files: [string, RegExp, RegExp][] = [
+    ['/r/lede.css', /^text\/css/, /\.ld-theme/],
+    ['/r/lede-skeuo.css', /^text\/css/, /data-look="skeuo"/],
+    ['/r/lede.js', /^text\/javascript/, /window\.Lede/],
+    ['/r/react.js', /^text\/javascript/, /window\.React\b/],
+    ['/r/react-dom.js', /^text\/javascript/, /window\.ReactDOM/],
+    ['/r/html.md', /^text\/plain/, /^# Lede in an HTML page or artifact$/m],
+  ];
+  for (const [path, type, body] of files) {
+    const response = await request.get(path, { failOnStatusCode: false });
+    expect(response.status(), path).toBe(200);
+    expect(response.headers()['content-type'], path).toMatch(type);
+    expect(response.headers()['access-control-allow-origin'], path).toBe('*');
+    expect(await response.text(), path).toMatch(body);
+  }
+});
+
 test('a missing file or registry item is a 404, not the app', async ({ request }) => {
   for (const path of ['/no-such-file.txt', '/r/no-such-item.json']) {
     const response = await request.get(path, { failOnStatusCode: false });
     expect(response.status(), path).toBe(404);
     expect(await response.text(), path).not.toMatch(SHELL);
+  }
+});
+
+// public/_headers gives the files these, and the Worker gives what it answers itself (#60).
+test('the site, a route, the registry and a 404 carry the security headers', async ({ request }) => {
+  for (const path of ['/', '/components', '/r/registry.json', '/missing.txt', '/assets/missing.js']) {
+    const headers = (await request.get(path)).headers();
+    expect(headers['x-content-type-options'], path).toBe('nosniff');
+    expect(headers['referrer-policy'], path).toBe('strict-origin-when-cross-origin');
+    expect(headers['permissions-policy'], path).toBe('camera=(), microphone=(), geolocation=()');
   }
 });

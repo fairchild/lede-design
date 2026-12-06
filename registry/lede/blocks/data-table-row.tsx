@@ -3,7 +3,7 @@ import { Menu } from '@base-ui/react/menu';
 import { Table } from '../table';
 import { Checkbox } from '../checkbox';
 import { useLinkComponent } from '../link';
-import { formatValue, type Column } from './use-data-table';
+import { formatValue, type Column, type DataTableLabels } from './use-data-table';
 
 /** Placeholder rows while the first page loads. */
 export const SKELETON_ROWS = 6;
@@ -23,7 +23,7 @@ interface DataRowProps<Row> {
   text: (row: Row, columnId?: string) => string;
   /** `undefined` when the table has no selection. */
   selected: boolean | undefined;
-  /** The rows on screen are the last view's: the checkbox is disabled. */
+  /** The rows on screen are the last view’s: the checkbox is `aria-disabled`, so it keeps focus. */
   inert: boolean;
   toggle: (id: string, on: boolean, o?: { range?: boolean }) => void;
   href: string | undefined;
@@ -32,6 +32,8 @@ interface DataRowProps<Row> {
   /** This row has actions: a row whose `rowActions` returns none keeps its empty cell and gets no •••. */
   hasActions: boolean;
   sticky: boolean;
+  /** Stable while the caller's `labels` is. */
+  labels: DataTableLabels;
   locale: string | undefined;
 }
 
@@ -43,17 +45,18 @@ export const DataRow = React.memo(function DataRow<Row>(p: DataRowProps<Row>) {
   const Link = useLinkComponent();
   const { id, original, columns } = p;
   const name = p.text(original);
-  // A sticky row-header cell is positioned, which would confine the link's `::after` to that cell. A twin link, out of
-  // the tab order and hidden from assistive tech, then covers the rest of the row, so the whole row stays one target.
-  const needsTwin = !!p.href && p.sticky && columns[0]?.id === p.rowHeader;
+  // A sticky first cell is positioned. When it's the row header, it confines the link's `::after` to itself, and when
+  // it isn't, it sits above that `::after`. A twin link, out of the tab order and hidden from assistive tech, then
+  // covers the rest of the row, or that cell, so the whole row stays one target.
+  const twinAt = !p.href || !p.sticky ? -1 : columns[0]?.id === p.rowHeader ? 1 : 0;
   return (
     <Table.Row selected={p.selected} data-row-id={id}>
       {p.selected !== undefined ? (
         <Table.Cell className="ld-table-check" sticky={p.sticky}>
           <Checkbox
-            aria-label={`Select ${name}`}
+            aria-label={p.labels.selectRow(name)}
             checked={p.selected}
-            disabled={p.inert}
+            aria-disabled={p.inert || undefined}
             onChange={(e) => p.toggle(id, e.currentTarget.checked, { range: (e.nativeEvent as MouseEvent).shiftKey })}
           />
         </Table.Cell>
@@ -72,7 +75,7 @@ export const DataRow = React.memo(function DataRow<Row>(p: DataRowProps<Row>) {
         }
         return (
           <Table.Cell key={c.id} align={c.align} truncate={c.truncate} sticky={sticky}>
-            {needsTwin && i === 1 ? <Link href={p.href!} className="ld-table-twin" tabIndex={-1} aria-hidden="true" /> : null}
+            {i === twinAt ? <Link href={p.href!} className="ld-table-twin" tabIndex={-1} aria-hidden="true" /> : null}
             {content}
           </Table.Cell>
         );
@@ -80,7 +83,7 @@ export const DataRow = React.memo(function DataRow<Row>(p: DataRowProps<Row>) {
       {p.menu ? (
         <Table.Cell className="ld-table-actions">
           {p.hasActions ? (
-            <Menu.Trigger handle={p.menu} payload={id} className="ld-table-more" aria-label={`More actions for ${name}`}>
+            <Menu.Trigger handle={p.menu} payload={id} className="ld-table-more" aria-label={p.labels.moreActions(name)}>
               <Dots />
             </Menu.Trigger>
           ) : null}

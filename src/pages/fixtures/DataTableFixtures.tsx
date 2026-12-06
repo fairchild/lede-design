@@ -89,11 +89,64 @@ function ClientPagesFixture() {
   );
 }
 
+/** One row a page, selectable: the offer to select every matching row speaks of that one row in the singular. */
+function OneRowFixture() {
+  const [page, setPage] = React.useState(0);
+  const [selection, setSelection] = React.useState<Selection>({ kind: 'ids', ids: new Set() });
+  return (
+    <section aria-labelledby="fx-one-row" className="docs-section">
+      <h2 id="fx-one-row" className="text-title-3">One row a page</h2>
+      <DataTable
+        aria-label="One row fixture"
+        noun={{ one: 'record', other: 'records' }}
+        columns={columns}
+        rows={ITEMS.slice(page, page + 1)}
+        getRowId={(r) => r.id}
+        rowHeader="n"
+        total={4}
+        selectionMode="multiple"
+        selection={selection}
+        onSelectionChange={setSelection}
+        paging={{ kind: 'pages', page, pageCount: 4, onPageChange: setPage }}
+      />
+    </section>
+  );
+}
+
+/** A sticky first column that isn't the row header, in linked rows: that cell is part of the row's target too. */
+function StickyNotHeaderFixture() {
+  return (
+    <section aria-labelledby="fx-sticky-cell" className="docs-section">
+      <h2 id="fx-sticky-cell" className="text-title-3">Sticky cell before the row header</h2>
+      <DataTable
+        aria-label="Sticky cell fixture"
+        noun={noun}
+        columns={columns}
+        rows={ITEMS.slice(0, 2)}
+        getRowId={(r) => r.id}
+        rowHeader="rank"
+        rowHref={(r) => `#item-${r.id}`}
+        stickyFirstColumn
+      />
+    </section>
+  );
+}
+
+/** "Refresh in the background" holds a fetch open with this view's rows on screen, until "Finish fetching". */
 function ClientMoreFixture() {
   const [shown, setShown] = React.useState(3);
+  const [fetching, setFetching] = React.useState(false);
+  const [more, setMore] = React.useState(false);
+  const loadMore = () => { if (fetching) setMore(true); else setShown((n) => n + 3); };
+  const finish = () => {
+    setFetching(false);
+    if (more) { setMore(false); setShown((n) => n + 3); }
+  };
   return (
     <section aria-labelledby="fx-client-more" className="docs-section">
       <h2 id="fx-client-more" className="text-title-3">Client load more</h2>
+      <Button variant="gray" onClick={() => setFetching(true)}>Refresh in the background</Button>
+      <Button variant="gray" onClick={finish}>Finish fetching</Button>
       <DataTable
         aria-label="Client load more fixture"
         noun={noun}
@@ -102,7 +155,29 @@ function ClientMoreFixture() {
         getRowId={(r) => r.id}
         rowHeader="n"
         total={ITEMS.length}
-        paging={{ kind: 'load-more', hasMore: shown < ITEMS.length, onLoadMore: () => setShown((n) => n + 3) }}
+        state={{ fetching }}
+        paging={{ kind: 'load-more', hasMore: shown < ITEMS.length, onLoadMore: loadMore }}
+      />
+    </section>
+  );
+}
+
+/** A refresh that fails at once, every time: Refresh puts the same saved-data notice back in the same task. */
+function FailingRefreshFixture() {
+  const [tries, setTries] = React.useState(0);
+  return (
+    <section aria-labelledby="fx-failing-refresh" className="docs-section">
+      <h2 id="fx-failing-refresh" className="text-title-3">A refresh that fails at once</h2>
+      <p data-testid="refresh-tries">{`Tries: ${tries}`}</p>
+      <DataTable
+        aria-label="Failing refresh fixture"
+        noun={noun}
+        columns={columns}
+        rows={ITEMS.slice(0, 2)}
+        getRowId={(r) => r.id}
+        rowHeader="n"
+        locale="en-US"
+        state={{ since: new Date(2026, 9, 31, 10, 42), failure: { scope: 'refresh', retry: () => setTries((n) => n + 1) } }}
       />
     </section>
   );
@@ -146,8 +221,8 @@ function CompareFixture() {
 }
 
 /**
- * A server that holds every answer until "Answer waiting requests" is pressed, so a test can act inside the window
- * where a new filter's rows are on their way and the last view's rows are still on screen.
+ * A server that holds every answer until its fixture's answer button is pressed, so a test can act inside the window
+ * where new rows (a new filter's, or the next page's) are on their way and the last view's rows are still on screen.
  */
 type Num = { id: string; n: number };
 const NUMS: Num[] = Array.from({ length: 30 }, (_, n) => ({ id: `n${n}`, n }));
@@ -196,6 +271,7 @@ function HeldFilterFixture() {
   const rows = useServerRows({ view, fetchRows: server.fetchRows, pageSize: 5 });
   // Restoring a saved view sets its filter and its selection together, in one handler.
   const restore = () => { setFilter('Even'); setSelection({ kind: 'ids', ids: new Set(['n2', 'n4']) }); };
+  const restoreAll = () => { setFilter('Even'); setSelection({ kind: 'all-matching', except: new Set(['n2']) }); };
   return (
     <section aria-labelledby="fx-held" className="docs-section">
       <h2 id="fx-held" className="text-title-3">A filter whose rows are held</h2>
@@ -204,6 +280,7 @@ function HeldFilterFixture() {
       <Button variant="gray" onClick={server.release}>Answer waiting requests</Button>
       <span>{`${waiting} waiting`}</span>
       <Button variant="gray" onClick={restore}>Restore a saved view</Button>
+      <Button variant="gray" onClick={restoreAll}>Restore a view with all matching selected</Button>
       <DataTable
         aria-label="Held filter fixture"
         noun={noun}
@@ -217,6 +294,36 @@ function HeldFilterFixture() {
         selection={selection}
         onSelectionChange={setSelection}
         bulkActions={[{ label: 'Archive', onSelect: () => undefined }]}
+        {...rows}
+      />
+    </section>
+  );
+}
+
+/** Pages of five from the held server: Next leaves page 1's rows on screen until "Answer waiting page requests". */
+function HeldPagesFixture() {
+  const [server] = React.useState(heldServer);
+  const waiting = React.useSyncExternalStore(server.subscribe, server.waiting, server.waiting);
+  const [selection, setSelection] = React.useState<Selection>({ kind: 'ids', ids: new Set() });
+  const view = React.useMemo<TableView>(() => ({ sort: [] }), []);
+  const rows = useServerRows({ view, fetchRows: server.fetchRows, pageSize: 5, mode: 'pages' });
+  return (
+    <section aria-labelledby="fx-held-pages" className="docs-section">
+      <h2 id="fx-held-pages" className="text-title-3">Pages whose rows are held</h2>
+      <Button variant="gray" onClick={server.release}>Answer waiting page requests</Button>
+      <span>{`Page requests waiting: ${waiting}`}</span>
+      <DataTable
+        aria-label="Held pages fixture"
+        noun={noun}
+        columns={numColumns}
+        getRowId={(r) => r.id}
+        rowHeader="n"
+        processing="server"
+        view={view}
+        onViewChange={() => undefined}
+        selectionMode="multiple"
+        selection={selection}
+        onSelectionChange={setSelection}
         {...rows}
       />
     </section>
@@ -249,6 +356,41 @@ function LongFieldsFixture() {
           getRowId={(r) => r.id}
           rowHeader="id"
           selectionMode="multiple"
+          narrow="cards"
+        />
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Cards whose fields come from `cell` alone, or from nothing on some rows, in a view sorted by a column that can't be
+ * sorted from the cards' select.
+ */
+type Shelf = { id: string; title: string; tag?: string; note?: string };
+const SHELVES: Shelf[] = [
+  { id: 'S-1', title: 'Atlas', tag: 'New', note: 'Ground floor' },
+  { id: 'S-2', title: 'Bestiary' },
+];
+const shelfColumns: Column<Shelf>[] = [
+  { id: 'title', label: 'Title', value: (r) => r.title, card: 'title', sortable: true },
+  { id: 'id', label: 'Bay', value: (r) => r.id, card: 1 },
+  { id: 'tag', label: 'Tag', cell: (r) => (r.tag ? <em>{r.tag}</em> : null), card: 2 },
+  { id: 'note', label: 'Note', value: (r) => r.note ?? null, card: 3 },
+];
+function CardFieldsFixture() {
+  return (
+    <section aria-labelledby="fx-card-fields" className="docs-section">
+      <h2 id="fx-card-fields" className="text-title-3">Card fields from cells</h2>
+      <div className="docs-narrow">
+        <DataTable
+          caption="Card fields from cells"
+          noun={{ one: 'shelf', other: 'shelves' }}
+          columns={shelfColumns}
+          rows={SHELVES}
+          getRowId={(r) => r.id}
+          rowHeader="id"
+          defaultView={{ sort: [{ columnId: 'id', direction: 'descending' }] }}
           narrow="cards"
         />
       </div>
@@ -529,7 +671,7 @@ const probeRows = NUMS.slice(0, 6);
 function HookProbe() {
   const [rows, setRows] = React.useState<TableState['rows']>('current');
   const model = useDataTable({
-    columns: numColumns, rows: probeRows, getRowId: (r) => r.id, rowHeader: 'n', noun,
+    columns: numColumns, rows: probeRows, getRowId: (r) => r.id, rowHeader: 'n',
     selectionMode: 'multiple', state: { rows },
   });
   React.useEffect(() => { (window as unknown as ProbeWindow).ledeHookProbe = { model, setRows }; });
@@ -547,12 +689,17 @@ export function DataTableFixtures() {
       <PageHeader title="Data table fixtures" summary="Edge cases for the automated tests." />
       <CursorFixture />
       <ClientPagesFixture />
+      <OneRowFixture />
+      <StickyNotHeaderFixture />
       <ClientMoreFixture />
+      <FailingRefreshFixture />
       <NothingMoreFixture />
       <PageSizeFixture />
       <CompareFixture />
       <HeldFilterFixture />
+      <HeldPagesFixture />
       <LongFieldsFixture />
+      <CardFieldsFixture />
       <NarrowScrollFixture />
       <LocaleFixture />
       <RemovalFixture />

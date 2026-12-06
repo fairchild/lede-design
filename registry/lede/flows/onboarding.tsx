@@ -20,15 +20,18 @@ export interface OnboardingData {
   delivery: 'morning' | 'evening';
 }
 export interface OnboardingFlowProps {
-  /** Product name used in copy. */
-  productName: string;
+  /**
+   * Names the product on the done step when the person turned the brief off: "{productName} is ready when you are."
+   * Without it, that line reads "Everything is ready when you are."
+   */
+  productName?: string;
   /** Controlled step, from 0 to 3, where 3 is done, such as one read from the URL. Uncontrolled when omitted. */
   step?: number;
   onStepChange?: (step: number) => void;
   /** Called with each accent as it's chosen, so the page can preview it. */
   onAccentPreview?: (accent: Preset) => void;
   /**
-   * Saves the answers when the person presses Finish. Return the save's promise: Review stays up, with Finish pending,
+   * Saves the answers, the name and email trimmed, when the person presses Finish. Return the save's promise: Review stays up, with Finish pending,
    * until it settles. It resolves to the done step, and a rejection or a throw stays on Review with an inline error
    * that shows the message when it's an `Error` with one, or asks the person to try again. A save that settles after
    * the step changed, such as by the browser's Back, moves nothing. A callback that returns nothing asks for the done
@@ -41,7 +44,7 @@ export interface OnboardingFlowProps {
   /** The answers the flow starts from, read once on mount. */
   defaultValue?: Partial<OnboardingData>;
   /**
-   * Called with all the answers after each change. It isn't called on mount. To keep the answers, such as across a
+   * Called with all the answers after each change, the name and email trimmed. It isn't called on mount. To keep the answers, such as across a
    * reload, store them and pass them back as `defaultValue`.
    */
   onValueChange?: (value: OnboardingData) => void;
@@ -60,6 +63,9 @@ const STEPS = ['Account', 'Preferences', 'Review'];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const RETRY = 'Your answers weren’t saved. They’re still here, so try again.';
 type Errors = { name?: string; email?: string };
+
+/** The answers as they're handed over: the name and email without the spaces around them, as they were checked. */
+const trimmed = (data: OnboardingData): OnboardingData => ({ ...data, name: data.name.trim(), email: data.email.trim() });
 
 function validate(data: OnboardingData): Errors {
   const errors: Errors = {};
@@ -80,6 +86,7 @@ export function OnboardingFlow(props: OnboardingFlowProps) {
   const go = (n: number, asked?: Ask) => { setAsk(asked); if (props.step === undefined) setInner(n); props.onStepChange?.(n); };
   const ids = React.useId();
   const titleId = `${ids}-title`;
+  const accentHint = `${ids}-accent-hint`;
   const root = React.useRef<HTMLDivElement>(null);
   const [data, setData] = React.useState<OnboardingData>({
     name: '', email: '', accent: 'blue', dailyBrief: true, delivery: 'morning', ...props.defaultValue,
@@ -91,7 +98,7 @@ export function OnboardingFlow(props: OnboardingFlowProps) {
   const set = <K extends keyof OnboardingData>(k: K, v: OnboardingData[K]) => {
     const next = { ...data, [k]: v };
     setData(next);
-    props.onValueChange?.(next);
+    props.onValueChange?.(trimmed(next));
     if (k !== 'name' && k !== 'email') return;
     const f = k as keyof Errors;
     const found = validate(next);
@@ -102,29 +109,42 @@ export function OnboardingFlow(props: OnboardingFlowProps) {
   const step = held ? 0 : (props.step ?? inner);
   const inputs = React.useRef<Partial<Record<keyof Errors, HTMLInputElement | null>>>({});
 
-  // Finish fires once until its save settles. A save without a promise counts as pending until the step changes. Each
-  // step change starts a new run, so a save that settles in an earlier one moves nothing.
+  // Finish fires once until its save settles, even when the step changes and comes back while it's on its way. A save
+  // without a promise counts as pending until the step changes. Each step change starts a new run, in the commit that
+  // makes it, so a save that settles in an earlier run moves nothing. The exception is a save that settles back on
+  // Review with the answers it carried unchanged: it counts as this run's.
   const [finish, setFinish] = React.useState<{ state: 'idle' | 'saving' } | { state: 'failed'; message: string; n: number }>({ state: 'idle' });
   const finishing = React.useRef(false);
   const mounted = React.useRef(true);
   React.useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  const inFlight = React.useRef(false);
+  const shown = React.useRef({ step, data });
+  React.useLayoutEffect(() => { shown.current = { step, data }; });
   const run = React.useRef(0);
-  React.useEffect(() => { run.current += 1; finishing.current = false; setFinish({ state: 'idle' }); }, [step]);
+  React.useLayoutEffect(() => {
+    run.current += 1;
+    finishing.current = inFlight.current;
+    setFinish({ state: inFlight.current ? 'saving' : 'idle' });
+  }, [step]);
   const saving = finish.state === 'saving';
   const complete = async (e: React.FormEvent) => {
     e.preventDefault();
     if (finishing.current) return;
     finishing.current = true;
     const pressed = run.current;
-    const current = () => mounted.current && run.current === pressed;
+    const sent = data;
+    const current = () => mounted.current
+      && (run.current === pressed || (shown.current.step === 2 && shown.current.data === sent));
     try {
-      const saved = props.onComplete(data);
+      const saved = props.onComplete(trimmed(data));
       if (!saved) { go(3); return; }
       setFinish({ state: 'saving' });
-      await saved;
+      inFlight.current = true;
+      try { await saved; } finally { inFlight.current = false; }
       if (current()) go(3);
+      else if (mounted.current) { finishing.current = false; setFinish({ state: 'idle' }); }
     } catch (error) {
-      if (!current()) return;
+      if (!current()) { if (mounted.current) { finishing.current = false; setFinish({ state: 'idle' }); } return; }
       finishing.current = false;
       setFinish((now) => ({ state: 'failed', message: (error instanceof Error && error.message.trim()) || RETRY, n: (now.state === 'failed' ? now.n : 0) + 1 }));
     }
@@ -154,7 +174,7 @@ export function OnboardingFlow(props: OnboardingFlowProps) {
       <div ref={root} className="ld-flow ld-flow-narrow">
         <PageHeader
           title={<span id={titleId}>{`You’re all set, ${data.name.trim().split(' ')[0]}`}</span>}
-          summary={<span id={`${ids}-summary`}>{data.dailyBrief ? `Your first brief arrives tomorrow ${data.delivery}.` : `${props.productName} is ready when you are.`}</span>}
+          summary={<span id={`${ids}-summary`}>{data.dailyBrief ? `Your first brief arrives tomorrow ${data.delivery}.` : (props.productName ? `${props.productName} is ready when you are.` : 'Everything is ready when you are.')}</span>}
         />
         <div className="ld-flow-actions">
           <Button variant="filled" size="lg" href={props.doneHref} aria-describedby={`${titleId} ${ids}-summary`}>Get started</Button>
@@ -193,8 +213,8 @@ export function OnboardingFlow(props: OnboardingFlowProps) {
       ) : step === 1 ? (
         <form key="s1" aria-labelledby={titleId} onSubmit={(e) => { e.preventDefault(); go(2); }}>
           <PageHeader title={<span id={titleId}>Make it yours</span>} summary="You can change these any time in Settings." />
-          <FormSection legend="Accent" description="Used for buttons, links, selection and focus.">
-            <AccentPicker value={data.accent} onValueChange={(v) => { set('accent', v); props.onAccentPreview?.(v); }} />
+          <FormSection legend="Accent" group={false} description="Used for buttons, links, selection and focus." descriptionId={accentHint}>
+            <AccentPicker label="Accent" aria-describedby={accentHint} value={data.accent} onValueChange={(v) => { set('accent', v); props.onAccentPreview?.(v); }} />
           </FormSection>
           <FormSection legend="Daily brief">
             <Switch label="Send me a daily brief" checked={data.dailyBrief} onCheckedChange={(v) => set('dailyBrief', v)} />
@@ -216,19 +236,20 @@ export function OnboardingFlow(props: OnboardingFlowProps) {
       ) : (
         <form key="s2" aria-labelledby={titleId} aria-busy={saving || undefined} onSubmit={complete}>
           <PageHeader title={<span id={titleId}>Review</span>} summary="Check everything, then finish." />
+          <div className="ld-flow-stack">
           <ListGroup title="Account" headingLevel={2}>
             <ListRow title="Name" value={data.name} onClick={() => { if (!saving) go(0, 'name'); }} />
             <ListRow title="Email" value={data.email} onClick={() => { if (!saving) go(0, 'email'); }} />
           </ListGroup>
-          <div style={{ height: 'var(--space-6)' }} />
           <ListGroup title="Preferences" headingLevel={2}>
             <ListRow title="Accent" value={data.accent[0].toUpperCase() + data.accent.slice(1)} onClick={() => { if (!saving) go(1, 'accent'); }} />
             <ListRow title="Daily brief" value={data.dailyBrief ? `On, ${data.delivery}` : 'Off'} onClick={() => { if (!saving) go(1, 'brief'); }} />
           </ListGroup>
           {finish.state === 'failed' ? <p key={finish.n} className="ld-flow-error" role="alert">{finish.message}</p> : null}
-          <div className="ld-flow-actions" style={{ marginTop: 'var(--space-6)' }}>
+          <div className="ld-flow-actions">
             <Button variant="plain" disabled={saving} onClick={() => go(1)}>Back</Button>
             <Button variant="filled" size="lg" type="submit">{saving ? 'Finishing…' : 'Finish'}</Button>
+          </div>
           </div>
         </form>
       )}

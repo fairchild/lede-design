@@ -12,7 +12,7 @@ export const PAGES = [
   { route: '/layouts', module: 'Layouts', title: 'Layouts', about: 'the page layouts AppShell, WorkbenchShell and MasterDetail, and their regions' },
   { route: '/choose', module: 'Choose', title: 'Choose a part', about: 'what you’re building, and the component, block or flow that does it' },
   { route: '/decisions', module: 'Decisions', title: 'Decisions', about: 'how Lede is built, what each decision costs and what checks it' },
-  { route: '/integrations', module: 'Integrations', title: 'Integrations', about: 'Lede in Claude, and json-render drawing Lede screens from JSON' },
+  { route: '/integrations', module: 'Integrations', title: 'Integrations', about: 'Lede on a plain HTML page or in a Claude artifact with no build step, Lede in Claude, and json-render drawing Lede screens from JSON' },
 ];
 
 /**

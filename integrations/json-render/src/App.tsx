@@ -6,13 +6,13 @@ import { Button } from '@/components/lede/button';
 import { Disclosure } from '@/components/lede/disclosure';
 import { SegmentedControl } from '@/components/lede/segmented-control';
 import { PageHeader } from '@/components/lede/blocks/page-header';
-import { prompt } from '@/components/lede/json-render/catalog';
+import { catalog } from '@/components/lede/json-render/catalog';
 import { SpecView, type SpecHandlers } from '@/components/lede/json-render/spec-view';
 import { check } from '@/components/lede/json-render/check';
 import { replay } from './stream';
 import { specs, type SpecName } from './specs';
 
-const shown = prompt({ mode: 'standalone' });
+const shown = catalog.prompt({ mode: 'standalone' });
 
 /** Drawn for a type the registry doesn't have. Without it, json-render logs a warning and draws nothing. */
 const Unknown: ComponentRenderer = ({ element }) => (
@@ -90,7 +90,7 @@ export function App() {
         </div>
         <section aria-labelledby="under" className="jr-under">
           <h2 id="under" className="text-title-3">What json-render sees</h2>
-          <Disclosure title="The prompt" summary="What prompt() tells a model: the spec format, each component with its props and when to use it, the actions and Lede’s rules." headingLevel={3}>
+          <Disclosure title="The prompt" summary="What catalog.prompt() tells a model: the spec format, each component with its props and when to use it, the actions and Lede’s rules." headingLevel={3}>
             <pre className="jr-code" tabIndex={0} aria-label="The prompt"><code>{shown}</code></pre>
           </Disclosure>
           <Disclosure title="The spec" summary={`The JSON a model wrote for ${name}.`} headingLevel={3}>

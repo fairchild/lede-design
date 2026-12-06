@@ -131,6 +131,12 @@ button.ld-back { background: none; border: 0; font-family: inherit; font-weight:
     margin: calc(-1 * var(--space-2)); padding: var(--space-2);
   }
   .ld-md[data-sticky-list] .ld-md-detail { position: static; }
+  /* A detail taller than the window keeps its place and scrolls on its own, as the sticky list does. */
+  .ld-md[data-detail-tall] .ld-md-detail {
+    max-height: calc(100dvh - 2 * var(--space-8)); box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain;
+    margin: calc(-1 * var(--space-2)); padding: var(--space-2);
+  }
+  .ld-md[data-detail-tall] .ld-md-detail:focus-visible { outline: var(--stroke-ring) solid var(--ring); outline-offset: calc(-1 * var(--stroke-ring)); }
 }
 
 /* WorkbenchShell: a top bar over three panels that fill the window. Each panel scrolls alone; the page doesn't.
@@ -152,6 +158,9 @@ button.ld-back { background: none; border: 0; font-family: inherit; font-weight:
    width, on a line of its own when it doesn't fit beside the brand. */
 @media (width < 20em) { .ld-wb-title { flex-basis: auto; } }
 .ld-wb-toggle { display: none; }
+/* In a right-to-left page each toggle's panel is drawn on the other side, and so is its icon's filled half. By the
+   attribute, since the build rewrites :dir() as a list of languages. */
+[dir="rtl"] .ld-wb-toggle svg { transform: scaleX(-1); }
 .ld-wb-body { flex: 1; min-height: 0; display: flex; }
 .ld-wb-panel, .ld-wb-content { flex: 1; min-width: 0; box-sizing: border-box; padding: var(--space-4); overflow: auto; overscroll-behavior: contain; }
 .ld-wb-panel:focus-visible, .ld-wb-content:focus-visible { outline: var(--stroke-ring) solid var(--ring); outline-offset: calc(-1 * var(--stroke-ring)); }
@@ -161,6 +170,8 @@ button.ld-back { background: none; border: 0; font-family: inherit; font-weight:
 /* Narrow, with a side panel showing: the landmark stays, so a page always has its one `<main>`, and gives up its width. */
 .ld-wb-main:has(> .ld-wb-content[hidden]) { flex: none; }
 .ld-wb-sep { display: none; }
+/* The server's markup, before the script picks a panel, shows main alone on a narrow screen. */
+@media (width < 68.75em) { .ld-wb:not([data-mounted]) .ld-wb-panel { display: none; } }
 @media (width >= 68.75em) {
   .ld-wb-toggle { display: inline-flex; }
   .ld-wb-switch { display: none; }
@@ -189,7 +200,7 @@ button.ld-back { background: none; border: 0; font-family: inherit; font-weight:
 
 /* FormSection */
 .ld-form-section { margin: 0 0 var(--space-6); padding: 0; border: 0; min-width: 0; }
-.ld-form-legend { padding: 0 var(--space-4); margin-bottom: var(--space-1_5); font-size: var(--text-footnote-size); line-height: var(--text-footnote-line-height); color: var(--muted-foreground); font-family: var(--font-ui, var(--font-sans)); text-transform: var(--case-label); letter-spacing: var(--tracking-label); }
+.ld-form-legend { padding: 0 var(--space-4); margin: 0 0 var(--space-1_5); font-size: var(--text-footnote-size); line-height: var(--text-footnote-line-height); color: var(--muted-foreground); font-family: var(--font-ui, var(--font-sans)); text-transform: var(--case-label); letter-spacing: var(--tracking-label); }
 .ld-form-description { margin: 0 0 var(--space-2); padding: 0 var(--space-4); font-size: var(--text-footnote-size); line-height: var(--text-footnote-line-height); color: var(--muted-foreground); }
 .ld-form-body { display: grid; gap: var(--space-4); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--card); box-shadow: var(--edge-surface); }
 @container style(--ld-contrast: high) {
@@ -251,7 +262,7 @@ button.ld-back { background: none; border: 0; font-family: inherit; font-weight:
 }
 
 /* AccentPicker */
-.ld-accents { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--layout-swatch-min-width), 1fr)); gap: var(--space-2); }
+.ld-accents { margin: 0; border: 0; padding: 0; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--layout-swatch-min-width), 1fr)); gap: var(--space-2); }
 .ld-accent { position: relative; display: grid; justify-items: center; gap: var(--space-1_5); padding: var(--space-2); border-radius: var(--radius-md); cursor: pointer; }
 .ld-accent-input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: inherit; }
 /* Checked, a ring at the focus ring's offset and width; at rest the same ring is transparent. Focus draws 1px outside it. */
@@ -382,10 +393,64 @@ button.ld-back { background: none; border: 0; font-family: inherit; font-weight:
 .ld-profile-error, .ld-flow-error { margin: 0 0 var(--space-4); padding: 0 var(--space-4); font-size: var(--text-subheadline-size); line-height: var(--text-subheadline-line-height); color: var(--destructive); overflow-wrap: anywhere; }
 .ld-profile-details .ld-row-subtitle { white-space: normal; }
 
+/* AgentChanges — what an agent did or proposes, summary first. A dashed edge means not yet made, a solid one made. The
+   state also reads in words, so the edge never carries it alone. */
+.ld-agent {
+  display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; margin: 0; padding-block: var(--space-3); padding-inline: var(--space-4) var(--space-3); border-radius: var(--radius-lg);
+  background: var(--card); color: var(--card-foreground); font-family: var(--font-sans); box-shadow: var(--edge-surface);
+}
+.ld-agent-pending { box-shadow: none; outline: var(--stroke-input) dashed var(--input); outline-offset: calc(-1 * var(--stroke-input)); }
+@container style(--ld-contrast: high) {
+  [data-theme$="-hc"] .ld-agent { box-shadow: 0 0 0 1px var(--input); }
+  /* The dashed outline is its edge, in --input. */
+  [data-theme$="-hc"] .ld-agent-pending { box-shadow: none; }
+}
+.ld-agent-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.ld-agent-badge {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--size-leading); height: var(--size-leading);
+  border-radius: var(--radius-capsule); background: color-mix(in srgb, var(--primary) 14%, var(--card)); color: var(--ld-primary-on-tint);
+}
+@container style(--ld-contrast: high) {
+  [data-theme$="-hc"] .ld-agent-badge { box-shadow: 0 0 0 1px var(--input); }
+}
+.ld-agent-glyph { flex: none; width: var(--size-icon-inline); height: var(--size-icon-inline); }
+/* At large text sizes the spark stays inside its badge, which keeps its picture size. */
+.ld-agent-badge .ld-agent-glyph { max-width: 100%; max-height: 100%; }
+.ld-agent-text { flex: 1 1 var(--layout-summary-min-width); min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-0_5); overflow-wrap: break-word; }
+.ld-agent-title {
+  margin: 0; font-size: var(--text-headline-size); line-height: var(--text-headline-line-height); font-weight: var(--text-headline-weight);
+  border-radius: var(--radius-xs); outline: none;
+}
+.ld-agent-title:focus-visible { outline: var(--stroke-ring) solid var(--ring); outline-offset: var(--stroke-ring-offset); }
+.ld-agent-summary { margin: 0; font-size: var(--text-subheadline-size); line-height: var(--text-subheadline-line-height); color: var(--muted-foreground); }
+/* The state word wraps with the summary, so a long one at a large text size breaks like the rest. */
+.ld-agent-summary .ld-status { display: inline; }
+.ld-agent-summary .ld-status-dot { display: inline-block; margin-inline-end: var(--space-1_5); vertical-align: middle; }
+.ld-agent-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-inline-start: auto; }
+/* As in the inbox's and DataTable's notices, a text button beside a status reads in the stronger on-tint blue. */
+.ld-agent-actions .ld-btn-plain { color: var(--ld-primary-on-tint); }
+.ld-agent-list { list-style: none; margin: var(--space-3) 0 0; padding: 0; border-top: var(--stroke-hairline) solid var(--border); }
+.ld-agent-change {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, max-content); gap: 0 var(--space-3); padding: var(--space-2) 0; overflow-wrap: anywhere;
+  border-bottom: var(--stroke-hairline) solid var(--border); font-size: var(--text-subheadline-size); line-height: var(--text-subheadline-line-height);
+}
+.ld-agent-change:last-child { border-bottom: 0; padding-bottom: 0; }
+.ld-agent-change-title { grid-column: 1; font-weight: var(--weight-semibold); }
+.ld-agent-change-detail { grid-column: 1; color: var(--muted-foreground); }
+.ld-agent-diff { grid-column: 2; grid-row: 1 / span 2; align-self: center; text-align: end; }
+.ld-agent-diff del { color: var(--muted-foreground); }
+.ld-agent-diff ins { text-decoration: none; font-weight: var(--weight-semibold); }
+/* Undone and discarded changes never happened, so the spark goes quiet. */
+:is(.ld-agent-undone, .ld-agent-discarded) .ld-agent-badge { background: var(--fill-control); color: var(--muted-foreground); }
+
+/* AgentMark — a quiet mark on something an agent changed, in the size of the text around it. */
+.ld-agent-mark { color: var(--muted-foreground); white-space: normal; }
+/* Inline, and wrapping even in a one-line subtitle, so the old value is never cut off. */
+.ld-agent-mark .ld-agent-glyph { display: inline-block; vertical-align: middle; margin-inline-end: var(--space-1); color: var(--ld-primary-on-tint); }
+
 /* DataTable */
 .ld-dt { display: grid; gap: var(--space-3); min-width: 0; font-family: var(--font-sans); }
 .ld-dt-top { display: grid; gap: var(--space-2); }
-.ld-dt-top:empty { display: none; }
 .ld-dt-summary { margin: 0; font-size: var(--text-subheadline-size); line-height: var(--text-subheadline-line-height); color: var(--muted-foreground); outline: none; }
 .ld-dt-summary:focus-visible { outline: var(--stroke-ring) solid var(--ring); outline-offset: var(--stroke-ring-offset); }
 .ld-dt-notice {
@@ -396,7 +461,8 @@ button.ld-back { background: none; border: 0; font-family: inherit; font-weight:
   [data-theme$="-hc"] .ld-dt-notice { box-shadow: inset 0 0 0 1px var(--input); }
 }
 .ld-dt-notice .ld-btn-plain { color: var(--ld-primary-on-tint); }
-.ld-dt-notice:has(> [role="status"]:empty) { position: absolute; padding: 0; border: 0; background: none; box-shadow: none; }
+/* While Refresh empties it for a frame, the notice keeps its place and look. */
+.ld-dt-notice:not([data-refreshing]):has(> [role="status"]:empty) { position: absolute; padding: 0; border: 0; background: none; box-shadow: none; }
 .ld-dt-btn { min-height: var(--ld-table-hit); }
 .ld-dt-error {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3);
@@ -452,11 +518,13 @@ button.ld-back { background: none; border: 0; font-family: inherit; font-weight:
     forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; outline-color: Highlight; box-shadow: none;
   }
 
-  .ld-summary-card, .ld-form-body, .ld-message, .ld-inbox-notice, .ld-dt-notice, .ld-dt-empty, .ld-dt-select { border: 1px solid CanvasText; }
+  .ld-summary-card, .ld-form-body, .ld-message, .ld-inbox-notice, .ld-agent-made, .ld-dt-notice, .ld-dt-empty, .ld-dt-select { border: 1px solid CanvasText; }
   .ld-dt-error { border: var(--stroke-ring) solid CanvasText; }
   .ld-dt-card-selected .ld-row { border-inline-start: var(--stroke-marker) solid Highlight; padding-inline-start: calc(var(--space-4) - var(--stroke-marker)); }
 
   .ld-summary-chevron { opacity: 1; color: inherit; }
+  .ld-agent-pending { outline-color: CanvasText; }
+  .ld-agent-badge { border: 1px solid CanvasText; }
   .ld-summary-card:has(.ld-summary-target:focus-visible) { outline-color: Highlight; }
   .ld-unread-dot { background: CanvasText; }
 

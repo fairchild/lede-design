@@ -273,6 +273,25 @@ test.describe('DataTable', () => {
       .toEqual([{ text: 'Showing saved data from 10:42 AM.', before: true, rendered: true }]);
   });
 
+  test('a refresh that fails again at once is announced again, after a frame with the notice empty', async ({ page }) => {
+    await listen(page);
+    await open(page, '/fixtures/data-table');
+    const section = page.locator('section[aria-labelledby="fx-failing-refresh"]');
+    const notice = section.locator('.ld-dt-notice').first();
+    await expect(notice.getByRole('status')).toHaveText('Showing saved data from 10:42 AM.');
+    const saidBefore = (await spoken(page)).filter((s) => s.text.startsWith('Showing saved data')).length;
+    for (const n of [1, 2]) {
+      await notice.getByRole('button', { name: 'Refresh' }).click();
+      await expect(section.getByTestId('refresh-tries')).toHaveText(`Tries: ${n}`);
+      await expect(notice.getByRole('status')).toHaveText('Showing saved data from 10:42 AM.');
+    }
+    const said = (await spoken(page)).filter((s) => s.text.startsWith('Showing saved data'));
+    expect(said.slice(saidBefore)).toEqual([
+      { text: 'Showing saved data from 10:42 AM.', before: true, rendered: true },
+      { text: 'Showing saved data from 10:42 AM.', before: true, rendered: true },
+    ]);
+  });
+
   test('guide: a table\'s selection bar stays with its own example, not over the next ones', async ({ page }) => {
     await open(page);
     const client = page.locator('section[aria-labelledby="dt-client"]');
@@ -415,6 +434,23 @@ test.describe('DataTable', () => {
     await expect(serverTable(page).locator('tbody tr:nth-child(51) [data-row-link]')).toBeFocused();
   });
 
+  test('load more: a background refresh leaves it usable, and a press during one waits for its own rows', async ({ page }) => {
+    await open(page, '/fixtures/data-table');
+    const section = page.locator('section[aria-labelledby="fx-client-more"]');
+    const table = page.getByRole('table', { name: 'Client load more fixture' });
+    await expect(table.locator('tbody tr')).toHaveCount(3);
+    await section.getByRole('button', { name: 'Refresh in the background' }).click();
+    await expect(section.getByText(/Updating…/)).toBeVisible();
+    const more = section.getByRole('button', { name: 'Load more' });
+    await expect(more).not.toHaveAttribute('aria-disabled');
+    await more.click();
+    const loading = section.getByRole('button', { name: 'Loading…' });
+    await expect(loading).toHaveAttribute('aria-disabled', 'true');
+    await section.getByRole('button', { name: 'Finish fetching' }).click();
+    await expect(table.locator('tbody tr')).toHaveCount(6);
+    await expect(more).not.toHaveAttribute('aria-disabled');
+  });
+
   test('load more: focus that falls to <body> while the page loads still lands on the first new row', async ({ page }) => {
     // A click on blank text drops focus to <body>. Load more is still there, so the landing waits for the rows.
     await open(page);
@@ -536,6 +572,7 @@ test.describe('DataTable', () => {
     await pager.getByRole('button', { name: 'Previous' }).click();
     await expect(pager.getByText('Page 1 of 7')).toBeVisible();
     await expect(page.locator('.ld-dt-summary')).toBeFocused(); // the new page, from its summary line
+    await expect(page.locator('.ld-dt-summary')).toHaveText('Page 1 of 7 · 50 of 310 work items');
     expect(await rowHeaders(table)).toEqual(firstPage); // from the cache
     await pager.getByRole('button', { name: 'Previous' }).focus();
     await page.keyboard.press('Enter');
@@ -652,6 +689,23 @@ test.describe('DataTable', () => {
 
   const FIXTURES = '/fixtures/data-table';
 
+  test('a card shows a field from its cell, leaves out an empty one, and its select names a sort it can’t offer', async ({ page }) => {
+    await open(page, FIXTURES);
+    const section = page.locator('section[aria-labelledby="fx-card-fields"]');
+    const cards = section.getByRole('list', { name: 'Card fields from cells' }).getByRole('listitem');
+    await expect(cards).toHaveCount(2);
+    const atlas = cards.filter({ hasText: 'Atlas' }).locator('.ld-row-subtitle');
+    await expect(atlas).toHaveText('Bay: S-1\u00a0·, Tag: New\u00a0·, Note: Ground floor');
+    await expect(atlas.locator('em')).toHaveText('New');
+    // No tag and no note: one field, with no dot after it.
+    const bestiary = cards.filter({ hasText: 'Bestiary' }).locator('.ld-row-subtitle');
+    await expect(bestiary).toHaveText('Bay: S-2');
+    await expect(bestiary.locator('[aria-hidden="true"]')).toHaveCount(0);
+    const sort = section.getByRole('combobox', { name: 'Sort' });
+    await expect(sort.locator('option:checked')).toHaveText('Bay, descending');
+    await expect(sort.locator('option:checked')).toHaveAttribute('disabled', '');
+  });
+
   test('a card field wider than its line wraps inside itself: nothing is cut off, and no line starts with a dot', async ({ page }) => {
     for (const width of [320, 390, 1280]) {
       await page.setViewportSize({ width, height: 800 });
@@ -744,6 +798,37 @@ test.describe('DataTable', () => {
       await expect(bar(page)).toHaveCount(0);
     });
 
+    test('a focused checkbox keeps focus while the filter loads, ignores Space, and works once the rows arrive', async ({ page }) => {
+      await loaded(page);
+      await rowBox(page, 2).focus();
+      // A click from script leaves focus where it is, as a filter changed by a debounced search does.
+      await section(page).getByRole('radio', { name: 'Even' }).evaluate((radio: HTMLElement) => radio.click());
+      await expect(section(page).getByText('1 waiting')).toBeVisible();
+      await expect(rowBox(page, 2)).toHaveAttribute('aria-disabled', 'true');
+      await expect(rowBox(page, 2)).toBeFocused();
+      await page.keyboard.press('Space');
+      await expect(rowBox(page, 2)).not.toBeChecked();
+      await answer(page).evaluate((button: HTMLElement) => button.click());
+      await expect(section(page).getByText('5 of 15 items')).toBeVisible();
+      await expect(rowBox(page, 2)).toBeFocused();
+      await expect(rowBox(page, 2)).not.toHaveAttribute('aria-disabled');
+      await page.keyboard.press('Space');
+      await expect(rowBox(page, 2)).toBeChecked();
+    });
+
+    test('restoring an all-matching selection under a new filter announces no count until that filter’s total arrives', async ({ page }) => {
+      await loaded(page);
+      const said = section(page).locator('p.ld-sr-only[role="status"]');
+      await section(page).getByRole('button', { name: 'Restore a view with all matching selected' }).click();
+      await expect(section(page).getByText('1 waiting')).toBeVisible();
+      await expect(section(page).getByRole('toolbar', { name: 'Counting selected items' })).toBeVisible();
+      await expect(said).toHaveText('');
+      await expect(section(page).getByText(/29/)).toHaveCount(0);
+      await settle(page);
+      await expect(section(page).getByRole('toolbar', { name: '14 items selected' })).toBeVisible();
+      await expect(said).toHaveText('14 items selected');
+    });
+
     test('ticking the page while the filter loads does nothing, and offers no "Select all"', async ({ page }) => {
       await loaded(page);
       await filterEven(page);
@@ -776,6 +861,13 @@ test.describe('DataTable', () => {
     // never delivers a click to a disabled input, forced or not, so only a headless caller reaches the hook's guards.
     const hookCall = (page: Page, call: string) => page.evaluate(`window.ledeHookProbe.${call}`);
     const probe = (page: Page) => page.getByTestId('hook-probe');
+
+    test('the hook: sortBy ignores a column that can\'t be sorted', async ({ page }) => {
+      await open(page, FIXTURES);
+      await hookCall(page, `model.sortBy('n', 'descending')`);
+      await page.evaluate(() => new Promise(requestAnimationFrame));
+      expect(await hookCall(page, 'model.view.sort.length')).toBe(0);
+    });
 
     test('the hook: a toggle ignored while rows are the last view\'s leaves the Shift range anchor alone', async ({ page }) => {
       await open(page, FIXTURES);
@@ -849,6 +941,42 @@ test.describe('DataTable', () => {
       await expect(rowBox(page, 2)).toBeChecked();
       await expect(rowBox(page, 4)).toBeChecked();
     });
+  });
+
+  test('a sticky first cell that isn\'t the row header is still part of the row\'s link', async ({ page }) => {
+    await open(page, FIXTURES);
+    const table = page.getByRole('table', { name: 'Sticky cell fixture' });
+    const cell = table.getByRole('row').nth(1).getByRole('cell').first();
+    await cell.scrollIntoViewIfNeeded();
+    const box = (await cell.boundingBox())!;
+    const href = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('a')?.getAttribute('href') ?? null, [box.x + box.width / 2, box.y + box.height / 2]);
+    expect(href).toBe('#item-i0');
+  });
+
+  test('a page of one row offers "Select all" in the singular', async ({ page }) => {
+    await open(page, FIXTURES);
+    const section = page.locator('section[aria-labelledby="fx-one-row"]');
+    await section.getByRole('checkbox', { name: /^Select all records/ }).click();
+    await expect(section.getByText('The 1 record on this page is selected.')).toBeVisible();
+    await expect(section.getByRole('button', { name: 'Select all 4 records' })).toBeVisible();
+  });
+
+  test('pages: a ticked page loses its "Select all" offer while the next page loads', async ({ page }) => {
+    await open(page, FIXTURES);
+    const section = page.locator('section[aria-labelledby="fx-held-pages"]');
+    const table = page.getByRole('table', { name: 'Held pages fixture' });
+    const answer = section.getByRole('button', { name: 'Answer waiting page requests' });
+    await answer.click();
+    await expect(table.locator('tbody tr')).toHaveCount(5);
+    await table.getByRole('checkbox', { name: /^Select all items/ }).click();
+    const offer = section.getByRole('button', { name: 'Select all 30 items' });
+    await expect(offer).toBeVisible();
+    await section.getByRole('button', { name: 'Next' }).click();
+    await expect(section.getByText('Page requests waiting: 1')).toBeVisible();
+    await expect(table).toHaveAttribute('aria-busy', 'true');
+    await expect(offer).toHaveCount(0);
+    await answer.click();
+    await expect(table).not.toHaveAttribute('aria-busy');
   });
 
   test('cursor paging: reload rebuilds the loaded pages in order, each from the previous cursor', async ({ page }) => {
@@ -1300,7 +1428,7 @@ test('work page: after visiting the last page, archiving a row on the first page
     await expect(pager.getByText(`Page ${i} of 7`)).toBeVisible();
   }
   // Wait for the last page's rows: its response is what carries the total.
-  await expect(page.locator('.ld-dt-summary')).toHaveText('10 of 310 work items');
+  await expect(page.locator('.ld-dt-summary')).toHaveText('Page 7 of 7 · 10 of 310 work items');
   for (let i = 6; i >= 1; i--) {
     await pager.getByRole('button', { name: 'Previous' }).click();
     await expect(pager.getByText(`Page ${i} of 7`)).toBeVisible();
@@ -1345,7 +1473,7 @@ test.describe('a reader whose locale is en-GB', () => {
     await open(page, '/fixtures/data-table');
     const section = page.locator('section[aria-labelledby="fx-locale"]');
     const german = section.getByRole('table', { name: 'German fixture' });
-    await expect(section.locator('.ld-dt-summary').first()).toHaveText('2 of 1.234 words');
+    await expect(section.locator('.ld-dt-summary').first()).toHaveText('Page 1 of 1.200 · 2 of 1.234 words');
     await expect(german.locator('tbody tr').filter({ hasText: 'tee' })).toContainText('1.234,5');
     await expect(section.getByRole('navigation', { name: 'Pages of words' })).toContainText('Page 1 of 1.200');
     await german.getByRole('checkbox', { name: 'Select all words on this page' }).check();

@@ -2,6 +2,9 @@ import { test, expect, type Browser, type Locator, type Page } from '@playwright
 import { withAppearance } from './appearance';
 import AxeBuilder from '@axe-core/playwright';
 import { renderToString } from 'react-dom/server';
+import { createElement as h } from 'react';
+import { WorkbenchShell } from '../registry/lede/blocks/workbench-shell';
+import { AppShell } from '../registry/lede/blocks/app-shell';
 import { HYDRATE_KEY, hydrateSample, type HydrateWindow } from '../src/pages/fixtures/WorkbenchHydrate';
 
 const ROUTE = '/layouts/workbench';
@@ -173,6 +176,17 @@ test.describe('wide', () => {
     await expect.poll(() => value(right)).toBe(rightStart);
   });
 
+  test('a key held with Alt, Control or Command is left to the browser, and the divider stays put', async ({ page }) => {
+    const left = splitter(page, 'Files');
+    const start = await value(left);
+    await left.focus();
+    for (const key of ['Alt+ArrowRight', 'Control+ArrowRight', 'Meta+ArrowRight', 'Alt+Enter', 'Control+End']) await page.keyboard.press(key);
+    expect(await value(left)).toBe(start);
+    await expect(toggle(page, 'Files')).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(() => value(left)).toBeGreaterThan(start);
+  });
+
   test('Home and End go to the limits and stop there', async ({ page }) => {
     const left = splitter(page, 'Files');
     await left.focus();
@@ -331,6 +345,36 @@ test.describe('wide', () => {
     await expect(left).toBeVisible();
     await expect.poll(() => value(left)).toBe(464);
     expect(await value(right)).toBe(480);
+  });
+
+  test('widths left by steps in a squeezed window survive a reload, a window a pixel wider moves them by a pixel, and a collapse lets go of them', async ({ page }) => {
+    const left = splitter(page, 'Files');
+    const right = splitter(page, 'Assistant');
+    await left.focus();
+    await page.keyboard.press('End');
+    await right.focus();
+    await page.keyboard.press('End');
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await expect.poll(() => value(left)).toBe(350);
+    await left.focus();
+    for (let step = 0; step < 5; step++) await page.keyboard.press('ArrowLeft');
+    expect(await value(left)).toBe(270);
+    expect(await value(right)).toBe(350);
+    await page.reload();
+    await expect(left).toBeVisible();
+    await expect.poll(() => value(left)).toBe(270);
+    expect(await value(right)).toBe(350);
+    expect(await width(landmark(page, 'Files'))).toBe(270);
+    // A window a pixel wider grows the panels by at most a pixel, rather than refitting them from the widths asked for.
+    await page.setViewportSize({ width: 1101, height: 800 });
+    await expect.poll(() => value(left)).toBe(271);
+    expect(await value(right)).toBe(351);
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await expect.poll(() => value(left)).toBe(270);
+    expect(await value(right)).toBe(350);
+    // Collapsing Files lets go of the held widths, so Assistant takes the width asked for.
+    await toggle(page, 'Files').click();
+    await expect.poll(() => value(right)).toBe(480);
   });
 
   test('saved widths opened in a smaller window squeeze to fit, and the other panel holds still', async ({ page }) => {
@@ -534,6 +578,62 @@ test('with storageKey, server-rendered markup hydrates and then takes the stored
   expect(problems).toEqual([]);
 });
 
+test('right to left, the start panel is on the right, and its divider\'s arrow keys and drag follow it', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Three columns need a wide window.');
+  // Once the document is parsed and before its module scripts run, so the shell mounts into a right-to-left page.
+  await page.addInitScript(() => document.addEventListener('readystatechange', () => { document.documentElement.dir = 'rtl'; }, { once: true }));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(ROUTE);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  const files = landmark(page, 'Files');
+  expect((await box(files)).x).toBeGreaterThan((await box(page.getByRole('main'))).x);
+  const left = splitter(page, 'Files');
+  const start = await value(left);
+  await left.focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect.poll(() => value(left)).toBe(start + 16);
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => value(left)).toBe(start);
+  await drag(page, left, -40);
+  await expect.poll(() => width(files)).toBeCloseTo(start + 40, 0);
+  // The toggle's icon fills the side its panel is drawn on.
+  expect(await toggle(page, 'Files').locator('svg').evaluate((el) => getComputedStyle(el).transform)).toBe('matrix(-1, 0, 0, 1, 0, 0)');
+  // A page that changes its direction after the shell mounts is followed too.
+  await page.evaluate(() => { document.documentElement.dir = 'ltr'; });
+  const now = await value(left);
+  await left.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => value(left)).toBe(now + 16);
+});
+
+test('server markup on a narrow screen shows main alone, as the first render after it does', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'One project is enough: this sets its own narrow window.');
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto('/fixtures/workbench-hydrate');
+  const markup = renderToString(hydrateSample);
+  expect(markup).not.toContain('data-mounted');
+  // The markup alone, with the page's CSS and no script to hydrate it.
+  await page.evaluate((html) => { const host = document.createElement('div'); host.id = 'fx-server'; host.innerHTML = html; document.body.append(host); }, markup);
+  const server = page.locator('#fx-server');
+  await expect(server.getByRole('main')).toBeVisible();
+  await expect(server.locator('nav.ld-wb-panel')).toBeHidden();
+  await expect(server.locator('aside.ld-wb-panel')).toBeHidden();
+});
+
+test('each shell takes its own main id, and its skip link follows it', ({ isMobile }) => {
+  test.skip(isMobile, 'Server rendering: one project is enough.');
+  const panel = { label: 'Files', content: null };
+  const shells = [
+    renderToString(h(WorkbenchShell, { brand: 'B', title: 'T', start: panel, end: { ...panel, label: 'Help' }, mainId: 'work', children: null })),
+    renderToString(h(AppShell, { brand: 'B', nav: [{ value: 'a', label: 'A', href: '/a' }], current: 'a', mainId: 'work', children: null })),
+  ];
+  for (const html of shells) {
+    expect(html).toContain('href="#work"');
+    expect(html).toMatch(/<main[^>]* id="work"/);
+    expect(html).not.toContain('"#main"');
+  }
+});
+
 async function coarseContext(browser: Browser, baseURL: string | undefined) {
   return browser.newContext({ baseURL, hasTouch: true, viewport: { width: 1280, height: 800 } });
 }
@@ -695,6 +795,24 @@ test.describe('narrow', () => {
     await expect(landmark(page, 'Files')).toBeVisible();
   });
 
+  test('a download link downloads in place, so the left panel stays showing', async ({ page }) => {
+    await option(page, 'Files').check();
+    const url = page.url();
+    await landmark(page, 'Files').evaluate((panel) => {
+      const a = document.createElement('a');
+      a.href = 'data:text/plain,hello';
+      a.download = 'hello.txt';
+      a.textContent = 'Download hello.txt';
+      panel.append(a);
+    });
+    const download = page.waitForEvent('download');
+    await landmark(page, 'Files').getByRole('link', { name: 'Download hello.txt' }).click();
+    expect((await download).suggestedFilename()).toBe('hello.txt');
+    expect(page.url()).toBe(url);
+    await expect(option(page, 'Files')).toBeChecked();
+    await expect(landmark(page, 'Files')).toBeVisible();
+  });
+
   test('main is never empty: with a side panel showing it says where its content went', async ({ page }) => {
     const note = page.getByRole('main').getByText('Editor isn’t showing');
     await expect(note).toHaveCount(0);
@@ -745,4 +863,68 @@ test.describe('narrow', () => {
       expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
     }
   });
+});
+
+test.describe('a parent that holds the shown panel and the open state', () => {
+  test.skip(({ isMobile }) => isMobile, 'One project is enough: these set their own windows.');
+  const changes = (page: Page) => page.getByText(/^Changes:/);
+
+  test('on a narrow screen, a button in a panel or in the top bar picks the panel, and the switcher reports its choice', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto('/fixtures/workbench-controlled');
+    const switcher = page.getByRole('group', { name: 'Panel' });
+    await switcher.getByRole('radio', { name: 'Files' }).check();
+    await expect(landmark(page, 'Files')).toBeVisible();
+    await page.getByRole('button', { name: 'Open retry.ts' }).click();
+    await expect(landmark(page, 'Files')).toBeHidden();
+    await expect(switcher.getByRole('radio', { name: 'Content' })).toBeChecked();
+    await page.getByRole('button', { name: 'Ask the assistant' }).click();
+    await expect(landmark(page, 'Assistant')).toBeVisible();
+    await expect(switcher.getByRole('radio', { name: 'Assistant' })).toBeChecked();
+    await expect(changes(page)).toHaveText('Changes: panel start');
+  });
+
+  test('on a wide screen, the parent opens and collapses a panel, and its toggle reports what it asks for', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/fixtures/workbench-controlled');
+    await expect(landmark(page, 'Assistant')).toBeVisible();
+    await page.getByRole('button', { name: 'Toggle the assistant from main' }).click();
+    await expect(landmark(page, 'Assistant')).toHaveCount(0);
+    await expect(toggle(page, 'Assistant')).toHaveAttribute('aria-expanded', 'false');
+    await toggle(page, 'Assistant').click();
+    await expect(landmark(page, 'Assistant')).toBeVisible();
+    await toggle(page, 'Assistant').click();
+    await expect(landmark(page, 'Assistant')).toHaveCount(0);
+    await splitter(page, 'Assistant').focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect(landmark(page, 'Assistant')).toBeVisible();
+    await expect(changes(page)).toHaveText('Changes: assistant open, assistant closed, assistant open');
+  });
+});
+
+test('with storageKey, a render that changes no layout writes nothing to storage', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'One project is enough.');
+  await page.addInitScript(() => {
+    const set = Storage.prototype.setItem;
+    (window as unknown as { writes: number }).writes = 0;
+    Storage.prototype.setItem = function (key: string, value: string) {
+      if (key === 'lede:workbench') (window as unknown as { writes: number }).writes += 1;
+      return set.call(this, key, value);
+    };
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(ROUTE);
+  await toggle(page, 'Files').click();
+  await toggle(page, 'Files').click();
+  const writes = () => page.evaluate(() => (window as unknown as { writes: number }).writes);
+  await expect.poll(writes).toBeGreaterThan(0);
+  const after = await writes();
+  // A narrower window re-renders the shell and draws the panels narrower, but asks for nothing new.
+  const frames = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await frames();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await frames();
+  await frames();
+  expect(await writes()).toBe(after);
 });

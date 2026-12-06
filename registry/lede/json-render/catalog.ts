@@ -42,7 +42,7 @@ export const functions = {
  * The Lede components a model may use. Each prop keeps the Lede component's own name and values, so a spec reads like
  * the JSX it becomes. `catalog-fit.ts` checks that every prop here is one the component accepts.
  */
-export const catalog = defineCatalog(schema, {
+const base = defineCatalog(schema, {
   components: {
     Screen: {
       props: z.object({}),
@@ -154,6 +154,30 @@ export const catalog = defineCatalog(schema, {
   functions,
 });
 
+/**
+ * What `catalog.prompt` takes: json-render's options, with `mode` required. `'inline'` has the model answer in prose
+ * first and then write the spec as JSONL patches, in one stream, as a chat needs; `'standalone'` has it write only the
+ * patches. `customRules` come after Lede's `rules`.
+ */
+export type PromptOptions = Omit<NonNullable<Parameters<typeof base.prompt>[0]>, 'mode'> & { mode: 'inline' | 'standalone' };
+
+/**
+ * The Lede components a model may use, as json-render's catalog, whose `prompt` is Lede's: json-render's prompt in
+ * this catalog's terms (`promptFixes`), with Lede's `rules`. Its other members come from json-render's catalog through
+ * the prototype, so read them from `catalog` rather than spreading it: `{ ...catalog }` is empty.
+ */
+export const catalog: Omit<typeof base, 'prompt'> & { prompt(options: PromptOptions): string } = Object.create(base, {
+  prompt: {
+    value(options: PromptOptions) {
+      if (options?.mode !== 'inline' && options?.mode !== 'standalone') {
+        throw new TypeError("catalog.prompt needs { mode: 'inline' } for a chat or { mode: 'standalone' } for a spec alone");
+      }
+      const text = base.prompt({ ...options, customRules: [...rules, ...(options.customRules ?? [])] });
+      return promptFixes.reduce((out, [from, to]) => out.replaceAll(from, to), text);
+    },
+  },
+});
+
 export type CatalogType = keyof typeof catalog.data.components;
 export type CatalogAction = keyof typeof catalog.data.actions;
 
@@ -194,8 +218,10 @@ export const promptFixes: ReadonlyArray<readonly [string, string]> = [
     '{"type":"SegmentedControl","props":{"label":"Period","options":["Today","This week"],"value":{"$bindState":"/period"}},"watch":{"/period":{"action":"setState","params":{"statePath":"/page","value":1}}},"children":[]}'],
 ];
 
-/** The system prompt for a model that writes Lede screens: json-render's, in this catalog's terms, with `rules`. */
+/**
+ * The system prompt for a model that writes Lede screens.
+ * @deprecated Call `catalog.prompt({ mode })`, which gives the same text and asks for the mode. Removed in 0.10.0.
+ */
 export function prompt(options: { system?: string; mode?: 'inline' | 'standalone' } = {}) {
-  const text = catalog.prompt({ mode: options.mode ?? 'inline', system: options.system, customRules: rules });
-  return promptFixes.reduce((out, [from, to]) => out.replaceAll(from, to), text);
+  return catalog.prompt({ mode: options.mode ?? 'inline', system: options.system });
 }

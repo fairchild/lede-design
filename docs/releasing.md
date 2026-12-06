@@ -58,7 +58,8 @@ GitHub emails Michael, and the run's page (linked from the pull request's checks
 test pass again, and the merge names the commit they passed on, so an approval never releases a commit they didn't see.
 
 To merge by hand instead, use a merge commit, not a squash, so `develop` and `main` keep one history. If a squash
-slips through, *Tag the release* warns, and `main` needs merging back into `develop`.
+slips through, *Tag the release* warns, and `main` needs merging back into `develop`. A request still waiting on a commit
+`main` already has is stale, and *Tag the release* cancels it on the next push to `main`.
 
 ## 3. The tag
 
@@ -94,7 +95,12 @@ for Deploy. Watch both on the [Actions tab](https://github.com/fairchild/lede-de
 curl -fsS https://lede.cloudcompute.com/r/v$NEW/registry.json | head -c 100     # the release's registry
 curl -fsS https://lede.cloudcompute.com/llms.txt | grep -m1 "r/v$NEW"           # the site names the release
 curl -fsS https://raw.githubusercontent.com/fairchild/lede-design/registry/r/v$NEW/registry.json | head -c 100   # the mirror
+curl -fsS https://cdn.jsdelivr.net/npm/lede-design@$NEW/lede.css | head -c 100   # the npm package, on jsDelivr
 ```
+
+Deploy's `npm` job publishes the npm package `lede-design` after the release is in R2: the files a page with no build
+step links (`lede.css`, `lede.js`, `html.md` and the rest, from `scripts/build-web.mjs`), byte for byte the ones at
+`r/v$NEW/`. A prerelease goes under the `next` dist-tag. If the job fails, *Re-run failed jobs* retries it alone; if the `deploy` job failed first, the npm job was skipped, and the re-run runs both, leaving what's already in R2 as it was.
 
 Then publish the design system for claude.ai, as [How the code is organized](../CONTRIBUTING.md#how-the-code-is-organized)
 says (`npm run design-system`).
@@ -119,8 +125,9 @@ says (`npm run design-system`).
 - **No approval request came.** CI or the preview's smoke test hasn't passed on the release pull request's latest
   commit (the runs of *Approve the release* say which, in their notices), or a run of it failed: "no required reviewer"
   means the `release` environment isn't set up, and the merge was refused. "The preview wasn't deployed" means *Deploy
-  develop to the preview site* skipped its deploy, so the smoke test never ran: give the `cloudflare` environment
-  `CLOUDFLARE_API_TOKEN` and let it admit `develop`, then re-run that workflow. A smoke failure names the page or file
+  develop to the preview site* skipped its deploy, so the smoke test never ran: give the `preview` environment
+  `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` and let it admit `develop` ([repo-settings.md](repo-settings.md)),
+  then re-run that workflow. A smoke failure names the page or file
   in the run; once it's fixed on the site, *Re-run failed jobs* runs the smoke test alone, without deploying again.
 - **`develop` disappeared after a release.** The *Protect release branches* ruleset isn't active. Recreate `develop`
   from `main` and import the ruleset, as in step 6 below.
@@ -181,8 +188,27 @@ runs no Deploy, and the tag ruleset can't name it.
    branch ruleset whose only rule is *Restrict deletions* on `develop` and `main`, so pushes and merges work as
    before, and the automatic delete skips both branches.
 
-The ruleset in `.github/rulesets/` is the record of that setting: change the file and import it again (or edit the
-ruleset to match) so the two don't drift.
+The rulesets in `.github/rulesets/` are the record of these settings: change a file and import it again (or edit the
+ruleset to match) so the two don't drift. [repo-settings.md](repo-settings.md) covers the rest of the repo's settings
+and the `develop` ruleset that requires a pull request and `check`, whose bypass list needs the app as well.
+
+### npm
+
+Deploy's `npm` job publishes `lede-design` with npm's trusted publishing: GitHub vouches for the run, so no npm token is
+stored. It needs an npm account that owns the package, and, once:
+
+1. Run `scripts/repo-settings.sh before`, or in *Settings → Environments* add an environment named `npm` that admits
+   `v*` tags only.
+2. Publish the first version. npm sets trusted publishing up on a package's settings page, so the package has to
+   exist first. Either publish one by hand from a build of the release (`npm run build`, then `npm publish dist-npm
+   --access public`, signed in with `npm login`), or let the release's run do it with a token: create a granular access
+   token on npmjs.com with *Read and write* on all packages, store it with `gh secret set NPM_TOKEN --repo
+   fairchild/lede-design --env npm`, and re-run the `npm` job.
+3. On npmjs.com, open `lede-design` → *Settings → Trusted publishing*, choose *GitHub Actions*, and enter
+   `fairchild`, `lede-design`, `deploy.yml` and the environment `npm`. A new setting must publish once within two days
+   or it lapses.
+4. Delete the `NPM_TOKEN` secret if you made one, and the token on npmjs.com. Under *Publishing access*, choose
+   *Require two-factor authentication and disallow tokens*, so only the workflow can publish.
 
 ### Cloudflare credentials
 
@@ -191,7 +217,7 @@ need:
 
 | Secret | What it is | Used for |
 | --- | --- | --- |
-| `CLOUDFLARE_API_TOKEN` | An API token with *Account → Workers Scripts: Edit* (and *Zone → Workers Routes: Edit* on the preview host's zone, for `deploy-preview.yml`). No R2 permission. | Deploying the Worker and uploading preview versions, through wrangler |
+| `CLOUDFLARE_API_TOKEN` | An API token with *Account → Workers Scripts: Edit*. No R2 permission. The `preview` environment has one of its own, with *Zone → Workers Routes: Edit* on the preview host's zone too. | Deploying the Worker and uploading preview versions, through wrangler |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | An R2 API token with *Object Read & Write* on the `lede-design` bucket only | Publishing `r/vX.Y.Z` and `r/next`, through R2's S3 API, in `scripts/publish-r2.mjs` |
 | `CLOUDFLARE_ACCOUNT_ID` | The account's ID | Both; it also names the R2 endpoint |
 
@@ -206,8 +232,8 @@ gh secret set R2_SECRET_ACCESS_KEY --repo fairchild/lede-design --env cloudflare
 
 Each command asks for the value, so it stays out of the shell's history.
 
-Each push to `develop` checks the keys: `deploy-preview.yml` writes one small object, `ci/credentials-check`, with
-them, so a missing or misscoped R2 token fails the preview, well before a release needs it.
+Each push to `main` uses the keys first, to publish `r/next`, so a missing or misscoped R2 token fails that run, the
+release pull request's merge. `develop` never holds them.
 
 Wrangler doesn't need R2 access to deploy a Worker that binds the bucket: it checks whether a bound bucket exists, and
 when the token can't look it says so and deploys anyway. If a deploy ever fails on the `BUCKET` binding, add *Workers

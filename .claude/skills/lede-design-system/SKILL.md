@@ -21,7 +21,7 @@ Read the repo's current `README.md` or `CONTRIBUTING.md` before building. Token 
 
 ## Choose the layer
 1. A **flow**, if one fits: `DailyBriefFlow`, `InboxFlow`, `SettingsFlow` / `AppearanceFlow`, `OnboardingFlow`, `ProfileFlow`.
-2. Otherwise compose **blocks**: `AppShell`, `WorkbenchShell`, `Page` / `Stack`, `PageHeader`, `SummaryCard`, `StatusList`, `MasterDetail`, `FormSection`, `StepIndicator`, `EmptyState`, `SelectionBar`, `AccentPicker`, `DataTable` (with `useServerRows` for server-side rows).
+2. Otherwise compose **blocks**: `AppShell`, `WorkbenchShell`, `Page` / `Stack`, `PageHeader`, `SummaryCard`, `StatusList`, `AgentChanges`, `AgentMark`, `MasterDetail`, `FormSection`, `StepIndicator`, `EmptyState`, `SelectionBar`, `AccentPicker`, `DataTable` (with `useServerRows` for server-side rows).
 3. Build from **primitives**: `Button`, `SegmentedControl`, `Switch`, `TextField`, `SearchField`, `Card`, `ListGroup` / `ListRow`, `StatusText`, `CodeBlock`, `Checkbox`, `Table` (table parts, with an optional collapsible caption), `Disclosure`, `AlertDialog`, `Avatar`, `GlassBar` / `GlassToolbar`, `ThemeProvider`, `ThemeScope`, `LinkProvider`.
 
 Flows are router-agnostic: data, hrefs and callbacks go in, and they do no fetching. Add a new pattern only when no existing one fits, and document why.
@@ -29,8 +29,7 @@ Flows are router-agnostic: data, hrefs and callbacks go in, and they do no fetch
 ## By context
 - **Working in the Lede repo:** follow `CONTRIBUTING.md` and `AGENTS.md`. Edit `tokens/tokens.json`, never generated CSS. `npm run build` and `npm test` (Playwright + axe in all four themes) must pass.
 - **Another React app:** Lede is client-rendered, so use a Vite app or another client-only React app; server rendering isn't supported yet. Install from the hosted registry, following the README's "Use it in a shadcn project": add `https://lede.cloudcompute.com/r/v<version>/{name}.json` as `@lede`, pinned to a release, then `npx shadcn@latest add @lede/theme-provider @lede/<item>`. Each component brings in `lede-theme`. Import `styles/lede/index.css` after the shadcn globals. Wrap the app in `<ThemeProvider surface="grouped" className="min-h-dvh">`, so the page itself takes the theme, and in `LinkProvider` with the router's link component.
-- **An HTML artifact on claude.ai:** copy the design system's stylesheet into the artifact, `"files": {"lede.css": {"artifact": "<the design system's link>", "path": "project/components/bundle.css"}}`, link it, and wrap the page in `<div class="ld-theme" data-theme="light" data-surface="grouped">`. It holds every token, component and block style. To use the components themselves, copy `project/components/lib/react.production.js`, `react-dom.production.js` and `components/bundle.js` the same way, load them in that order and mount from `window.Lede`, as the design system's README shows. Without scripts, copy each component's HTML from its card: the elements, classes and ARIA attributes are what the React component renders. With no design system, ask the person to publish one, as `docs/claude-design-system.md` says.
-- **Another plain HTML page with no build step:** link or inline that same stylesheet, or copy the token values into `:root`, `[data-theme="…"]`, `[data-theme][data-shape="…"]` and `[data-theme][data-density="…"]` blocks under the same names (`--primary`, `--muted-foreground`, `--radius`…). A value keyed by theme, shape or density puts its first key in `:root`. `data-shape` and `data-density` go on an element that also has `data-theme`, so the blocks apply and the derived radii and hit sizes recalculate. Each type style becomes `--text-<style>-size`, `-line-height` and `-weight`, plus `-letter-spacing` if the style has one. A token's `reducedMotion` value goes, with `!important`, in a `:root, [data-theme]` block inside `@media (prefers-reduced-motion: reduce)`, and a family marked `emit: false` isn't copied. Mirror the component markup and class names. Never invent tokens.
+- **A plain HTML page or a Claude artifact, with no build step:** read `https://cdn.jsdelivr.net/npm/lede-design@<version>/html.md` first, pinned to a release (the npm package `lede-design`; `https://lede.cloudcompute.com/r/html.md` is the same file for the latest release). It has a page to start from, the themes, the rules and every component's props and markup. Link `lede.css` from the same folder and wrap the page in `<div class="ld-theme" data-surface="grouped">`. Copy each component's markup as it is: the elements, classes and ARIA attributes are what the React component renders. When a control has to work, load `react.js`, `react-dom.js` and `lede.js` from that folder, in that order, and mount from `window.Lede`. A Claude artifact may load from `cdn.jsdelivr.net` but not from Lede's site, so link the CDN, or publish the files as the artifact's own. A Lede design system on claude.ai holds the same stylesheet and scripts. Never invent tokens or class names.
 - **A chat whose replies hold Lede screens (AI SDK and json-render):** install `@lede/json-render`, then follow `integrations/json-render-chat/AGENTS.md` in the source repository. It gives the recipe and the mistakes that break it.
 - **A design or mockup:** compose from the blocks and flows, and apply the rules below.
 - **Changing Lede itself:** change the repo (tokens, then components, then docs and tests), then update any mirror of it, such as a design system page.
@@ -46,9 +45,24 @@ Flows are router-agnostic: data, hrefs and callbacks go in, and they do no fetch
 - **Respect user settings:** `prefers-color-scheme`, `prefers-contrast`, `prefers-reduced-motion` and `prefers-reduced-transparency`.
 - **Copy:** sentence case. Buttons start with a verb and name the outcome. Summaries lead with the number or the state ("2 decisions need you by Thursday"). Errors say how to fix the problem. No emoji.
 
-## Review checklist
-- One `h1`, named landmarks, no `div` buttons, no nested interactives.
-- Every level has a summary that someone can act on without opening it.
-- Only tokens; concentric radii.
-- Every portal has `ThemeScope` directly inside it.
-- Contrast passes in all four themes; axe is clean.
+## When you're done
+Go through this list before you say the work is finished. Check what you can, and say plainly what you couldn't.
+
+- **It builds.** In the Lede repo, `npm run build`, then `npm test` and `npm run contrast`. In another project, its own build, typecheck and tests.
+- **Structure:** one `h1`, named landmarks, no `div` buttons and no nested interactives.
+- **Disclosure:** every level has a summary that someone can act on without opening it.
+- **Tokens:** only tokens for colours and sizes, and concentric radii.
+- **Overlays:** every portal has `ThemeScope` directly inside it.
+- **Themes:** contrast passes and axe is clean in `light`, `dark`, `light-hc` and `dark-hc`. If the project has no axe run, open the screen in each theme and say that you checked by eye.
+- **Report:** end with the commands you ran and their exit codes, what you didn't check and why, and anything in Lede's docs that was wrong, missing or out of date.
+
+## When Lede has a bug
+A Lede bug is Lede not doing what its docs say: a component that renders or behaves wrongly when used as documented, a registry item or docs link that 404s, a docs example that doesn't work, a token pair that fails contrast, or docs that disagree with the code. When the project uses Lede in a way its docs don't describe, fix that in the project. In the Lede repo itself, fix the bug if it's within the task, and otherwise offer to report it as below.
+
+1. **Work around it and finish the task.** Keep the workaround small and local, with a comment that names the bug, so it can come out when Lede is fixed.
+2. **Look for an existing issue** in github.com/fairchild/lede-design, for example `gh search issues --repo fairchild/lede-design "<words>"`.
+3. **Offer once to report it.** At the end, in the report, say what the bug is and ask whether to report it to Lede. If an issue already exists, link it and offer to add what you found to it. Don't ask again if the person says no, and don't let the offer hold up the work.
+4. **Write a minimal reproduction.** Follow the repo's bug template (`.github/ISSUE_TEMPLATE/bug.md`): what happens, the steps, what you expected, and where (the Lede version from the registry URL, browser, theme). The reproduction is the smallest code that shows the bug using only Lede, with none of the project's own code, names, data or URLs, because the repository is public.
+5. **Show it, then file it only on a yes.** Show the person the full title and body. File it (`gh issue create --repo fairchild/lede-design`) only when they agree to that text, then give them the link. If you can't file it, give them the text and https://github.com/fairchild/lede-design/issues/new to paste it into.
+
+Never file an issue, comment or reaction without the person's yes. Report a security problem privately, at https://github.com/fairchild/lede-design/security/advisories/new.

@@ -2,6 +2,7 @@ import * as React from 'react';
 import { PageHeader } from '@lede/blocks/page-header';
 import { SummaryCard } from '@lede/blocks/summary-card';
 import { StatusList } from '@lede/blocks/status-list';
+import { ArchivedDemo } from './AgentActions';
 import { Page, Stack } from '@lede/blocks/page';
 import { ListGroup, ListRow } from '@lede/list';
 import { FormSection } from '@lede/blocks/form-section';
@@ -32,6 +33,7 @@ export function Blocks() {
   return (
     <div className="ld-flow">
       <PageHeader title="Blocks" summary="The larger parts of a screen, page layouts among them, each one a registry item. Daybook, the demo app, is built from them." />
+      <p className="docs-intro">Blocks that say words of their own, such as a skip link or “Load more”, say them in English. Each takes a <code>labels</code> prop to replace any of them, and exports its defaults, such as <code>dataTableLabels</code>.</p>
       <Block id="b-shell" item="app-shell" title="AppShell" summary={<>A page layout: a skip link, one primary <code>{'<nav>'}</code> and a <code>{'<main>'}</code>, where the nav is a sidebar on wide screens and a floating GlassBar on narrow ones.<Live> This page is inside one.</Live></>}>
         <Button variant="tinted" href="/layouts#sidebar">See it in Layouts</Button>
       </Block>
@@ -57,7 +59,7 @@ export function Blocks() {
         </FormSection></Live>
       </Block>
       <Block id="b-accent" item="accent-picker" title="AccentPicker" summary="Native radio inputs for ThemeProvider’s accent presets, each with a swatch and a visible name, so color never carries the choice alone.">
-        <Live><FormSection legend="Accent"><AccentPicker value={accent} onValueChange={setAccent} /></FormSection></Live>
+        <Live><FormSection legend="Accent" group={false}><AccentPicker label="Accent" value={accent} onValueChange={setAccent} /></FormSection></Live>
       </Block>
       <Block id="b-steps" item="step-indicator" title="StepIndicator" summary={<>An <code>{'<ol>'}</code> of steps that marks the current one with <code>aria-current="step"</code>. Narrow screens show only its summary, such as “Step 2 of 3 · Preferences”.</>}>
         <Live><div className="docs-demo"><StepIndicator steps={['Account', 'Preferences', 'Review']} current={1} /></div></Live>
@@ -96,6 +98,10 @@ export function Blocks() {
           />
           <StatusList headingLevel={3} title="Needs attention later" items={[]} />
         </div></Live>
+      </Block>
+      <Block id="b-agent" item="agent-changes" title="AgentChanges & AgentMark" summary="What an agent did or proposes, as one line that opens to the list of changes, with its state in words and the next step beside it. AgentMark marks a row or field an agent changed, with its old value.">
+        <Live><div className="docs-demo-col"><ArchivedDemo /></div></Live>
+        <Button variant="tinted" href="/agent-actions">Agent actions: every state and how to write it</Button>
       </Block>
       <Block id="b-empty" item="empty-state" title="EmptyState" summary={<>A quiet <code>{'<section>'}</code> for a place with nothing in it: a heading, one sentence and at most one action.</>}>
         <Live><div className="docs-demo" style={{ display: 'block' }}>

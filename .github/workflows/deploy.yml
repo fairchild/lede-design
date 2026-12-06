@@ -23,8 +23,7 @@ defaults:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    # The secrets are the environment's. It admits main, v* tags and develop, whose deploy-preview.yml deploys the
-    # preview Worker and checks the R2 keys by writing ci/credentials-check.
+    # The secrets are the environment's, which admits only main and v* tags. The preview deploys from `preview`.
     environment: cloudflare
     # What the production smoke test checks the live site against, set only when this run deployed it.
     outputs:
@@ -32,6 +31,8 @@ jobs:
       entry: ${{ steps.built.outputs.entry }}
       registry: ${{ steps.built.outputs.registry }}
       llms: ${{ steps.built.outputs.llms }}
+      # Set when this run published a release to R2, so the npm job publishes the same files.
+      npm: ${{ steps.npm-files.outputs.ready }}
     # Two credentials, each with only what its steps need. CLOUDFLARE_API_TOKEN deploys the Worker and uploads preview
     # versions, through wrangler, and needs no R2 access. R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY are an R2 API
     # token's keys, Object Read & Write on the lede-design bucket alone, which publish-r2.mjs uses for the registries.
@@ -138,6 +139,17 @@ jobs:
             [ "$status" -eq 3 ] || exit "$status"
             echo "::warning::r/$GITHUB_REF_NAME was already in R2 and was left as it was."
           }
+      # dist-npm is the npm package lede-design: the release's no-build files (scripts/build-web.mjs), byte for byte what
+      # was just published to r/<tag>. The npm job below publishes it.
+      - name: Keep the npm package for the npm job
+        id: npm-files
+        if: steps.plan.outputs.publish == 'true' && github.ref_type == 'tag'
+        run: |
+          jq -e --arg v "${GITHUB_REF_NAME#v}" '.name == "lede-design" and .version == $v' dist-npm/package.json >/dev/null
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - if: steps.npm-files.outputs.ready == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: npm-package, path: dist-npm/, retention-days: 7, if-no-files-found: error }
       - name: Record what this build serves
         id: built
         if: steps.plan.outputs.deploy == 'true'
@@ -158,7 +170,7 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: node scripts/publish-r2.mjs public/r r/next --remote
+        run: node scripts/publish-r2.mjs public/r r/next --remote --prune
       - name: Upload a preview version
         if: steps.plan.outputs.publish == 'true' && github.ref_type == 'branch'
         env:
@@ -173,6 +185,40 @@ jobs:
             echo
             echo "${url:-Wrangler reported no preview URL.}"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # Publishes the release's no-build files to npm as lede-design, so a page or a Claude artifact can load them from
+  # jsDelivr. It signs in with npm's trusted publishing (OIDC): no token, and the package's settings on npmjs.com name
+  # this repo, this workflow and the `npm` environment. Until that's set up, an NPM_TOKEN secret in the `npm` environment
+  # publishes instead. A version already on npm is left as it was, so a re-run passes. docs/releasing.md has the setup.
+  npm:
+    runs-on: ubuntu-latest
+    needs: deploy
+    if: needs.deploy.outputs.npm == 'true'
+    environment: npm
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: npm-package, path: dist-npm }
+      # Trusted publishing needs npm 11.5.1 or later, which Node 24 carries.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: 24, registry-url: 'https://registry.npmjs.org' }
+      - name: Publish lede-design to npm
+        working-directory: dist-npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          version=$(jq -r .version package.json)
+          if npm view "lede-design@$version" version >/dev/null 2>&1; then
+            echo "::notice title=Already on npm::lede-design@$version is published and was left as it was."
+            exit 0
+          fi
+          # A prerelease goes under the next dist-tag, so latest stays the newest final release.
+          tag=latest
+          [[ "$version" == *-* ]] && tag=next
+          npm publish --access public --tag "$tag"
+          echo "Published https://www.npmjs.com/package/lede-design/v/$version, served at https://cdn.jsdelivr.net/npm/lede-design@$version/" >> "$GITHUB_STEP_SUMMARY"
 
   # Reads production back once it serves the release, with the same smoke tests the preview passed before approval
   # (smoke/), and compares screenshots of key pages with the ones the preview recorded for the released commit. A

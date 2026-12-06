@@ -25,7 +25,7 @@ for bots on Slack, Teams and Discord, so it doesn't belong in a browser chat.
    replace `src/index.css` with `@import "tailwindcss";`: its demo styles center every line in a bordered 1126px column
    and set `:root` to 18px, which rescales Lede. Then end it with `@import "./styles/lede/index.css";`. Without that
    import the screens draw unstyled with no build error; `SpecView` warns in the console in development.
-2. The registry URL is `https://lede.cloudcompute.com/r/v0.8.1/{name}.json`. `shadcn init --defaults` also picks a style and may add a
+2. The registry URL is `https://lede.cloudcompute.com/r/v0.9.0/{name}.json`. `shadcn init --defaults` also picks a style and may add a
    font, `tw-animate-css`, `src/components/ui/button.tsx` and `src/lib/utils.ts`; the chat uses none of them. From a clone,
    `npm run registry` writes the same files to `public/r/`, which any static server can serve.
 3. To change what a model may build, follow “Extend the catalog” below.
@@ -34,7 +34,7 @@ for bots on Slack, Teams and Discord, so it doesn't belong in a browser chat.
    what the person typed, and the replies' text and screens, less any reply the client names as `failed`. A turn left
    with nothing to read, such as any system message, or a reply whose screen can't be written back is refused (400).
    Then `streamText({ model: anthropic('claude-sonnet-5-5'), system,
-   messages: await convertToModelMessages(forModel(messages, screens)), maxOutputTokens })`, where `system` is the catalog's `prompt()` in `src/chat/system.ts`, merged into
+   messages: await convertToModelMessages(forModel(messages, screens)), maxOutputTokens })`, where `system` is `catalog.prompt()` in `src/chat/system.ts`, merged into
    `createUIMessageStream`, so a connection that drops partway through becomes an error the client shows, and piped
    through `pipeJsonRender`. It exports `handleChat(request)`, a fetch-style handler for any framework's route, and
    runs on its own under `tsx --tsconfig tsconfig.server.json server/chat.ts`, where `pipeline` ends a response that
@@ -118,8 +118,8 @@ its own item and tells your app which bill:
 ## Lists from state
 
 json-render's own prompt tells a model to draw any list backed by a state array with `repeat`, and the model will. In
-this catalog, `repeat` goes on a ListGroup, with one ListRow child, and `rules` in `catalog.ts`, which `prompt()` adds
-to json-render's prompt, says so. `prompt()` also rewrites json-render's examples, which repeat Screen and use Card,
+this catalog, `repeat` goes on a ListGroup, with one ListRow child, and `rules` in `catalog.ts`, which `catalog.prompt()` adds
+to json-render's prompt, says so. It also rewrites json-render's examples, which repeat Screen and use Card,
 Select and `loadCities`, in this catalog's terms. The rules also say every control does something, since a model otherwise adds controls a spec can't act on, such as
 “Sort by”. The week reply in `src/chat/replies/week.json` is one.
 
@@ -247,10 +247,10 @@ Each one below broke this example while it was built, or was checked in the pack
 
 **Prompt and stream**
 
-- `catalog.prompt()` with no options is `mode: 'standalone'`: the model writes only JSONL, with no prose. A chat needs
-  `{ mode: 'inline' }`, which is `prompt()`'s default.
+- `catalog.prompt({ mode })` asks for the mode. `'standalone'` has the model write only JSONL, with no prose; a chat
+  needs `'inline'`.
 - json-render's prompt has no option to leave out its own examples, which use components from other catalogs.
-  `prompt()` rewrites each one it knows, and `integrations/json-render/tests/specs.test.tsx` fails when a json-render
+  `catalog.prompt()` rewrites each one it knows, and `integrations/json-render/tests/specs.test.tsx` fails when a json-render
   update changes one, so the rewrite stays in step.
 - Without `pipeJsonRender` on the server, the patch lines arrive as plain text and the screen never draws. The
   client reads only `data-spec` parts.
@@ -356,6 +356,6 @@ Each one below broke this example while it was built, or was checked in the pack
   turn it into an error part. Merging the reply into `createUIMessageStream` does, and `pipeline` in the Node wrapper
   ends the response when the body fails. With `.pipe()` and no error listener, Node exits on the first drop.
 - `@json-render/core` and `@json-render/react` are pinned at exactly 0.22.0, here, in the root and in the registry
-  item. `prompt()`'s rewrites and `specFromParts` depend on that version's text and behavior. To upgrade, bump all
+  item. `catalog.prompt()`'s rewrites and `specFromParts` depend on that version's text and behavior. To upgrade, bump all
   of them together and run `integrations/json-render`'s tests, whose prompt test fails on each rewrite that no longer
   finds its text.

@@ -2,13 +2,113 @@ import * as React from 'react';
 import { createSortedRowModel, rowSortingFeature, tableFeatures, useTable } from '@tanstack/react-table';
 import { announce } from '@react-aria/live-announcer';
 import type { ColumnWidth, SortDirection } from '../table';
-import type { Noun } from './selection-bar';
+import type { Noun, SelectionBarLabels } from './selection-bar';
 
 // ---------------------------------------------------------------------------------------------------------------
 // Public types. Lede's own: TanStack types never cross this boundary, so a TanStack major is absorbed in here.
 // ---------------------------------------------------------------------------------------------------------------
 
 export type { SortDirection };
+
+/**
+ * DataTable's own words. Override any of them through `labels`; the rest stay English. Counts arrive already
+ * formatted with their noun, as in "3 work items", from `noun` and `locale`.
+ */
+export interface DataTableLabels {
+  /** Which rows a page-wide selection covers: `paged` when the caller pages with Previous and Next. */
+  scope: (paged: boolean) => string;
+  /** Names the checkbox that selects every row shown. */
+  selectAll: (p: { noun: Noun; scope: string }) => string;
+  /** Names a row's checkbox, from its row header's text. */
+  selectRow: (name: string) => string;
+  /** Names a row's ••• menu button. */
+  moreActions: (name: string) => string;
+  /** Names the row actions' column. */
+  actions: string;
+  /** The card layout's sort menu, and its option while nothing is sorted. */
+  sort: string;
+  notSorted: string;
+  /** An option in the card layout's sort menu. */
+  sortOption: (p: { column: string; direction: SortDirection }) => string;
+  /** Announced after a sort. */
+  sorted: (p: { column: string; direction: SortDirection }) => string;
+  /** Describes a sorted column's header button. */
+  sortedDescription: (direction: SortDirection) => string;
+  /** The summary while some of the matching rows are shown: "20 of 112 work items". `count` is the total's number. */
+  ofTotal: (p: { shown: string; total: string; count: number }) => string;
+  /** The page, in the summary and the pager. */
+  page: (p: { page: string; count: string }) => string;
+  /** The summary while rows are coming. */
+  loading: (noun: Noun) => string;
+  /** The summary while rows on screen are being refreshed. */
+  updating: (summary: string) => string;
+  /** After a failed refresh. `time` is a `<time>`, or `null` when `state.since` is unset. */
+  savedData: (time: React.ReactNode | null) => React.ReactNode;
+  refresh: string;
+  /** Every row shown is selected, and Select all could reach more. */
+  pageSelected: (p: { count: number; counted: string; noun: Noun; scope: string }) => string;
+  /** Stands in for the count of matching rows while it's unknown. */
+  matching: (noun: Noun) => string;
+  /** Every matching row is selected. `matching` is the count with its noun, or the `matching` label while `count` is unknown. */
+  allSelected: (p: { matching: string; count: number | undefined }) => string;
+  countingSelected: (noun: Noun) => string;
+  /**
+   * The notice above the table once some of the matching rows are selected: "3 work items selected.". The floating bar
+   * has words of its own, under `selectionBar`.
+   */
+  selected: (p: { counted: string; count: number }) => string;
+  selectAllMatching: (p: { matching: string; count: number | undefined }) => string;
+  clearSelection: string;
+  /** The alert's heading after a failed load. `more` when Load more failed. */
+  loadFailed: (p: { noun: Noun; more: boolean }) => string;
+  tryAgain: string;
+  /** The empty state's title, unless `emptyState` replaces it. */
+  empty: (noun: Noun) => string;
+  loadMore: string;
+  /** Load more's text while it loads. */
+  loadingMore: string;
+  /** Names the pager. */
+  pages: (noun: Noun) => string;
+  previous: string;
+  next: string;
+  /** The floating SelectionBar's words, which name it and announce the count. */
+  selectionBar: Partial<SelectionBarLabels>;
+}
+
+export const dataTableLabels: DataTableLabels = {
+  scope: (paged) => (paged ? 'on this page' : 'shown'),
+  selectAll: ({ noun, scope }) => `Select all ${noun.other} ${scope}`,
+  selectRow: (name) => `Select ${name}`,
+  moreActions: (name) => `More actions for ${name}`,
+  actions: 'Actions',
+  sort: 'Sort',
+  notSorted: 'Not sorted',
+  sortOption: ({ column, direction }) => `${column}, ${direction}`,
+  sorted: ({ column, direction }) => `Sorted by ${column}, ${direction}`,
+  sortedDescription: (direction) => `Sorted ${direction}`,
+  ofTotal: ({ shown, total }) => `${shown} of ${total}`,
+  page: ({ page, count }) => `Page ${page} of ${count}`,
+  loading: (noun) => `Loading ${noun.other}…`,
+  updating: (summary) => `${summary} · Updating…`,
+  savedData: (time) => (time == null ? 'Showing saved data.' : React.createElement(React.Fragment, null, 'Showing saved data from ', time, '.')),
+  refresh: 'Refresh',
+  pageSelected: ({ count, counted, noun, scope }) => (count === 1 ? `The 1 ${noun.one} ${scope} is selected.` : `All ${counted} ${scope} are selected.`),
+  matching: (noun) => `matching ${noun.other}`,
+  allSelected: ({ matching }) => `All ${matching} are selected.`,
+  countingSelected: (noun) => `Counting selected ${noun.other}…`,
+  selected: ({ counted }) => `${counted} selected.`,
+  selectAllMatching: ({ matching }) => `Select all ${matching}`,
+  clearSelection: 'Clear selection',
+  loadFailed: ({ noun, more }) => (more ? `Couldn’t load more ${noun.other}.` : `Couldn’t load ${noun.other}.`),
+  tryAgain: 'Try again',
+  empty: (noun) => `No ${noun.other}`,
+  loadMore: 'Load more',
+  loadingMore: 'Loading…',
+  pages: (noun) => `Pages of ${noun.other}`,
+  previous: 'Previous',
+  next: 'Next',
+  selectionBar: {},
+};
 export type SortItem = { columnId: string; direction: SortDirection };
 
 /** Everything a saved view stores. Later versions add optional keys; none is ever renamed or removed. */
@@ -46,7 +146,8 @@ export type Selection =
  * What the table is showing and doing, as independent parts: whose rows, whether more are coming, what failed and
  * when the rows were fetched. Every field is optional: `{}` is a table showing its own, settled rows.
  * - `rows`: whose rows are on screen. `'current'`, the default, are this view's. `'previous'` are the last view's, kept
- *   while this one loads so the layout doesn't jump. `'none'` means nothing is on screen yet: until rows or a failure
+ *   while this one loads so the layout doesn't jump. Set it in the same render as the view change, so no count from the
+ *   last view is announced. `'none'` means nothing is on screen yet: until rows or a failure
  *   arrive, the table shows its loading skeleton, never its empty state.
  * - `fetching`: rows are on the way. With current rows the table shows "Updating…" and stays usable. Otherwise it is
  *   `aria-busy`. useServerRows reports it from the first render, before its first fetch starts.
@@ -113,7 +214,9 @@ export type Column<Row> = {
    * leaves each row a unique name. When a `'title'` column leads, give the row header a numbered slot, so the card
    * shows the name its checkbox and menu carry. 1, 2 and 3 make the line under the title: each field keeps to one line,
    * and one wider than the card wraps inside itself. `'status'` sits beside the text, where a long status narrows it,
-   * or under the text in a card narrower than 440px.
+   * or under the text in a card narrower than 440px. A numbered field shows its `value`'s text, or its `cell` when it
+   * has none, and is left out when that returns `null`, `''` or `false`. It sits inside the card's link or button, so a
+   * `cell` shown there holds text and phrasing elements, with nothing interactive.
    */
   card?: 'title' | 'status' | 1 | 2 | 3;
 };
@@ -143,7 +246,7 @@ export function useStableInput(value: unknown, name: string, fix: string) {
     s.changes += 1;
     if (s.changes >= 3 && !s.warned) {
       s.warned = true;
-      console.warn(`DataTable: \`${name}\` is a new ${typeof value === 'function' ? 'function' : 'array'} on every render, so every row re-renders. ${fix}`);
+      console.warn(`DataTable: \`${name}\` is a new ${typeof value === 'function' ? 'function' : Array.isArray(value) ? 'array' : 'object'} on every render, so every row re-renders. ${fix}`);
     }
   });
 }
@@ -163,7 +266,8 @@ export interface DataTableOptions<Row> {
   getRowId: (row: Row) => string;
   /** The column whose cells are `<th scope="row">`. */
   rowHeader: string;
-  noun: Noun;
+  /** @deprecated `useDataTable` doesn't read it; `DataTable` takes `noun` itself. Removed in 0.10.0. */
+  noun?: Noun;
   /** Controlled view. */
   view?: TableView;
   /** Uncontrolled starting view. */
@@ -174,10 +278,15 @@ export interface DataTableOptions<Row> {
   selectionMode?: 'none' | 'multiple';
   selection?: Selection;
   onSelectionChange?: (selection: Selection) => void;
+  /**
+   * Rows matching the view across all pages: a number, or `{ atLeast }` while counting. Drives "N of M" and "Select
+   * all M".
+   */
   total?: Total;
   /**
    * Paging, rendered by DataTable. The hook reads its page, so rows that leave with a page change stay selected: pass it
-   * to `useDataTable` too when you render your own pager.
+   * to `useDataTable` too when you render your own pager. In client mode a sort orders only the `rows` given, so a
+   * paged list that sorts as a whole sorts on the server, with `processing="server"`.
    */
   paging?: Paging;
   /**
@@ -188,6 +297,11 @@ export interface DataTableOptions<Row> {
   state?: TableState;
   /** A BCP 47 tag, such as `'en-US'`, for formatting and client-mode sorting. Default: the browser's locale. */
   locale?: string;
+  /**
+   * Words to use in place of the English defaults in `dataTableLabels`; `useDataTable` reads `sorted`. Keep the object
+   * stable, at module scope or in `useMemo`: rows are memoized against it. Development builds warn when it isn't.
+   */
+  labels?: Partial<DataTableLabels>;
 }
 
 export interface HeaderModel<Row> {
@@ -208,6 +322,8 @@ export interface SelectionModel {
   value: Selection;
   /** For SelectionBar. */
   count: Total;
+  /** An all-matching selection whose view's rows and total are still on their way: `count` is the last view's. */
+  counting: boolean;
   isSelected: (id: string) => boolean;
   /** `range` (Shift) selects every row between the last toggled row and this one. Stable identity. */
   toggle: (id: string, selected: boolean, options?: { range?: boolean }) => void;
@@ -216,7 +332,7 @@ export interface SelectionModel {
   togglePage: () => void;
   /** Every page row is selected and more rows match: offer "Select all N". */
   canSelectAllMatching: boolean;
-  /** The rows on screen are the last view's (`state.rows` is `'previous'`): render the checkboxes disabled. */
+  /** The rows on screen are the last view's (`state.rows` is `'previous'`): render the checkboxes `aria-disabled`. */
   inert: boolean;
   selectAllMatching: () => void;
   clear: () => void;
@@ -227,7 +343,10 @@ export interface DataTableModel<Row> {
   /** Visible rows, in display order. */
   rows: RowModel<Row>[];
   rowHeader: Column<Row>;
-  /** Sort by a column. Without a direction it toggles (ascending first). Announces the new sort politely. */
+  /**
+   * Sort by a column. Without a direction it toggles (ascending first). Announces the new sort politely. Does nothing
+   * for a column that can't be sorted: not `sortable`, or in client mode without `value` or `compare`.
+   */
   sortBy: (columnId: string, direction?: SortDirection) => void;
   selection: SelectionModel;
   /** A column's value as display text: the row header's names checkboxes and menus. */
@@ -351,14 +470,17 @@ export function useDataTable<Row>(options: DataTableOptions<Row>): DataTableMode
   // Latest values for event handlers, written after commit (never during render).
   const viewRef = React.useRef(view);
   const onViewChangeRef = React.useRef(options.onViewChange);
+  const sortedRef = React.useRef(options.labels?.sorted);
   React.useLayoutEffect(() => {
     viewRef.current = view;
     onViewChangeRef.current = options.onViewChange;
+    sortedRef.current = options.labels?.sorted;
   });
   const sortBy = React.useCallback(
     (columnId: string, direction?: SortDirection) => {
       const col = byId.get(columnId);
-      if (!col) return;
+      // Only a column the table can sort: anything else would announce a sort the rows don't show.
+      if (!col || !canSort(col)) return;
       const current = viewRef.current.sort.find((s) => s.columnId === columnId)?.direction;
       const next: SortDirection = direction ?? (current === 'ascending' ? 'descending' : 'ascending');
       const sort: SortItem[] = [{ columnId, direction: next }];
@@ -367,9 +489,9 @@ export function useDataTable<Row>(options: DataTableOptions<Row>): DataTableMode
       onViewChangeRef.current?.(nextView, { type: 'sort', sort });
       // VoiceOver on macOS and TalkBack don't announce `aria-sort` changes, and this does. It clears after a second,
       // so the same sort twice is announced twice.
-      announce(`Sorted by ${col.label}, ${next}`, 'polite', 1000);
+      announce((sortedRef.current ?? dataTableLabels.sorted)({ column: col.label, direction: next }), 'polite', 1000);
     },
-    [byId, options.view],
+    [byId, canSort, options.view],
   );
   const headers = React.useMemo<HeaderModel<Row>[]>(
     () =>
@@ -481,6 +603,7 @@ export function useDataTable<Row>(options: DataTableOptions<Row>): DataTableMode
     enabled: selectionMode === 'multiple',
     value: selection,
     count,
+    counting: inert && selection.kind === 'all-matching',
     isSelected: isRowSelected,
     toggle,
     page,

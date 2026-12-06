@@ -3,7 +3,7 @@ import type { TableLabel } from '../table';
 import { Checkbox } from '../checkbox';
 import { ListRow, type RowAction } from '../list';
 import type { Noun } from './selection-bar';
-import type { Column, DataTableModel } from './use-data-table';
+import type { Column, DataTableLabels, DataTableModel } from './use-data-table';
 import { SKELETON_ROWS, cellContent } from './data-table-row';
 
 interface CardsProps<Row> {
@@ -13,6 +13,7 @@ interface CardsProps<Row> {
   rowHeader: string;
   noun: Noun;
   scope: string;
+  labels: DataTableLabels;
   rowHref?: (row: Row) => string;
   rowActions?: (row: Row) => RowAction[];
   swipe: boolean;
@@ -46,8 +47,11 @@ export function Cards<Row>(p: CardsProps<Row>) {
       : p.label['aria-labelledby'] ? { 'aria-labelledby': p.label['aria-labelledby'] } : { 'aria-label': p.label['aria-label'] };
   const sortable = model.headers.filter((h) => h.sortable);
   const current = model.view.sort[0];
-  // Only a sort the select can show; a sort on a non-sortable column reads as "Not sorted".
-  const currentValue = current && sortable.some((h) => h.column.id === current.columnId) ? `${current.columnId}:${current.direction}` : '';
+  const currentValue = current ? `${current.columnId}:${current.direction}` : '';
+  // A sort on a column the select doesn't offer, such as one a saved view or the server chose, still reads as itself.
+  const fixed = current && !sortable.some((h) => h.column.id === current.columnId)
+    ? model.headers.find((h) => h.column.id === current.columnId)?.column.label ?? current.columnId
+    : undefined;
   return (
     <div className="ld-dt-cards">
       {'caption' in p.label && p.label.caption != null ? <p id={id} className="ld-table-caption">{p.label.caption}</p> : null}
@@ -59,15 +63,16 @@ export function Cards<Row>(p: CardsProps<Row>) {
               <Checkbox
                 checked={sel.page === 'all'}
                 indeterminate={sel.page === 'some'}
-                disabled={model.rows.length === 0 || sel.inert}
+                disabled={model.rows.length === 0}
+                aria-disabled={sel.inert || undefined}
                 onChange={sel.togglePage}
               />
-              <span>{`Select all ${p.noun.other} ${p.scope}`}</span>
+              <span>{p.labels.selectAll({ noun: p.noun, scope: p.scope })}</span>
             </label>
           ) : null}
           {sortable.length ? (
             <label className="ld-dt-cardbar-sort">
-              <span>Sort</span>
+              <span>{p.labels.sort}</span>
               <select
                 className="ld-dt-select"
                 value={currentValue}
@@ -77,10 +82,11 @@ export function Cards<Row>(p: CardsProps<Row>) {
                   if (at > 0) model.sortBy(v.slice(0, at), v.slice(at + 1) as 'ascending' | 'descending');
                 }}
               >
-                {currentValue ? null : <option value="">Not sorted</option>}
+                {currentValue ? null : <option value="">{p.labels.notSorted}</option>}
+                {fixed != null ? <option value={currentValue} disabled>{p.labels.sortOption({ column: fixed, direction: current!.direction })}</option> : null}
                 {sortable.flatMap((h) => [
-                  <option key={`${h.column.id}:a`} value={`${h.column.id}:ascending`}>{`${h.column.label}, ascending`}</option>,
-                  <option key={`${h.column.id}:d`} value={`${h.column.id}:descending`}>{`${h.column.label}, descending`}</option>,
+                  <option key={`${h.column.id}:a`} value={`${h.column.id}:ascending`}>{p.labels.sortOption({ column: h.column.label, direction: 'ascending' })}</option>,
+                  <option key={`${h.column.id}:d`} value={`${h.column.id}:descending`}>{p.labels.sortOption({ column: h.column.label, direction: 'descending' })}</option>,
                 ])}
               </select>
             </label>
@@ -109,6 +115,7 @@ export function Cards<Row>(p: CardsProps<Row>) {
                 href={p.rowHref?.(r.original)}
                 rowActions={p.rowActions}
                 swipe={p.swipe}
+                labels={p.labels}
                 locale={p.locale}
               />
             ))}
@@ -131,6 +138,7 @@ interface CardProps<Row> {
   href: string | undefined;
   rowActions: ((row: Row) => RowAction[]) | undefined;
   swipe: boolean;
+  labels: DataTableLabels;
   locale: string | undefined;
 }
 
@@ -143,22 +151,27 @@ const Card = React.memo(function Card<Row>(p: CardProps<Row>) {
   // Nothing in the card takes focus: the title is where focus lands on it, as after Load more, as the table's row
   // header is.
   const bare = !p.href && p.selected === undefined && !actions?.length;
+  // A field's text, or its `cell` where it has no text. One whose cell returns `null`, `''` or `false` is left out, dot
+  // and all.
+  const shown = p.fields
+    .map((f) => ({ f, content: p.text(row, f.id) || (f.cell ? f.cell(row) : null) }))
+    .filter(({ content }) => content != null && content !== '' && content !== false);
   return (
     <ListRow
       rowKey={p.id}
       className={p.selected ? 'ld-dt-card-selected' : undefined}
       title={bare ? <span className="ld-dt-card-title" tabIndex={-1}>{title}</span> : title}
       subtitle={
-        p.fields.length ? (
+        shown.length ? (
           <>
-            {p.fields.map((f, i) => (
+            {shown.map(({ f, content }, i) => (
               <React.Fragment key={f.id}>
                 {i > 0 ? ' ' : null}
                 {/* Every field but the last ends with its dot, so a line never starts with one. */}
                 <span className="ld-dt-card-field">
                   <span className="ld-sr-only">{`${f.label}: `}</span>
-                  {p.text(row, f.id)}
-                  {i < p.fields.length - 1 ? (
+                  {content}
+                  {i < shown.length - 1 ? (
                     <>
                       <span aria-hidden="true">{'\u00a0·'}</span>
                       <span className="ld-sr-only">, </span>
@@ -176,9 +189,9 @@ const Card = React.memo(function Card<Row>(p: CardProps<Row>) {
       control={
         p.selected !== undefined ? (
           <Checkbox
-            aria-label={`Select ${rowName}`}
+            aria-label={p.labels.selectRow(rowName)}
             checked={p.selected}
-            disabled={p.inert}
+            aria-disabled={p.inert || undefined}
             onChange={(e) => p.toggle(p.id, e.currentTarget.checked, { range: (e.nativeEvent as MouseEvent).shiftKey })}
           />
         ) : undefined
@@ -186,6 +199,7 @@ const Card = React.memo(function Card<Row>(p: CardProps<Row>) {
       actions={actions}
       actionsVisible
       actionsLabel={rowName}
+      moreLabel={p.labels.moreActions(rowName)}
       swipe={p.swipe}
     />
   );

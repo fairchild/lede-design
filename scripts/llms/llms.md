@@ -16,6 +16,7 @@ Read the smallest file that answers the task. Each size is this build's, in kilo
 - [Choose a part](https://lede.cloudcompute.com/choose.md) ({{SIZE /choose.md}}): what you're building, and the component, block or flow that does it. Then read that item's reference page
 - [Lay out a page](https://lede.cloudcompute.com/layouts.md) ({{SIZE /layouts.md}}) and [compose blocks](https://lede.cloudcompute.com/blocks.md) ({{SIZE /blocks.md}}): the page layouts and the larger parts of a screen, with code
 - [Use one item](https://lede.cloudcompute.com/reference/index.md) ({{SIZE /reference/index.md}}): the list of reference pages. A reference page holds one item's install command, import line, props, example and types, and is {{SIZE reference}}. The item sections below give each item's import line
+- [Build a plain HTML page or a Claude artifact](https://lede.cloudcompute.com/r/html.md) ({{SIZE /r/html.md}}): Lede with no build step. A page to start from, the themes, the rules and every component's markup, for `lede.css` and `lede.js`
 - [Change a color, a size or a space](https://lede.cloudcompute.com/foundations.md) ({{SIZE /foundations.md}}): every token and its values
 - [Read everything in one file](https://lede.cloudcompute.com/llms-full.txt) ({{SIZE /llms-full.txt}}): this file, every docs page and every reference page without its types. Fetch it when a task needs most of Lede at once and the reader has room for it
 
@@ -30,6 +31,14 @@ Read the smallest file that answers the task. Each size is this build's, in kilo
 - [Registry index](https://lede.cloudcompute.com/r/registry.json): JSON that lists every item of the latest release, with its name, type, title, description, dependencies and file paths
 - [Button](https://lede.cloudcompute.com/r/button.json): one item's JSON, with the source of each file, as `npx shadcn@latest add` reads it
 - [Next index](https://lede.cloudcompute.com/r/next/registry.json): the same list for the head of `main`, which changes with each merge; its items are at `/r/next/{name}.json`
+
+## No build step
+
+A page with no build step, such as a plain HTML file or a Claude artifact, links these files from the npm package `lede-design` on jsDelivr: `https://cdn.jsdelivr.net/npm/lede-design@{{VERSION}}/<file>`. A Claude artifact may load from `cdn.jsdelivr.net`, and from no host of Lede's own. Lede's site serves the same files at `https://lede.cloudcompute.com/r/<file>` for this release and at `https://lede.cloudcompute.com/r/v{{VERSION}}/<file>` for good.
+
+- [html.md](https://lede.cloudcompute.com/r/html.md): how to build a page with the files below, Lede's rules, and each component's props and markup. Read it first
+- [lede.css](https://lede.cloudcompute.com/r/lede.css): every token in four themes, every component and block. Enough for a page on its own
+- [lede.js](https://lede.cloudcompute.com/r/lede.js): every component, block and flow as `window.Lede`, loaded after `react.js` and `react-dom.js` from the same folder
 
 ## Agents
 

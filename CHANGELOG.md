@@ -1,5 +1,181 @@
 # Changelog
 
+## 0.9.0
+
+Agent actions (AgentChanges and AgentMark), Lede with no build step on npm and jsDelivr, flow callbacks as agent tools,
+a screen benchmark, and the 0.9.0 review fixes across tables, shells, flows and the registry host. The registry for this
+release is `https://lede.cloudcompute.com/r/v0.9.0/{name}.json`.
+
+### Added
+
+- **AgentChanges and AgentMark (experimental)** show what an agent did or proposes, as the
+  [Agent actions](https://lede.cloudcompute.com/agent-actions) page shows. AgentChanges is one line, such as “14
+  archived by the assistant”, with its state in words, a Show changes button that opens the list and up to three
+  actions, such as Undo, or Apply and Discard. A change not yet made draws a dashed edge, and an action can ask a person
+  in an AlertDialog first. AgentMark marks a row or field an agent changed, with its old value.
+  The [Agent actions demo](https://lede.cloudcompute.com/agent-actions/demo) walks through them: a scripted
+  assistant tidies a small Daybook, and notes beside the screen say why each change looks as it does.
+- **Lede with no build step, for plain HTML pages and Claude artifacts.** Each release publishes the npm package
+  `lede-design`, so a page links `https://cdn.jsdelivr.net/npm/lede-design@<version>/lede.css`, and Lede's site serves
+  the same files at `/r/v<version>/`. `lede.css` is every token, component and block; `lede-<look>.css` adds a look;
+  `lede.js`, on the `react.js` and `react-dom.js` beside it, is every component as `window.Lede`; and `html.md` is the
+  guide, with a page to start from, the rules and each component's markup. Claude artifacts may load from jsDelivr, so
+  the links work there as they are. [Integrations](https://lede.cloudcompute.com/integrations#html) has lines to paste
+  into Claude's instructions so it builds pages and artifacts with Lede. The markup gives each component's ids its own
+  prefix, so markup copied from several components can share a page.
+- **A screen benchmark**, `benchmarks/screen-agent/`: a fresh agent does a job in Daybook (Inbox, Work, Settings) with
+  browser tools only, and the harness counts its tool calls, text read and cost and checks what the screen holds after.
+  The first batch, on Haiku: 9 calls for the Inbox task, 12 for Settings and 29 for Work, whose 50-row page answers
+  each action with a 35,000-character snapshot.
+- **The `lede-design-system` skill ends with a checklist and offers to report Lede bugs.** "When you're done" lists
+  the build, structure, token, overlay and four-theme checks, and asks for a report of the commands run, their exit
+  codes and anything the docs got wrong. "When Lede has a bug" has the agent work around it, offer once to report it,
+  search existing issues, and write a minimal reproduction, filed only when the person agrees.
+- **AccentPicker takes a `label`**, which makes it its own named group, as SegmentedControl's does, and FormSection
+  takes a `descriptionId` for the control in a `group={false}` section to read. Lede names a group once: fields by
+  their FormSection's `legend`, and a control that is a group by its own `label`. The appearance and onboarding flows
+  name Accent that way.
+- **Blocks that say fixed words take a `labels` prop**, so a screen in another language can replace them, as in
+  DataTable, WorkbenchShell and StepIndicator ([all of them](https://lede.cloudcompute.com/blocks)). Each takes a typed
+  object of strings, with functions for the words built from a name or a count, and anything left out stays English.
+  The English defaults are exported, such as `dataTableLabels`. Table's `SortButton` takes `describe` and ListRow takes
+  `moreLabel` for the same reason.
+- **WorkbenchShell takes `panel` and `onPanelChange`**, for the panel showing on a narrow screen, and each panel takes
+  `open` and `onOpenChange`, so a parent can show main from a tree of buttons, open the end panel from outside, and
+  follow what the switcher, toggles and dividers do.
+- **AppShell and WorkbenchShell take a `mainId`**, for the `<main>` their skip link targets, so a page can hold two.
+  **WorkbenchShell's `focusOnMount={false}`** leaves focus where it is when the shell mounts.
+- **FormSection's `group={false}`** is for a section that holds one control already named as a group, such as a
+  SegmentedControl: its legend shows, and the control alone announces it.
+- **`useStackedPanes()` moves to `@lede/lede-utils`**, so WorkbenchShell no longer installs MasterDetail.
+  `@lede/blocks/master-detail` still exports it.
+
+- `integrations/flow-tools`: an experiment that offers InboxFlow's and AppearanceFlow's callbacks to an AI agent as
+  tools, through WebMCP or the AI SDK, with a consequential gate, a notice that names the assistant and a benchmark
+  against browser tools. Nothing installed from the registry changes.
+
+### Fixed
+
+- **Going Back to the Data table guide with its 500-row example takes about half as long**: the docs site's two
+  `:has()` rules on every page's `.ld-flow` restyled the whole page on each change. Only the Work page has them now, and
+  it marks a failed load with a `data-failure` attribute in place of one. Nothing installed from the registry changes.
+- **WorkbenchShell's server markup shows main alone on a narrow screen**, as the first render after it does, rather
+  than every panel side by side until the script runs.
+- **WorkbenchShell's dividers follow the page's direction**: in a right-to-left page the start panel is on the right,
+  its arrow keys and drag move it the way they point, and its toggle's icon is mirrored. A key held with Alt, Control
+  or Command is left to the browser.
+- **MasterDetail's detail scrolls on its own when it's taller than the window**, so it stays in view and its end can
+  be reached without first scrolling to the end of the list.
+- **Enter in a TextField inside a `<form noValidate>`, a Base UI Form's included, no longer runs the browser's checks**, which marked a field such
+  as `type="email"` invalid with no message when the flow accepted it.
+- **AppearanceFlow names Mode and Corners once each**, and `describeAppearance()` lists Reduced transparency and
+  Compact controls when they're on.
+- **The token build fails on a token shape it used to write wrongly**: a themed value keyed by a theme that doesn't
+  exist, or with no value for the first, and a keyed value that names another token.
+- **The daily-brief, onboarding, profile, settings and use-server-rows items no longer list `@lede/lede-utils`**, which
+  they don't import. It still installs with the components they use.
+- **DailyBriefFlow keeps cards that share a title apart.** ProfileFlow's `onSave` docs say a `value` that changed
+  while the form was open is overwritten by the edits.
+
+- **Archiving the open message in InboxFlow's Select mode keeps the reader's place**: focus lands on the next row's
+  checkbox, not on the page's heading.
+- **An empty InboxFlow says so once**: the header has no “All read · 0 messages” above “No messages”.
+- **InboxFlow names an open message with an id of its own**, so a message id with a space no longer breaks the name.
+  It also keeps the scroll places of the latest 50 opens, not every one.
+- **OnboardingFlow hands over the name and email trimmed**, to `onComplete` and `onValueChange`, as it checked them.
+  `productName` is optional.
+- **A ListRow whose swipe is turned off while its actions are open closes**, so its next click is its own and it stays
+  closed when the swipe returns. A disabled swipe action gives its `disabledReason` as its description, and revealed
+  actions come after the row's own controls in tab order.
+- **A root ThemeProvider that inherits its scheme or contrast follows its ancestor's `data-theme`** when a script
+  sets, changes or removes it, not only on its next render.
+- **ThemeProvider's `accent` takes 4- and 8-digit hex**, and picks the foreground from the opaque color. Its docs now
+  say a nested provider sets Lede's tokens again, so `tokens` stop there.
+- **Typing Enter in a field on a touch screen's keyboard leaves the input as touch**, so the next landing shows no
+  focus ring.
+- **DataTable's summary line names the page when it pages**: “Page 2 of 6 · 5 of 30 work items”. Next and Previous
+  land there, so each page now reads differently.
+- **DataTable's `sortBy` ignores a column that can't be sorted**, rather than announcing a sort the rows don't show.
+- **A one-row page reads “The 1 work item on this page is selected.”**, not “All 1 work item … are selected.”
+- **A sticky first column that isn't the row header stays part of a linked row's target.**
+- **A Table.SortButton inside a HeaderCell that sets `sort` reads that sort**, so its “Sorted …” description and the
+  header's `aria-sort` always agree, and the description now follows an `aria-describedby` of yours, not replaces it.
+  `direction` is optional there.
+- **Table's hover titles leave a row's own `title` alone**, and no longer reach the rows of a table nested in a cell.
+- **A truncated Table cell shows its full text while anything in its row has keyboard focus**, as well as while the
+  cell itself has focus, so a keyboard on a row's link reads every clipped cell in that row.
+- **A Table scroll box keeps focus when it stops overflowing**: it stays a focusable region until focus leaves it.
+- **A collapsible Table closed from outside while focus is in its rows** moves focus to the caption's button.
+- **DataTable's cards show a field that has only a `cell`**, and leave out a field whose `cell` returns `null`, `''` or
+  `false`, dot and all. That cell sits inside the card's link or button, so it holds phrasing content only.
+  A view sorted by a column the cards' sort select doesn't offer reads as that sort, not “Not sorted”.
+- **OnboardingFlow's Finish starts one save at a time, even when a controlled step leaves Review and comes back while
+  it's on its way.** Back on Review it reads “Finishing…” until that save settles, and the save finishes the flow if the
+  answers on Review are still the ones it carries. A save that settles on another step, or with answers changed since,
+  still moves nothing, and a step change now starts its new run in the commit that makes it.
+- **WorkbenchShell keeps the widths a person left in a squeezed window.** After stepping a divider in a window too
+  narrow for both panels' widths, a reload in the same window, or a window a pixel wider, used to refit both panels from
+  the widths asked for. `storageKey` now saves those widths with the room they were made in, a wider window grows
+  each panel from them toward the width asked for, and collapsing or restoring a panel lets go of them.
+- **A DataTable checkbox keeps focus while a new view loads.** The rows' and the page's checkboxes are `aria-disabled`
+  there, and no longer `disabled`, so focus stays put and Space does nothing until the rows arrive. Checkbox takes
+  `aria-disabled` this way anywhere: it looks disabled, keeps focus, runs neither `onClick` nor `onChange`, and still
+  submits with its form.
+- **A restored view with “all matching” selected announces no count from the view before.** While that view's rows
+  are on their way, the selection bar reads “Counting…”, its live region says nothing new, and the notice under the
+  table says “Counting selected items…”. SelectionBar takes `counting` for this, and its live region now says a count
+  once it has held for a frame, and is empty while counting.
+- **A refresh that fails again at once is announced again.** Refresh empties the saved-data notice for a painted frame
+  before the retry's result, so screen readers hear the notice that comes back.
+- **A download link in WorkbenchShell's left panel leaves that panel showing.** On a narrow screen, a click on a link
+  there shows main only when the page follows it in this tab, and a link with `download` no longer counts.
+- **Load more stays usable during a background refresh.** It reads “Loading…” and is `aria-disabled` only while a
+  fetch it asked for is on its way.
+- **GlassToolbar's and GlassBar's corners are concentric with their items' in every shape.** In `square`, and under
+  a look whose capsules are rounded rectangles or square, a bar's corner is its items' plus its inset, and square items
+  keep a square bar.
+- **A Disclosure's trigger keeps square bottom corners until its panel has closed.** Its focus ring and pressed fill
+  rounded as the panel started to close.
+- **A new reply in InboxFlow leaves the other replies open or closed as they were**, including replies with the same
+  sender and time, told apart by their preview.
+
+### Deprecated
+
+- **json-render's `prompt()`**: call `catalog.prompt({ mode })`, which gives the same text. Removed in 0.10.0.
+- **`Table.Caption`.** Name a table with Table.Root's `caption`, which labels it and can collapse it.
+- `useDataTable`'s `noun` option. The hook never read it, so it's optional now, and 0.10.0 removes it. `DataTable`
+  still requires `noun`, so an options object typed `DataTableOptions` and spread into `DataTable` adds `noun` itself.
+
+### Changed
+
+- **The registry's host is cheaper to read and safer to publish to.** A release's items are kept at the edge once
+  read, and a version that doesn't exist is remembered for a minute, so neither costs an R2 read each time. Media
+  answers a `Range` request with that part, which video needs to seek. Every page, file and error carries
+  `X-Content-Type-Options`, `Referrer-Policy` and `Permissions-Policy`. The publisher lands a release's
+  `registry.json` only if no other run did, deletes what an interrupted attempt left, takes the bucket from
+  `R2_BUCKET`, and with `--prune` drops from `r/next` an item the build no longer has.
+- **json-render's `catalog.prompt()` is Lede's prompt**, with Lede's rules and json-render's examples in this
+  catalog's terms, and its `mode` has no default: `'inline'` for a chat, `'standalone'` for a spec alone. It used to be
+  json-render's own, which left both out and defaulted to standalone. A call with no options now fails to type-check;
+  pass the mode it relied on. It takes json-render's other options, and `customRules` come after Lede's. The catalog's
+  other members are now inherited, so `{ ...catalog }` is empty: read them from `catalog`.
+- `paging`'s reference says that in client mode a sort orders only the rows given, so a paged list sorts on the
+  server.
+- **Pull requests show how each look changed.** A new *Visual* workflow screenshots five pages under each look, in light
+  and dark, on every push to `develop`, and on each pull request into it compares the same screenshots of the pull
+  request's build, listing every difference in the run's summary with the before, after and diff images as an artifact.
+  It reports without failing. Nothing in the registry changes.
+- *Tag the release* cancels approval requests still waiting on a commit `main` already has, such as one left behind
+  when a release merged by hand, so the reviewer only sees requests that still mean something.
+- **Release and deploy credentials stay off feature branches.** The release app's key moves into the `release-app`
+  and `release` environments, which admit only `main` and `develop`, and the preview deploys from a `preview`
+  environment with its own Cloudflare token and no R2 keys. `scripts/repo-settings.sh` applies every setting in
+  `docs/repo-settings.md` for an admin. Nothing in the registry changes.
+- **The repo's settings are written down.** `docs/repo-settings.md` records what the branch rulesets, merge buttons,
+  environments and secrets are meant to be, with the steps for an admin, and `.github/rulesets/` gains importable
+  `develop`, `main` and `release-tags` rulesets. Pull requests get a template, and AGENTS.md says how a project thread
+  lands a change. Nothing in the registry changes.
+
 ## 0.8.1
 
 A fix for the accent picker under a look, and the first release checked by smoke tests on the preview before approval
