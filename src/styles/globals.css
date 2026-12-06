@@ -245,3 +245,22 @@ html[data-embedded] .ld-wb-panel, html[data-embedded] .ld-wb-content { overscrol
 /* Clear of the footer link's hit area under it, which grows past `--space-2` in `touch`. */
 .docs-person-link { margin: 0 calc(-1 * var(--space-3)) max(var(--space-2), calc((var(--size-hit-absolute-min) - var(--text-footnote-line-height)) / 2)); }
 .docs-person-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Agent actions demo: the conversation and its notes beside the screen they change, one above the other when narrow. */
+.docs-agent-demo { max-width: none; }
+.docs-agent-demo-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+@media (width >= 56.25em) { .docs-agent-demo-grid { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } }
+.docs-agent-demo-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); min-width: 0; }
+.docs-agent-chat, .docs-agent-notes { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--card); box-shadow: var(--edge-surface); }
+@container style(--ld-contrast: high) { [data-theme$="-hc"] :is(.docs-agent-chat, .docs-agent-notes) { box-shadow: 0 0 0 1px var(--input); } }
+.docs-agent-chat h2, .docs-agent-notes h2, .docs-agent-notes h3, .docs-agent-screen h2 { margin: 0; }
+.docs-agent-screen { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); min-width: 0; }
+.docs-agent-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); font-size: var(--text-subheadline-size); line-height: var(--text-subheadline-line-height); overflow-wrap: anywhere; }
+.docs-agent-line { padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--muted); margin-inline-end: var(--space-6); }
+.docs-agent-line strong { display: block; }
+.docs-agent-line-you { margin-inline: var(--space-6) 0; background: var(--background-grouped); }
+.docs-agent-end, .docs-agent-chat > p { margin: 0; }
+.docs-agent-lines:empty { display: none; }
+/* Holds the drafts' block, or nothing, as a grid cell of its own. */
+.docs-agent-slot:empty { display: none; }
+@media (forced-colors: active) { .docs-agent-chat, .docs-agent-notes, .docs-agent-line { border: 1px solid CanvasText; } }

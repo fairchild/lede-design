@@ -4,6 +4,13 @@
 
 ### Added
 
+- **AgentChanges and AgentMark (experimental)** show what an agent did or proposes, as the
+  [Agent actions](https://lede.cloudcompute.com/agent-actions) page shows. AgentChanges is one line, such as “14
+  archived by the assistant”, with its state in words, a Show changes button that opens the list and up to three
+  actions, such as Undo, or Apply and Discard. A change not yet made draws a dashed edge, and an action can ask a person
+  in an AlertDialog first. AgentMark marks a row or field an agent changed, with its old value.
+  The [Agent actions demo](https://lede.cloudcompute.com/agent-actions/demo) walks through them: a scripted
+  assistant tidies a small Daybook, and notes beside the screen say why each change looks as it does.
 - **Lede with no build step, for plain HTML pages and Claude artifacts.** Each release publishes the npm package
   `lede-design`, so a page links `https://cdn.jsdelivr.net/npm/lede-design@<version>/lede.css`, and Lede's site serves
   the same files at `/r/v<version>/`. `lede.css` is every token, component and block; `lede-<look>.css` adds a look;

@@ -16,6 +16,8 @@ import { Layouts } from '@/pages/docs/Layouts';
 import { Choose } from '@/pages/docs/Choose';
 import { Decisions } from '@/pages/docs/Decisions';
 import { Looks } from '@/pages/docs/Looks';
+import { AgentActions } from '@/pages/docs/AgentActions';
+import { AgentActionsDemo } from '@/pages/docs/AgentActionsDemo';
 import { DataTablePage } from '@/pages/docs/DataTablePage';
 import { DataTableItemPage } from '@/pages/docs/DataTableItemPage';
 import { SidebarExample } from '@/pages/layouts/SidebarExample';
@@ -132,6 +134,8 @@ const routes = () => createBrowserRouter(
             { path: 'choose', element: <Choose />, handle: { markdown: true, title: 'Choose a part' } },
             { path: 'decisions', element: <Decisions />, handle: { markdown: true, title: 'Decisions' } },
             { path: 'looks', element: <Looks />, handle: { title: 'Looks' } },
+            { path: 'agent-actions', element: <AgentActions />, handle: { title: 'Agent actions' } },
+            { path: 'agent-actions/demo', element: <AgentActionsDemo />, handle: { title: 'Agent actions demo' } },
             // Lazy, so json-render loads with this page alone.
             { path: 'integrations', lazy: load(() => import('@/pages/docs/Integrations'), 'Integrations'), handle: { markdown: true, title: 'Integrations' } },
             ...(FIXTURES ? [
