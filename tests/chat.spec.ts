@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { parseMarkdown } from '../registry/lede/blocks/chat-markdown';
 
 // Chat on its guide page, answering from the script in src/data/chat-script.ts: replies stream Markdown, reasoning and
 // tool steps, a step waits for Allow or Deny, a reply fails once, and the composer's keys, focus and scrolling hold.
@@ -33,6 +34,7 @@ test.describe('Chat', () => {
     await ask(page, 'Archive my old newsletters');
     const allow = chat(page).getByRole('button', { name: 'Allow Archive messages: 14 newsletters older than a week' });
     await expect(allow).toBeVisible();
+    await expect(chat(page).getByRole('status')).toHaveText('Allow Archive messages: 14 newsletters older than a week?');
     await expect(chat(page).getByRole('button', { name: /^Copy/ })).toHaveCount(0);
     await allow.click();
     const step = chat(page).getByRole('button', { name: /^Archive messages 14 newsletters older than a week/ });
@@ -53,6 +55,7 @@ test.describe('Chat', () => {
     await chat(page).getByRole('button', { name: 'Fail once' }).click();
     await expect(status(page)).toHaveAttribute('data-status', 'error');
     await expect(chat(page)).toContainText('This reply failed. The connection dropped partway through the reply.');
+    await expect(chat(page).getByRole('status')).toHaveText('This reply failed. The connection dropped partway through the reply.');
     await chat(page).getByRole('button', { name: 'Try again' }).click();
     await done(page);
     await expect(chat(page).getByRole('button', { name: 'Try again' })).toHaveCount(0);
@@ -135,5 +138,22 @@ test.describe('Chat', () => {
     await expect(chat(page).getByRole('button', { name: /^Allow / })).toBeVisible();
     const results = await new AxeBuilder({ page }).include('.docs-chat-demo').analyze();
     expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
+  });
+});
+
+// Markdown as models write it, the cases that once hung the parser or drew the wrong block.
+test.describe('ChatMarkdown', () => {
+  test('reads what models write, and text that is still arriving', () => {
+    const kinds = (md: string) => parseMarkdown(md).map((b) => b.kind);
+    expect(kinds('- a\n\n  - b')).toEqual(['list', 'list']);
+    expect(kinds('Steps:\n  - one\n  - two')).toEqual(['paragraph', 'list']);
+    expect(parseMarkdown('- a\n  - nested\n- b')).toEqual([{ kind: 'list', ordered: false, start: 1, items: [['a', '- nested'], ['b']] }]);
+    expect(kinds('```bash```\nhello\n\nmore')).toEqual(['paragraph', 'paragraph']);
+    expect(parseMarkdown('```js\nx\n```js\ny\n```')[0]).toMatchObject({ kind: 'code', text: 'x\n```js\ny', open: false });
+    expect(parseMarkdown('```ts\nconst a = 1;')[0]).toMatchObject({ kind: 'code', lang: 'ts', open: true });
+    expect(kinds('Here are the results:\n| a | b |\n|---|---|\n| 1 | 2 |')).toEqual(['paragraph', 'table']);
+    expect(parseMarkdown('## Using C#')[0]).toMatchObject({ kind: 'heading', text: 'Using C#' });
+    expect(parseMarkdown('## Title ##')[0]).toMatchObject({ kind: 'heading', text: 'Title' });
+    expect(parseMarkdown('3. three\n4. four')[0]).toMatchObject({ kind: 'list', ordered: true, start: 3 });
   });
 });

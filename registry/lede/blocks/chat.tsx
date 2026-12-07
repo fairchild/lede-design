@@ -200,8 +200,8 @@ export interface ChatProps {
   /** Prompts to offer while the conversation is empty. A press sends one. */
   suggestions?: string[];
   /**
-   * Draws a part Chat doesn't, such as a `data-*` part, or draws a part in place of Chat. Return `undefined` to leave
-   * it to Chat and `null` to draw nothing.
+   * Draws a part Chat doesn't, such as a `data-*` part, or draws any part, a tool call's included, in place of Chat.
+   * Return `undefined` to leave it to Chat and `null` to draw nothing.
    */
   renderPart?: (part: ChatPart, message: ChatMessageData) => React.ReactNode | undefined;
   /** Whether the composer takes files, and which: `true`, or an `accept` list such as `'image/*,.pdf'`. Default `false`. */
@@ -232,7 +232,7 @@ const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home
  * the window. Any scroll the person makes, by wheel, touch, keys or the scrollbar, stops it until the next question.
  * A spacer after the last message keeps the room the question needs at the top, so nothing jumps as the reply grows.
  */
-function useConversationScroll(messages: ChatMessageData[], busy: boolean) {
+function useConversationScroll(messages: ChatMessageData[], busy: boolean, sends: number) {
   const viewport = React.useRef<HTMLElement>(null);
   const spacer = React.useRef<HTMLDivElement>(null);
   const follow = React.useRef<Follow>('off');
@@ -240,6 +240,7 @@ function useConversationScroll(messages: ChatMessageData[], busy: boolean) {
   const [away, setAway] = React.useState(false);
   const lastQuestion = [...messages].reverse().find((m) => m.role === 'user')?.id;
   const seen = React.useRef<string | undefined>(undefined);
+  const sent = React.useRef(sends);
   const mounted = React.useRef(false);
 
   const place = (top: number) => {
@@ -259,8 +260,10 @@ function useConversationScroll(messages: ChatMessageData[], busy: boolean) {
       place(el.scrollHeight);
       return;
     }
-    if (lastQuestion && lastQuestion !== seen.current) {
+    // A new question, or one edited in place under the same id, is held at the top while its reply comes in.
+    if ((lastQuestion && lastQuestion !== seen.current) || sends !== sent.current) {
       seen.current = lastQuestion;
+      sent.current = sends;
       follow.current = 'anchor';
     }
     const question = lastQuestion ? el.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(lastQuestion)}"]`) : null;
@@ -272,6 +275,8 @@ function useConversationScroll(messages: ChatMessageData[], busy: boolean) {
       else place(top);
     }
     if (follow.current === 'end') place(contentEnd() - el.clientHeight);
+    // Once the reply ends the view stays where it is, so opening a step after doesn't pull it to the end.
+    if (!busy && follow.current === 'end') follow.current = 'off';
   });
 
   // The person's own scrolling stops the follow; a scroll the follow made itself is told apart by where it left the view.
@@ -335,7 +340,8 @@ export function Chat(props: ChatProps) {
   const l = withLabels(chatLabels, props.labels);
   const busy = status === 'submitted' || status === 'streaming';
   const last = messages.at(-1);
-  const { viewport, spacer, away, toEnd } = useConversationScroll(messages, busy);
+  const [sends, setSends] = React.useState(0);
+  const { viewport, spacer, away, toEnd } = useConversationScroll(messages, busy, sends);
   const composer = React.useRef<HTMLTextAreaElement>(null);
   const focusComposer = () => composer.current?.focus();
 
@@ -356,6 +362,7 @@ export function Chat(props: ChatProps) {
     if (busy || !onSend || (!text.trim() && !files?.length)) return false;
     void onSend({ text: text.trim(), ...(files?.length ? { files } : {}), ...(editing ? { messageId: editing } : {}) });
     setEditing(undefined);
+    setSends((n) => n + 1);
     return true;
   };
 
@@ -368,12 +375,18 @@ export function Chat(props: ChatProps) {
   // What the status line says: the reply starting, how it ended, or why it failed.
   const [said, setSaid] = React.useState('');
   const wasBusy = React.useRef(busy);
+  const wasFailed = React.useRef(false);
+  const asking = last?.role === 'assistant' ? last.parts.find((p): p is ChatToolPart => isToolPart(p) && p.state === 'approval-requested') : undefined;
   React.useEffect(() => {
     if (busy && !wasBusy.current) setSaid(l.replying(assistant));
-    if (!busy && wasBusy.current && status !== 'error' && last?.role === 'assistant') {
-      setSaid(stopped.has(last.id) ? l.stopped : l.replied(assistant, firstSentence(messageText(last))));
+    if (status === 'error' && !wasFailed.current) setSaid(error?.message ? `${l.failed} ${error.message}` : l.failed);
+    else if (!busy && wasBusy.current && status !== 'error' && last?.role === 'assistant') {
+      // A reply that waits for an Allow or a Deny hasn't ended: it asks.
+      if (asking) { const { verb, subject } = describeTool(asking); setSaid(l.allowQuestion(subject ? `${verb}: ${subject}` : verb)); }
+      else setSaid(stopped.has(last.id) ? l.stopped : l.replied(assistant, firstSentence(messageText(last))));
     }
     wasBusy.current = busy;
+    wasFailed.current = status === 'error';
   });
 
   const lastAssistant = last?.role === 'assistant' ? last.id : undefined;
@@ -489,6 +502,8 @@ const gist = (m: ChatMessageData) => {
   const text = messageText(m).replace(/[#*_`>\[\]]/g, '').split(/\s+/).filter(Boolean);
   return text.length ? `“${text.slice(0, 6).join(' ')}${text.length > 6 ? '…' : ''}”` : '';
 };
+/** A source's site, for a link with no title; an address that doesn't parse shows as written. */
+const host = (url: string) => { try { return new URL(url).hostname || url; } catch { return url; } };
 const clock = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
 
 /**
@@ -504,7 +519,7 @@ export function ChatMessage({ message, author, avatar, time, live = false, endin
   // Contiguous tool calls group into one list of steps.
   const groups: Array<{ key: string; tools?: ChatToolPart[]; part?: ChatPart }> = [];
   message.parts.forEach((part, i) => {
-    if (isToolPart(part)) {
+    if (isToolPart(part) && renderPart?.(part, message) === undefined) {
       const prev = groups.at(-1);
       if (prev?.tools) prev.tools.push(part);
       else groups.push({ key: `t${i}`, tools: [part] });
@@ -537,7 +552,7 @@ export function ChatMessage({ message, author, avatar, time, live = false, endin
         {sources.length ? (
           <div className="ld-chat-sources">
             <p className="ld-chat-sources-title">{l.sources}</p>
-            <ul>{sources.map((s) => <li key={s.sourceId}><a href={s.url}>{s.title || new URL(s.url, 'https://x').hostname}</a></li>)}</ul>
+            <ul>{sources.map((s) => <li key={s.sourceId}><a href={s.url}>{s.title || host(s.url)}</a></li>)}</ul>
           </div>
         ) : null}
         </div>

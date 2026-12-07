@@ -12,8 +12,20 @@ export type MarkdownBlock =
   | { kind: 'table'; head: string[]; align: Array<'start' | 'center' | 'end' | undefined>; rows: string[][] }
   | { kind: 'rule' };
 
-const FENCE = /^ {0,3}(`{3,}|~{3,})\s*([\w+#.-]*)/;
-const HEADING = /^ {0,3}(#{1,6})\s+(.*?)\s*#*\s*$/;
+const FENCE = /^ {0,3}(`{3,}|~{3,})\s*([\w+#.-]*)(.*)$/;
+const HEADING = /^ {0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/;
+
+/** An opening fence; a backtick fence's info string has no backtick, so “```js```” on one line is inline code. */
+const fenceAt = (line: string) => {
+  const m = FENCE.exec(line);
+  return m && !(m[1][0] === '`' && m[3].includes('`')) ? m : null;
+};
+/** The line that closes a fence: only the fence's character, at least as many, and nothing after. */
+const closes = (line: string, marker: string) => {
+  const t = line.trim();
+  return t.length >= marker.length && t.split('').every((c) => c === marker[0]);
+};
+const tableAt = (lines: string[], i: number) => lines[i].includes('|') && i + 1 < lines.length && TABLE_DIVIDER.test(lines[i + 1]) && lines[i + 1].includes('-');
 const BULLET = /^( {0,3})([-*+]|\d{1,9}[.)])\s+(.*)$/;
 const RULE = /^ {0,3}([-*_])(\s*\1){2,}\s*$/;
 const TABLE_DIVIDER = /^\s*\|?\s*:?-{1,}:?\s*(\|\s*:?-{1,}:?\s*)*\|?\s*$/;
@@ -31,12 +43,12 @@ export function parseMarkdown(source: string): MarkdownBlock[] {
   while (i < lines.length) {
     const line = lines[i];
     if (!line.trim()) { i++; continue; }
-    const fence = FENCE.exec(line);
+    const fence = fenceAt(line);
     if (fence) {
       const marker = fence[1];
       const body: string[] = [];
       i++;
-      while (i < lines.length && !lines[i].trimStart().startsWith(marker)) body.push(lines[i++]);
+      while (i < lines.length && !closes(lines[i], marker)) body.push(lines[i++]);
       const open = i >= lines.length;
       i++;
       blocks.push({ kind: 'code', lang: fence[2], text: body.join('\n'), open });
@@ -51,7 +63,7 @@ export function parseMarkdown(source: string): MarkdownBlock[] {
       blocks.push({ kind: 'quote', text: body.join('\n') });
       continue;
     }
-    if (line.includes('|') && i + 1 < lines.length && TABLE_DIVIDER.test(lines[i + 1]) && lines[i + 1].includes('-')) {
+    if (tableAt(lines, i)) {
       const head = cells(line);
       const align = cells(lines[i + 1]).map((c) => (c.startsWith(':') && c.endsWith(':') ? 'center' : c.endsWith(':') ? 'end' : c.startsWith(':') ? 'start' : undefined));
       const rows: string[][] = [];
@@ -63,21 +75,22 @@ export function parseMarkdown(source: string): MarkdownBlock[] {
     const bullet = BULLET.exec(line);
     if (bullet) {
       const ordered = /\d/.test(bullet[2]);
-      const items: string[][] = [];
-      let start = ordered ? parseInt(bullet[2], 10) : 1;
+      const items: string[][] = [[bullet[3]]];
+      const start = ordered ? parseInt(bullet[2], 10) : 1;
+      const base = bullet[1].length;
+      i++;
       while (i < lines.length) {
         const item = BULLET.exec(lines[i]);
-        if (item && item[1].length < 2 && /\d/.test(item[2]) === ordered) { items.push([item[3]]); i++; continue; }
-        // A line indented under an item, or a nested item, continues it.
-        if (items.length && lines[i].trim() && /^\s{2,}/.test(lines[i])) { items[items.length - 1].push(lines[i].trim()); i++; continue; }
+        // An item no deeper than the first is the next one; a deeper line, a nested item among them, continues it.
+        if (item && item[1].length <= base + 1 && /\d/.test(item[2]) === ordered) { items.push([item[3]]); i++; continue; }
+        if (lines[i].trim() && lines[i].length - lines[i].trimStart().length > base + 1) { items[items.length - 1].push(lines[i].trim()); i++; continue; }
         break;
       }
-      if (!items.length) { start = 1; }
       blocks.push({ kind: 'list', ordered, start, items });
       continue;
     }
     const body: string[] = [];
-    while (i < lines.length && lines[i].trim() && !FENCE.test(lines[i]) && !HEADING.test(lines[i]) && !BULLET.test(lines[i]) && !/^ {0,3}>/.test(lines[i]) && !RULE.test(lines[i])) body.push(lines[i++]);
+    while (i < lines.length && lines[i].trim() && !fenceAt(lines[i]) && !(body.length && tableAt(lines, i)) && !HEADING.test(lines[i]) && !BULLET.test(lines[i]) && !/^ {0,3}>/.test(lines[i]) && !RULE.test(lines[i])) body.push(lines[i++]);
     blocks.push({ kind: 'paragraph', text: body.join('\n') });
   }
   return blocks;
