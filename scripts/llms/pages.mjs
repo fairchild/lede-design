@@ -9,6 +9,7 @@ export const PAGES = [
   { route: '/components', module: 'Components', title: 'Components', about: 'the primitives, each with its install command, code and import line' },
   { route: '/blocks', module: 'Blocks', title: 'Blocks', about: 'the larger parts of a screen, each with its install command, code and import line' },
   { route: '/blocks/data-table', module: 'DataTablePage', title: 'Data table', about: 'DataTable and `useServerRows`: client and server mode, search, states and narrow containers' },
+  { route: '/blocks/chat', module: 'ChatPage', title: 'Chat', about: 'Chat (experimental): a conversation with an assistant on the AI SDK’s `useChat()`, with Markdown, reasoning, tool calls and approvals' },
   { route: '/layouts', module: 'Layouts', title: 'Layouts', about: 'the page layouts AppShell, WorkbenchShell and MasterDetail, and their regions' },
   { route: '/choose', module: 'Choose', title: 'Choose a part', about: 'what you’re building, and the component, block or flow that does it' },
   { route: '/agent-actions', module: 'AgentActions', title: 'Agent actions', about: 'AgentChanges and AgentMark (experimental): how a screen shows what an agent did or proposes, and when to ask a person first' },

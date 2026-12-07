@@ -4,6 +4,12 @@
 
 ### Added
 
+- **Chat** (experimental, `@lede/chat`): a conversation with an assistant and the composer under it. It takes what the
+  AI SDK's `useChat()` returns, with no `ai` package of its own, and shows Markdown, reasoning, tool calls, approvals
+  with Allow and Deny, files and sources as they stream. Send turns into Stop while a reply streams, a failed reply
+  offers Try again, and each message has Copy, Retry or Edit. A new question moves to the top while its reply streams
+  in below it, and Jump to latest comes back after the person scrolls away. `/blocks/chat` has a live demo and the code.
+  Two new tokens size it: `layout-chat-bubble-max-width` and `layout-chat-field-max-height`.
 - **An icon pack in `brand/`:** Lede's mark as SVGs and as PNGs from 32 to 1024px in light and dark, a square mark
   for avatars, and the release app's icon, Tag. `npm run brand` writes it with the favicon set, and
   `brand/README.md` says what each file is for.

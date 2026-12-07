@@ -199,6 +199,11 @@
   "colors": ["fill-control", "fill-control-strong", "fill-selected", "card", "muted", "primary 14%", "primary 20%", "destructive 14%", "primary 10% card"],
   "everyTheme": [".ld-field-input", ".ld-dt-select", ".ld-switch-track", ".ld-seg-thumb"],
   "notControls": {
+   ".ld-chat-file": "A link to a file a message carries, named by its text; the pill only groups the name.",
+   ".ld-chat-md :not(pre) > code": "Inline code in a reply's text, a run of text and no control.",
+   ".ld-chat-md th": "A table's header row in a reply, text and no control.",
+   ".ld-chat-step-head:not(:disabled):hover": "A hover, press or highlight: it follows the pointer or the keyboard, and the control is drawn at rest.",
+   ".ld-chat-chip": "An attached file's name; its Remove button is the control, drawn on its own.",
    ".ld-shell-link:hover": "A hover, press or highlight: it follows the pointer or the keyboard, and the control is drawn at rest.",
    ".ld-summary-card-link:active": "A hover, press or highlight: it follows the pointer or the keyboard, and the control is drawn at rest.",
    ".ld-accent:hover": "A hover, press or highlight: it follows the pointer or the keyboard, and the control is drawn at rest.",

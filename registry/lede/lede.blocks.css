@@ -448,6 +448,133 @@ button.ld-back { background: none; border: 0; font-family: inherit; font-weight:
 /* Inline, and wrapping even in a one-line subtitle, so the old value is never cut off. */
 .ld-agent-mark .ld-agent-glyph { display: inline-block; vertical-align: middle; margin-inline-end: var(--space-1); color: var(--ld-primary-on-tint); }
 
+/* Chat — a conversation and its composer. The conversation scrolls in its own region and the composer stays under it,
+   so the block fills the height its parent gives it. */
+.ld-chat { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); height: 100%; min-height: 0; container-type: inline-size; font-family: var(--font-sans); }
+.ld-chat-viewport { grid-row: 1; grid-column: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none; border-radius: var(--radius-lg); }
+.ld-chat-viewport:focus-visible { outline: var(--stroke-ring) solid var(--ring); outline-offset: calc(-1 * var(--stroke-ring)); }
+.ld-chat-content { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); width: 100%; max-width: var(--layout-message-max-width); box-sizing: border-box; margin: 0 auto; padding: var(--space-4) var(--space-4) 0; }
+.ld-chat-messages { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
+.ld-chat-spacer { height: 0; }
+
+/* A reply sits beside its avatar; the person's words sit in a bubble at the end of the line. */
+.ld-chat-msg { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); align-items: start; min-width: 0; }
+.ld-chat-msg[data-role="user"] { grid-template-columns: minmax(0, 1fr); justify-self: end; max-width: var(--layout-chat-bubble-max-width); }
+.ld-chat-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); min-width: 0; }
+.ld-chat-body > * { margin: 0; }
+.ld-chat-parts { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); min-width: 0; }
+.ld-chat-parts > *, .ld-chat-bubble > * { margin: 0; }
+.ld-chat-bubble { justify-self: end; display: grid; gap: var(--space-1); padding: var(--space-2) var(--space-4) var(--space-3); border-radius: var(--radius-lg); background: var(--primary); color: var(--primary-foreground); }
+.ld-chat-author { margin: 0; font-size: var(--text-footnote-size); line-height: var(--text-footnote-line-height); font-weight: var(--weight-semibold); color: var(--muted-foreground); }
+.ld-chat-author time { font-weight: var(--weight-regular); }
+.ld-chat-bubble .ld-chat-author { color: inherit; }
+.ld-chat-msg[data-role="user"] .ld-chat-actions { justify-content: flex-end; }
+.ld-chat-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ld-chat-ending { color: var(--muted-foreground); font-size: var(--text-footnote-size); line-height: var(--text-footnote-line-height); font-style: italic; }
+.ld-chat-actions { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-inline-start: calc(-1 * var(--space-2)); }
+.ld-chat-msg[data-role="user"] .ld-chat-actions { margin-inline: 0 calc(-1 * var(--space-2)); }
+.ld-chat-actions .ld-btn-plain { color: var(--muted-foreground); }
+.ld-chat-image { max-width: 100%; height: auto; border-radius: var(--radius-md); }
+.ld-chat-file { justify-self: start; padding: var(--space-1) var(--space-3); border-radius: var(--radius-capsule); background: var(--fill-control); color: var(--foreground); font-size: var(--text-footnote-size); line-height: var(--text-footnote-line-height); overflow-wrap: anywhere; }
+.ld-chat-sources { display: grid; gap: var(--space-1); font-size: var(--text-footnote-size); line-height: var(--text-footnote-line-height); }
+.ld-chat-sources-title { margin: 0; color: var(--muted-foreground); font-weight: var(--weight-semibold); }
+.ld-chat-sources ul { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin: 0; padding: 0; list-style: none; }
+
+/* Markdown in a reply */
+.ld-chat-md { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); min-width: 0; overflow-wrap: break-word; }
+.ld-chat-md > * { margin: 0; }
+.ld-chat-md-heading { font-size: var(--text-headline-size); line-height: var(--text-headline-line-height); font-weight: var(--text-headline-weight); }
+.ld-chat-md :is(ul, ol) { display: grid; gap: var(--space-1); padding-inline-start: var(--space-6); }
+.ld-chat-md ul { list-style: disc; }
+.ld-chat-md ol { list-style: decimal; }
+.ld-chat-md li { display: list-item; }
+.ld-chat-md blockquote { padding-inline-start: var(--space-3); border-inline-start: var(--stroke-marker) solid var(--border); color: var(--muted-foreground); }
+.ld-chat-md hr { width: 100%; border: 0; border-top: var(--stroke-hairline) solid var(--border); }
+.ld-chat-md :not(pre) > code { padding: 0 var(--space-1); border-radius: var(--radius-xs); background: var(--fill-control); font-family: var(--font-mono); font-size: var(--text-code-size); }
+.ld-chat-md a { color: var(--ld-primary-on-tint); text-underline-offset: var(--stroke-underline-offset); }
+.ld-chat-md-table { overflow-x: auto; border-radius: var(--radius-md); box-shadow: inset 0 0 0 1px var(--border); }
+.ld-chat-md-table:focus-visible { outline: var(--stroke-ring) solid var(--ring); outline-offset: var(--stroke-ring-offset); }
+.ld-chat-md table { width: 100%; border-collapse: collapse; font-size: var(--text-subheadline-size); line-height: var(--text-subheadline-line-height); }
+.ld-chat-md :is(th, td) { padding: var(--space-2) var(--space-3); border-bottom: var(--stroke-hairline) solid var(--border); text-align: start; vertical-align: top; }
+.ld-chat-md th { font-weight: var(--weight-semibold); background: var(--fill-control); }
+.ld-chat-md tr:last-child td { border-bottom: 0; }
+
+/* Reasoning and tool steps: one quiet line each, which opens to the detail. */
+.ld-chat-steps { display: grid; gap: var(--space-0_5); margin: 0; padding: 0; list-style: none; }
+.ld-chat-step-head {
+  display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: var(--size-hit-min); box-sizing: border-box;
+  margin: 0; padding: var(--space-1) var(--space-2); margin-inline-start: calc(-1 * var(--space-2)); border: 0; border-radius: var(--radius-sm);
+  background: none; color: var(--muted-foreground); font: inherit; font-size: var(--text-subheadline-size); line-height: var(--text-subheadline-line-height); text-align: start; cursor: pointer;
+}
+.ld-chat-step-head:disabled { cursor: default; }
+.ld-chat-step-head:not(:disabled):hover { background: var(--fill-control); color: var(--foreground); }
+.ld-chat-step-head:focus-visible { outline: var(--stroke-ring) solid var(--ring); outline-offset: calc(-1 * var(--stroke-ring)); }
+.ld-chat-chevron { flex: none; width: auto; height: var(--size-chevron); color: var(--muted-foreground); transition: transform var(--ld-dur) var(--ld-ease); }
+/* A step with nothing to open keeps the chevron's room, so its verb lines up with the others. */
+span.ld-chat-chevron { width: calc(var(--size-chevron) / 2); }
+.ld-chat-step-head[data-panel-open] .ld-chat-chevron { transform: rotate(90deg); }
+.ld-chat-step-verb { flex: none; color: var(--foreground); font-weight: var(--weight-medium); }
+.ld-chat-step-subject { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: var(--text-code-size); }
+.ld-chat-step-state { flex: none; margin-inline-start: auto; font-size: var(--text-footnote-size); line-height: var(--text-footnote-line-height); }
+.ld-chat-step-panel { display: grid; gap: var(--space-2); padding: var(--space-1) 0 var(--space-2) var(--space-6); }
+.ld-chat-step-panel[hidden] { display: none; }
+.ld-chat-step-error { margin: 0; color: var(--destructive); font-size: var(--text-footnote-size); line-height: var(--text-footnote-line-height); }
+.ld-chat-reasoning-text { margin: 0; white-space: pre-wrap; color: var(--muted-foreground); font-size: var(--text-subheadline-size); line-height: var(--text-subheadline-line-height); }
+.ld-chat-ask { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin: var(--space-1) 0 var(--space-2); padding: var(--space-3); border-radius: var(--radius-md); background: var(--card); color: var(--card-foreground); outline: var(--stroke-input) dashed var(--input); outline-offset: calc(-1 * var(--stroke-input)); }
+.ld-chat-ask p { flex: 1 1 var(--layout-summary-min-width); margin: 0; overflow-wrap: anywhere; }
+.ld-chat-ask-actions { display: flex; gap: var(--space-2); }
+
+/* Waiting for the first word, and a step still running */
+.ld-chat-thinking { display: flex; align-items: center; gap: var(--space-2); margin: 0; padding-block: var(--space-1); color: var(--muted-foreground); }
+.ld-chat-dots { display: flex; gap: var(--space-1); }
+.ld-chat-dots span { width: var(--size-status-dot); height: var(--size-status-dot); border-radius: var(--radius-capsule); background: currentColor; }
+@media (prefers-reduced-motion: no-preference) {
+  .ld-chat-dots span { animation: ld-chat-pulse var(--duration-pulse) var(--ld-ease) infinite alternate; }
+  .ld-chat-dots span:nth-child(2) { animation-delay: var(--duration-quick); }
+  .ld-chat-dots span:nth-child(3) { animation-delay: calc(2 * var(--duration-quick)); }
+  .ld-chat-shimmer { animation: ld-chat-pulse var(--duration-pulse) var(--ld-ease) infinite alternate; }
+  @keyframes ld-chat-pulse { from { opacity: 1; } to { opacity: var(--opacity-pulse); } }
+}
+
+.ld-chat-empty { display: grid; gap: var(--space-4); justify-items: start; padding-block: var(--space-6); }
+.ld-chat-suggestions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.ld-chat-failure { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); font-size: var(--text-footnote-size); line-height: var(--text-footnote-line-height); }
+/* Over the conversation's foot, in the same grid cell, while the person has scrolled away from the end. */
+.ld-chat-latest { grid-row: 1; grid-column: 1; align-self: end; justify-self: center; margin-bottom: var(--space-3); z-index: var(--z-tabbar); }
+
+/* The composer: a field that grows with its text, attached files above it, and one button that sends or stops. */
+.ld-chat-composer { grid-row: 2; grid-column: 1; display: grid; gap: var(--space-2); width: 100%; max-width: var(--layout-message-max-width); box-sizing: border-box; margin: 0 auto; padding: var(--space-3) var(--space-4) var(--space-4); }
+.ld-chat-editing { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); font-size: var(--text-footnote-size); line-height: var(--text-footnote-line-height); color: var(--muted-foreground); }
+.ld-chat-editing p { margin: 0; }
+.ld-chat-box {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); border-radius: var(--radius-xl);
+  background: var(--card); color: var(--card-foreground); box-shadow: var(--edge-surface), inset 0 0 0 1px var(--input);
+}
+.ld-chat-box:focus-within { outline: var(--stroke-ring) solid var(--ring); outline-offset: var(--stroke-ring-offset); }
+.ld-chat-files { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: var(--space-1) 0 0; list-style: none; }
+.ld-chat-chip { display: inline-flex; align-items: center; gap: var(--space-1); max-width: 100%; padding-inline-start: var(--space-3); border-radius: var(--radius-capsule); background: var(--fill-control); font-size: var(--text-footnote-size); line-height: var(--text-footnote-line-height); }
+.ld-chat-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ld-chat-chip-remove { display: grid; place-items: center; flex: none; width: var(--size-hit-min); height: var(--size-hit-min); margin: 0; padding: 0; border: 0; border-radius: var(--radius-capsule); background: none; color: var(--muted-foreground); cursor: pointer; }
+.ld-chat-chip-remove svg { width: var(--size-icon-inline); height: var(--size-icon-inline); }
+.ld-chat-chip-remove:hover { color: var(--foreground); }
+.ld-chat-chip-remove:focus-visible { outline: var(--stroke-ring) solid var(--ring); outline-offset: calc(-1 * var(--stroke-ring)); }
+.ld-chat-field {
+  grid-column: 1; align-self: center; min-height: var(--size-hit-min); max-height: var(--layout-chat-field-max-height); box-sizing: border-box; margin: 0;
+  padding: var(--space-1) 0; border: 0; background: none; color: inherit; font: inherit; font-size: var(--text-body-size); line-height: var(--text-body-line-height); resize: none; field-sizing: content; overflow-y: auto;
+}
+.ld-chat-field:focus { outline: none; }
+.ld-chat-field::placeholder { color: var(--muted-foreground); opacity: 1; }
+.ld-chat-tools { grid-column: 2; display: flex; align-items: center; gap: var(--space-1); }
+
+/* In a narrow container, such as a side panel or a phone, a reply takes the whole width: the heading already names who wrote it. */
+@container (width < 440px) {
+  .ld-chat-msg[data-role="assistant"] { grid-template-columns: minmax(0, 1fr); }
+  .ld-chat-msg .ld-chat-avatar { display: none; }
+  .ld-chat-content { padding-inline: var(--space-3); }
+  .ld-chat-composer { padding-inline: var(--space-3); }
+}
+
 /* DataTable */
 .ld-dt { display: grid; gap: var(--space-3); min-width: 0; font-family: var(--font-sans); }
 .ld-dt-top { display: grid; gap: var(--space-2); }

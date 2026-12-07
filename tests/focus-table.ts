@@ -199,6 +199,13 @@ export const ARRIVALS: Arrival[] = [
     escape: { url: /\/blocks$/, target: link('Data table guide and examples') },
   },
   {
+    route: '/blocks/chat', arrival: h1('Chat'),
+    via: { from: '/blocks', link: link('Chat guide and live demo'), back: link('Chat guide and live demo') },
+    tabs: [{ role: 'region', name: 'Conversation' }],
+    shiftTab: link('Blocks', main),
+    escape: { url: /\/blocks$/, target: link('Chat guide and live demo') },
+  },
+  {
     route: '/blocks/data-table#dt-server', arrival: h2('Server mode'),
     via: { from: '/blocks/data-table/items/WI-1001?from=dt-server', link: link('Data table', main), back: link('Data table', main) },
     escape: { url: /\/blocks$/, target: h1('Blocks') },
