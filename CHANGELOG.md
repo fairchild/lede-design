@@ -15,6 +15,9 @@
 
 ### Fixed
 
+- **InboxFlow keeps the reader's place when a message leaves from outside the flow**, such as an assistant's tool call
+  or a sync from another device. If the row that had focus goes, focus moves to the next row, as it does after the
+  flow's own Archive, rather than falling to the page.
 - **An uncontrolled SegmentedControl whose options load after the first render checks the first one**, as it does when
   the options are there from the start. It's a default, not a choice, so `onValueChange` waits for the person.
 - **"Select all" in a DataTable with no `total` counts its selection as a lower bound**, such as "20+ selected", since

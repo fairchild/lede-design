@@ -78,10 +78,9 @@ test('the appearance tool changes the theme as the person’s own change does', 
   await expect(page.getByRole('radio', { name: 'Dark' })).toBeChecked();
 });
 
-// A known gap, kept as a failing expectation so it shows when fixed: InboxFlow keeps the reader's place when its own
-// controls remove a row, but a removal from outside the flow, such as the assistant's, drops focus to <body>.
+// InboxFlow keeps the reader's place when a removal from outside the flow, such as the assistant's, takes the focused
+// row, as it does for its own controls.
 test('focus moves to the next row when the assistant archives the focused one', async ({ page }) => {
-  test.fail();
   await page.locator('[data-row-id="m2"] .ld-row-target').focus();
   await callTool(page, 'archive_messages', { where: { ids: ['m2'] } });
   await expect(rows(page)).toHaveCount(17);
