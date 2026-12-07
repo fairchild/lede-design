@@ -54,6 +54,37 @@ test.describe('AgentChanges', () => {
   });
 });
 
+// An action that returns a Promise holds the block until it settles: busy, its actions aria-disabled and inert, focus
+// kept on the pressed button; on success the new state takes focus to the title, and a failure frees the actions.
+test('a slow action marks the block busy, ignores a second press, and frees the actions if it fails', async ({ page }) => {
+  await page.goto('/fixtures/agent-changes');
+  const block = page.getByRole('region', { name: '2 changes from the assistant' });
+  const apply = block.getByRole('button', { name: 'Apply 2 changes' });
+  const discard = block.getByRole('button', { name: 'Discard…' });
+  const runs = page.getByTestId('runs');
+  await apply.click();
+  await expect(block).toHaveAttribute('aria-busy', 'true');
+  await expect(apply).toHaveAttribute('aria-disabled', 'true');
+  await expect(discard).toHaveAttribute('aria-disabled', 'true');
+  await expect(apply).toBeFocused();
+  // Playwright waits for an aria-disabled button to be enabled, so these presses skip its checks.
+  await apply.click({ force: true });
+  await discard.click({ force: true });
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await expect(runs).toHaveText('1');
+  // The server answers: a click event that leaves focus where the person left it.
+  await page.getByRole('button', { name: 'Fail the round trip' }).dispatchEvent('click');
+  await expect(block).not.toHaveAttribute('aria-busy');
+  await expect(apply).not.toHaveAttribute('aria-disabled');
+  await apply.focus();
+  await page.keyboard.press('Enter');
+  await expect(runs).toHaveText('2');
+  await page.getByRole('button', { name: 'Finish the round trip' }).dispatchEvent('click');
+  const done = page.getByRole('region', { name: '2 settings changed by the assistant' });
+  await expect(done).not.toHaveAttribute('aria-busy');
+  await expect(done.getByRole('heading', { name: '2 settings changed by the assistant' })).toBeFocused();
+});
+
 // The guided demo: each request brings one state onto the screen, and the notes follow what's showing.
 test('the demo walks through proposed, done, marked and needs-you', async ({ page }) => {
   await page.goto('/agent-actions/demo');

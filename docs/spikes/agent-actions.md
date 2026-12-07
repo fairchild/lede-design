@@ -39,7 +39,7 @@ changes, but draws none of it.
    spark is fixed. A product with several agents may want `by` and an `icon` on AgentChanges too.
 5. **Agent tools (item 5.5).** Flow callbacks exposed as tools would produce exactly these states, and the screen-use
    benchmark (5.3) can measure them.
-6. **Slow actions.** `onSelect` may settle after a round trip, and focus follows, but there's no busy state yet: the
-   button stays enabled, and nothing marks the block `aria-busy`. A `Promise` return or a per-action `pending` would.
+6. **Slow actions.** Done: an `onSelect` that returns a Promise marks the block `aria-busy` and its actions
+   `aria-disabled` until it settles, and a second press does nothing.
 7. **Partial accept.** A proposal is all or nothing; applying some of three changes needs a checkbox per change.
-8. **Markdown.** /agent-actions isn't in `llms.txt` yet; its rules are what an agent building with Lede most needs.
+8. **Markdown.** Done: /agent-actions builds as `agent-actions.md` and is in `llms.txt`, with code for each pattern.

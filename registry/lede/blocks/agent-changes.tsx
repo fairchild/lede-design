@@ -30,8 +30,12 @@ export interface AgentChange {
 export interface AgentChangesAction {
   /** A verb for what it does, such as “Undo” or “Apply 3 changes”. */
   label: string;
-  /** Runs on press, or on the person's yes when `confirm` is set. It may change `state` now or after a round trip. */
-  onSelect: () => void;
+  /**
+   * Runs on press, or on the person's yes when `confirm` is set. It may change `state` now or after a round trip. Return
+   * a Promise for a round trip: until it settles the block is `aria-busy` and its actions are `aria-disabled` and do
+   * nothing, so a second press can't run twice. A rejected Promise frees them again and leaves `state` to you.
+   */
+  onSelect: () => void | Promise<unknown>;
   /** `'primary'` is the one filled button, `'critical'` destroys something. Default `'neutral'`. */
   tone?: ToneSubset<'neutral' | 'primary' | 'critical'>;
   /**
@@ -134,10 +138,21 @@ export function AgentChanges(props: AgentChangesProps) {
     if (!at || at === document.body) titleRef.current?.focus();
   }, []);
   React.useLayoutEffect(land);
-  const run = (button: HTMLElement, onSelect: () => void) => {
+  // An action that returns a Promise holds every action until it settles. The ref answers a second press in the same
+  // frame, before the busy render.
+  const [busy, setBusy] = React.useState(false);
+  const busyRef = React.useRef(false);
+  const run = (button: HTMLElement, onSelect: AgentChangesAction['onSelect']) => {
+    if (busyRef.current) return;
     pressed.current = button;
-    flushSync(onSelect);
+    const result = flushSync(onSelect);
     land();
+    if (!isThenable(result)) return;
+    busyRef.current = true;
+    setBusy(true);
+    const done = () => { busyRef.current = false; setBusy(false); };
+    // `finally` passes a rejection on, so it surfaces as the caller's own Promise would.
+    void Promise.resolve(result).finally(done);
   };
   // A new state is said once, politely, when the agent changed it with focus elsewhere. After the person's own action
   // focus is on the title, which reads it with its description.
@@ -154,7 +169,7 @@ export function AgentChanges(props: AgentChangesProps) {
     <Collapsible.Root
       open={open}
       onOpenChange={setOpen}
-      render={<section aria-labelledby={titleId} />}
+      render={<section aria-labelledby={titleId} aria-busy={busy || undefined} />}
       className={cn('ld-agent', pending ? 'ld-agent-pending' : 'ld-agent-made', `ld-agent-${props.state}`, props.className)}
     >
       <p className="ld-sr-only" role="status" aria-live="polite">{said}</p>
@@ -172,7 +187,7 @@ export function AgentChanges(props: AgentChangesProps) {
             <Collapsible.Trigger render={<Button variant="plain" size="sm" />}>{open ? l.hide : l.show}</Collapsible.Trigger>
           ) : null}
           {/* Keyed by state too, so a label two states share is a new button, and focus follows the new state. */}
-          {props.actions?.map((a, i) => <Action key={`${props.state} ${i} ${a.label}`} action={a} run={run} titleRef={titleRef} cancel={l.cancel} />)}
+          {props.actions?.map((a, i) => <Action key={`${props.state} ${i} ${a.label}`} action={a} run={run} busy={busy} titleRef={titleRef} cancel={l.cancel} />)}
         </div>
       </div>
       {props.changes.length ? (
@@ -198,7 +213,19 @@ export function AgentChanges(props: AgentChangesProps) {
   );
 }
 
-function Action({ action: a, run, titleRef, cancel }: { cancel: string; action: AgentChangesAction; run: (button: HTMLElement, onSelect: () => void) => void; titleRef: React.RefObject<HTMLHeadingElement | null> }) {
+const isThenable = (v: unknown): v is PromiseLike<unknown> =>
+  typeof v === 'object' && v !== null && typeof (v as { then?: unknown }).then === 'function';
+
+interface ActionProps {
+  action: AgentChangesAction;
+  run: (button: HTMLElement, onSelect: AgentChangesAction['onSelect']) => void;
+  /** Another action's Promise is pending: this one is `aria-disabled`, keeps focus, and doesn't open its dialog. */
+  busy: boolean;
+  titleRef: React.RefObject<HTMLHeadingElement | null>;
+  cancel: string;
+}
+
+function Action({ action: a, run, busy, titleRef, cancel }: ActionProps) {
   const variant = a.tone === 'primary' ? 'filled' : 'gray';
   const tone = a.tone === 'critical' ? 'critical' : undefined;
   const triggerRef = React.useRef<HTMLButtonElement>(null);
@@ -207,10 +234,13 @@ function Action({ action: a, run, titleRef, cancel }: { cancel: string; action: 
     get current() { return triggerRef.current?.isConnected ? triggerRef.current : titleRef.current; },
     set current(_) { /* read only */ },
   }));
-  if (!a.confirm) return <Button size="sm" variant={variant} tone={tone} onClick={(e) => run(e.currentTarget, a.onSelect)}>{a.label}</Button>;
+  const [open, setOpen] = React.useState(false);
+  if (!a.confirm) return <Button size="sm" variant={variant} tone={tone} aria-disabled={busy || undefined} onClick={(e) => run(e.currentTarget, a.onSelect)}>{a.label}</Button>;
   return (
     <AlertDialog
-      trigger={<Button ref={triggerRef} size="sm" variant={variant} tone={tone}>{a.label}</Button>}
+      trigger={<Button ref={triggerRef} size="sm" variant={variant} tone={tone} aria-disabled={busy || undefined}>{a.label}</Button>}
+      open={open}
+      onOpenChange={(next) => setOpen(next && !busy)}
       title={a.confirm.title}
       description={a.confirm.description}
       confirmLabel={a.confirm.confirmLabel}
