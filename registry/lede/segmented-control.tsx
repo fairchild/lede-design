@@ -32,6 +32,9 @@ export function SegmentedControl({
   const opts = options.map((o) => (typeof o === 'string' ? { value: o, label: o } : o));
   const autoName = React.useId();
   const [inner, setInner] = React.useState(defaultValue ?? opts[0]?.value);
+  // Options that arrive after the first render seed the first one, as options there from the start do (#51). Only an
+  // uncontrolled control with no default and nothing chosen yet; the first option is a default, so no onValueChange.
+  if (controlled === undefined && inner === undefined && opts.length > 0) setInner(opts[0].value);
   const value = controlled !== undefined ? controlled : inner;
   const idx = opts.findIndex((o) => o.value === value);
   // The segments' nodes are keyed by value, so new values mean new nodes to observe.

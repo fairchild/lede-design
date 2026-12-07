@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Fixed
+
+- **An uncontrolled SegmentedControl whose options load after the first render checks the first one**, as it does when
+  the options are there from the start. It's a default, not a choice, so `onValueChange` waits for the person.
+- **"Select all" in a DataTable with no `total` counts its selection as a lower bound**, such as "20+ selected", since
+  the rows past the page are unknown. It used to show the rows on the page as an exact count.
+
+## Unreleased
+
 ### Added
 
 - **An icon pack in `brand/`:** Lede's mark as SVGs and as PNGs from 32 to 1024px in light and dark, a square mark

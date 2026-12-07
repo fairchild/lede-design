@@ -120,3 +120,19 @@ test('a value that matches no option checks no radio and shows no thumb, until a
     await expect.poll(() => gap(set)).toBeLessThanOrEqual(1);
   }
 });
+
+test('options that arrive after the first render check the first one, as options there from the start do', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/fixtures/segmented-control');
+  const region = page.getByRole('region', { name: 'Options loaded later' });
+  const set = region.getByRole('group', { name: 'Loaded later' });
+  await expect(set.getByRole('radio')).toHaveCount(0);
+  await region.getByRole('button', { name: 'Load options' }).click();
+  await expect(set.getByRole('radio', { name: 'Day' })).toBeChecked();
+  await expect(set.locator('.ld-seg-thumb')).toBeVisible();
+  await expect.poll(() => gap(set)).toBeLessThanOrEqual(1);
+  // The first option is a default, not a choice: onValueChange waits for the person.
+  await expect(region.getByTestId('loaded-later-chosen')).toHaveText('Nothing chosen');
+  await set.getByRole('radio', { name: 'Month' }).check();
+  await expect(region.getByTestId('loaded-later-chosen')).toHaveText('Month');
+});
