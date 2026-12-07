@@ -154,7 +154,7 @@ export interface Arrival {
 }
 
 /** Routes in `tests/routes.ts` that the spec leaves out: fixture pages follow the blocks they host. */
-export const UNTABLED = new Set(['/fixtures/data-table', '/fixtures/segmented-control', '/fixtures/list-row', '/fixtures/page-header', '/fixtures/inbox/m6']);
+export const UNTABLED = new Set(['/fixtures/data-table', '/fixtures/segmented-control', '/fixtures/agent-changes', '/fixtures/list-row', '/fixtures/page-header', '/fixtures/inbox/m6']);
 
 /** Gets an onboarding draft to `step` (1 Preferences, 2 Review, 3 Done), using the pointer: the arrival is the test. */
 const onboardTo = (step: 1 | 2 | 3) => async (page: Page) => {
