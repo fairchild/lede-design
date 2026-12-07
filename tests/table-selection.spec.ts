@@ -46,7 +46,10 @@ test('counts: all-matching counts against the total, a lower bound stays a lower
   expect(count(ids('a', 'b'), 310)).toBe(2);
   expect(count(all('a'), 310)).toBe(309);
   expect(count(all('a'), { atLeast: 100 })).toEqual({ atLeast: 99 });
-  expect(count(all('a'))).toBe(1); // no total: the rows shown, less the exception
+  // No total: the rows past this page are unknown, so the count is a lower bound of the rows shown, less exceptions.
+  expect(count(all('a'))).toEqual({ atLeast: 2 });
+  expect(count(all('r1'))).toEqual({ atLeast: 1 });
+  expect(count(all('r0', 'r1'))).toEqual({ atLeast: 0 });
 });
 
 test('a deleted row leaves an explicit selection, and the count drops by one', () => {
