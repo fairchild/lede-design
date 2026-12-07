@@ -2,20 +2,23 @@
 
 ## Unreleased
 
+### Added
+
+- **An icon pack in `brand/`:** Lede's mark as SVGs and as PNGs from 32 to 1024px in light and dark, a square mark
+  for avatars, and the release app's icon, Tag. `npm run brand` writes it with the favicon set, and
+  `brand/README.md` says what each file is for.
+- **An AgentChanges action can return a Promise.** Until it settles, the block is `aria-busy` and its actions are
+  `aria-disabled` and do nothing, so a second press can't run the action twice. If the Promise rejects, the actions work
+  again.
+- **The Agent actions page has code for each pattern**, under each example, and it builds as `agent-actions.md` and
+  is listed in `llms.txt`, so an agent building with Lede can read its rules.
+
 ### Fixed
 
 - **An uncontrolled SegmentedControl whose options load after the first render checks the first one**, as it does when
   the options are there from the start. It's a default, not a choice, so `onValueChange` waits for the person.
 - **"Select all" in a DataTable with no `total` counts its selection as a lower bound**, such as "20+ selected", since
   the rows past the page are unknown. It used to show the rows on the page as an exact count.
-
-## Unreleased
-
-### Added
-
-- **An icon pack in `brand/`:** Lede's mark as SVGs and as PNGs from 32 to 1024px in light and dark, a square mark
-  for avatars, and the release app's icon, Tag. `npm run brand` writes it with the favicon set, and
-  `brand/README.md` says what each file is for.
 
 ## 0.9.1-rc.1
 
