@@ -764,6 +764,41 @@
       ]
     },
     {
+      "name": "chat",
+      "type": "registry:block",
+      "title": "Chat",
+      "description": "A conversation with an assistant and the composer under it, for the AI SDK's `useChat()` or any source of the same message shapes. Replies show Markdown, reasoning, tool calls with Allow and Deny, files and sources as they stream.",
+      "meta": {
+        "stability": "experimental"
+      },
+      "registryDependencies": [
+        "@lede/lede-theme",
+        "@lede/lede-utils",
+        "@lede/avatar",
+        "@lede/button",
+        "@lede/code-block",
+        "@lede/status-text"
+      ],
+      "dependencies": [
+        "@base-ui/react"
+      ],
+      "files": [
+        {
+          "path": "registry/lede/blocks/chat.tsx",
+          "type": "registry:component",
+          "target": "components/lede/blocks/chat.tsx"
+        },
+        {
+          "path": "registry/lede/blocks/chat-markdown.tsx",
+          "type": "registry:component",
+          "target": "components/lede/blocks/chat-markdown.tsx"
+        }
+      ],
+      "categories": [
+        "blocks"
+      ]
+    },
+    {
       "name": "status-list",
       "type": "registry:block",
       "title": "StatusList",

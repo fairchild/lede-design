@@ -19,6 +19,7 @@ import { Looks } from '@/pages/docs/Looks';
 import { AgentActions } from '@/pages/docs/AgentActions';
 import { AgentActionsDemo } from '@/pages/docs/AgentActionsDemo';
 import { DataTablePage } from '@/pages/docs/DataTablePage';
+import { ChatPage } from '@/pages/docs/ChatPage';
 import { DataTableItemPage } from '@/pages/docs/DataTableItemPage';
 import { SidebarExample } from '@/pages/layouts/SidebarExample';
 import { WorkbenchExample } from '@/pages/layouts/WorkbenchExample';
@@ -129,6 +130,7 @@ const routes = () => createBrowserRouter(
             { path: 'components', element: <Components />, handle: { markdown: true, title: 'Components' } },
             { path: 'blocks', element: <Blocks />, handle: { markdown: true, title: 'Blocks' } },
             { path: 'blocks/data-table', element: <DataTablePage />, handle: { markdown: true, title: 'Data table' } },
+            { path: 'blocks/chat', element: <ChatPage />, handle: { markdown: true, title: 'Chat' } },
             { path: 'blocks/data-table/items/:id', element: <DataTableItemPage />, handle: { title: 'Work item' } },
             { path: 'layouts', element: <Layouts />, handle: { markdown: true, title: 'Layouts' } },
             { path: 'choose', element: <Choose />, handle: { markdown: true, title: 'Choose a part' } },

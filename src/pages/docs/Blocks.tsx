@@ -103,6 +103,9 @@ export function Blocks() {
         <Live><div className="docs-demo-col"><ArchivedDemo /></div></Live>
         <Button variant="tinted" href="/agent-actions">Agent actions: every state and how to write it</Button>
       </Block>
+      <Block id="b-chat" item="chat" title="Chat" summary="A conversation with an assistant and the composer under it, on the AI SDK’s useChat() or any source of the same messages. Replies show Markdown, reasoning, tool calls and approvals as they stream.">
+        <Button variant="tinted" href="/blocks/chat">Chat guide and live demo</Button>
+      </Block>
       <Block id="b-empty" item="empty-state" title="EmptyState" summary={<>A quiet <code>{'<section>'}</code> for a place with nothing in it: a heading, one sentence and at most one action.</>}>
         <Live><div className="docs-demo" style={{ display: 'block' }}>
           <EmptyState headingLevel={3} title="No messages" description="New messages land here." action={<Button variant="tinted" href="/app/inbox">Open demo inbox</Button>} />

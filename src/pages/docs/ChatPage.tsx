@@ -1,0 +1,109 @@
+import { useSearchParams } from 'react-router';
+import { PageHeader } from '@lede/blocks/page-header';
+import { Chat } from '@lede/blocks/chat';
+import { CHAT_SUGGESTIONS, useScriptedChat } from '@/data/chat-script';
+import { CodeExample } from './CodeExample';
+import { Live, ReferenceLinks } from './twin';
+
+/* The Chat guide: a live chat that answers from a script, then how to wire it to the AI SDK. The Blocks page links here. */
+
+const USE_CHAT = `import { useChat } from '@ai-sdk/react';
+import { lastAssistantMessageIsCompleteWithApprovalResponses } from 'ai';
+import { Chat } from '@/components/lede/blocks/chat';
+
+export function Assistant() {
+  const { messages, status, error, sendMessage, stop, regenerate, addToolApprovalResponse } = useChat({
+    // Once the person answers every Allow or Deny, the reply carries on by itself.
+    sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses,
+  });
+  return (
+    <div style={{ height: '100dvh' }}>
+      <Chat
+        assistant="Daybook"
+        messages={messages}
+        status={status}
+        error={error}
+        onSend={sendMessage}
+        onStop={stop}
+        onRetry={regenerate}
+        onApproval={addToolApprovalResponse}
+        suggestions={['How’s my week?', 'Archive my old newsletters']}
+      />
+    </div>
+  );
+}`;
+
+const RENDER_PART = `<Chat
+  {...chat}
+  renderPart={(part) =>
+    part.type === 'data-weather' ? <WeatherCard {...(part as { data: Weather }).data} /> : undefined
+  }
+/>`;
+
+export function ChatDemo({ speed }: { speed?: number }) {
+  const chat = useScriptedChat({ speed });
+  return (
+    <div className="docs-chat-demo">
+      <Chat
+        assistant="Daybook"
+        messages={chat.messages}
+        status={chat.status}
+        error={chat.error}
+        onSend={chat.sendMessage}
+        onStop={chat.stop}
+        onRetry={chat.regenerate}
+        onApproval={chat.addToolApprovalResponse}
+        headingLevel={3}
+        attachments
+        empty={<p className="docs-intro">Daybook answers from a script here. Ask about your week, how to install the chat or old newsletters, or try a reply that fails.</p>}
+        suggestions={CHAT_SUGGESTIONS}
+      />
+    </div>
+  );
+}
+
+export function ChatPage() {
+  const [params] = useSearchParams();
+  const speed = params.has('speed') ? Number(params.get('speed')) : undefined;
+  return (
+    <div className="ld-flow">
+      <PageHeader title="Chat" back={{ href: '/blocks', label: 'Blocks' }} summary="A conversation with an assistant and the composer under it. It takes what the AI SDK’s useChat() returns, and shows Markdown, reasoning, tool calls and approvals as they stream." />
+      <ReferenceLinks items={['chat']} />
+
+      <section aria-labelledby="chat-try" className="docs-section">
+        <h2 id="chat-try" className="text-title-3">Try it</h2>
+        <p className="docs-intro">The replies here come from a script that streams like a model, with the same messages and status <code>useChat()</code> gives.</p>
+        <Live><ChatDemo speed={speed} /></Live>
+      </section>
+
+      <section aria-labelledby="chat-use" className="docs-section">
+        <h2 id="chat-use" className="text-title-3">Use it with the AI SDK</h2>
+        <p className="docs-intro">Chat needs no <code>ai</code> package of its own: its message shapes are the AI SDK’s, written out. Pass <code>useChat()</code>’s values straight in, and give Chat a height, since it fills its parent and scrolls the conversation inside itself.</p>
+        <CodeExample label="Code for a chat on useChat()" language="tsx" code={USE_CHAT} defaultOpen />
+      </section>
+
+      <section aria-labelledby="chat-parts" className="docs-section">
+        <h2 id="chat-parts" className="text-title-3">What a reply shows</h2>
+        <ul className="docs-intro">
+          <li><strong>Text</strong> as Markdown: paragraphs, lists, tables, quotes and code, which shows in a CodeBlock.</li>
+          <li><strong>Reasoning</strong> on one line that opens while the model thinks and closes when it’s done.</li>
+          <li><strong>Tool calls</strong> as a list of steps, each a verb, what it acted on and its state in words, such as “Read RELEASING.md Done”. Each opens to its input and output.</li>
+          <li><strong>Approvals</strong> in the list of steps: a call that waits for the person asks with Allow and Deny, and focus moves to the step once they answer.</li>
+          <li><strong>Files and sources</strong>: pictures show inline, other files and source links under the text.</li>
+        </ul>
+        <p className="docs-intro">Draw a part yourself, such as a <code>data-*</code> part your server streams, with <code>renderPart</code>. Return <code>undefined</code> to leave a part to Chat.</p>
+        <CodeExample label="Code for a part of your own" language="tsx" code={RENDER_PART} />
+      </section>
+
+      <section aria-labelledby="chat-keys" className="docs-section">
+        <h2 id="chat-keys" className="text-title-3">Keys, focus and scrolling</h2>
+        <ul className="docs-intro">
+          <li>Enter sends and Shift+Enter starts a new line, except while an input method composes. While a reply streams, Send is Stop and Escape stops it.</li>
+          <li>Focus stays in the composer as the person sends, stops or retries. Edit puts a message back in the composer; sending it replaces that message and the replies after it, as <code>sendMessage</code> does with a <code>messageId</code>.</li>
+          <li>A new question moves to the top of the conversation and its reply streams in below it, then the view follows the reply’s end. Scrolling by wheel, touch or keys stops the follow, and Jump to latest comes back.</li>
+          <li>A status line tells assistive tech when a reply starts and its first sentence when it ends, instead of reading every word as it arrives.</li>
+        </ul>
+      </section>
+    </div>
+  );
+}
