@@ -71,9 +71,9 @@ skips the delete question and reports each change, and needs Node 22.18 or later
 - **Callbacks say what happened, not who did it.** `onArchive(ids)` can't tell the person's press from the assistant's
   call, so the app wraps each callback twice. A flow that shows the result, such as the Inbox's notice, would want an
   `actor` on the call. That's the first design question for how agent actions look.
-- **A removal from outside the flow drops focus.** InboxFlow keeps the reader's place when its own controls remove the
-  row in focus, but when the assistant archives it, focus falls to `<body>`. `tests/app.e2e.ts` keeps this as a
-  failing expectation. The same gap applies to any change pushed from outside, such as sync from another device.
+- **A removal from outside the flow used to drop focus.** InboxFlow kept the reader's place when its own controls
+  removed the row in focus, but when the assistant archived it, focus fell to `<body>`. InboxFlow now keeps the place
+  for any removal that takes the focused row, such as sync from another device too, and `tests/app.e2e.ts` checks it.
 - **Not every callback is a whole action.** `onReply(id)` opens a reply for the person to write; there's no body to
   pass, so it isn't a tool. A flow whose callback starts a step for the person needs a different tool, or none.
 - **Text from senders is untrusted.** `find_messages` and `read_message` return what other people wrote, so they carry
