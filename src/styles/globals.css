@@ -96,7 +96,10 @@ html, body { margin: 0; background: var(--background-grouped); color: var(--fore
 .docs-theme-panel { display: grid; gap: var(--space-4); padding: var(--space-4); border-radius: var(--radius-lg); }
 /* Code examples: one surface, the Disclosure's card, so a syntax color is measured against one background. */
 .docs-code-example { min-width: 0; }
-.docs-code-example .ld-disc-body { padding: 0; }
+.docs-code-example .ld-disc-body { padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+/* CodeBlock's copy button, in the code's top corner, shown as CodeBlock shows it. */
+.docs-code-example :is(.docs-code, .ld-code-copy) { grid-area: 1 / 1; }
+.docs-code-example .ld-disc-body:is(:hover, :has(:focus-visible)) .ld-code-copy { opacity: 1; }
 .docs-code { margin: 0; padding: var(--space-1) var(--space-4) var(--space-4); border-radius: 0 0 var(--radius-lg) var(--radius-lg); font-family: var(--font-mono); font-size: var(--text-code-size); line-height: var(--text-code-line-height); overflow-x: auto; }
 /* Overview's agent prompt wraps, so it never scrolls, on the card a CodeExample's code sits on. */
 .docs-prompt { padding: var(--space-4); border-radius: var(--radius-lg); background: var(--card); white-space: pre-wrap; overflow-wrap: anywhere; }

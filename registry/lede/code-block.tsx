@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { cn } from './cn';
+import { CHECK_ICON, COPY_ICON, COPY_RESET_MS, copyName, copyStatus, copyText, type CopyResult } from './code-copy';
 
 /** The eight ANSI colors. A bright color (90–97) shows as its plain one. */
 export type AnsiColor = 'black' | 'red' | 'green' | 'yellow' | 'blue' | 'magenta' | 'cyan' | 'white';
@@ -98,17 +99,72 @@ export interface CodeBlockProps extends Omit<React.ComponentProps<'figure'>, 'ch
    * end starts it again. Default `false`.
    */
   follow?: boolean;
+  /**
+   * A copy button in the top corner of the code, shown on hover, on keyboard focus and always on a touch screen. It
+   * copies the text as it reads, without ANSI codes. Default `true`.
+   */
+  copy?: boolean;
+}
+
+export interface CopyButtonProps extends Omit<React.ComponentProps<'button'>, 'children' | 'onClick' | 'aria-label'> {
+  /** The text it copies. */
+  text: string;
+  /** What it copies, for its name: “Copy <what>”, then “Copied <what>”. Default `'code'`. */
+  what?: string;
+  /** Selected on the page for the reader to copy, where the page may not write the clipboard. */
+  fallback?: React.RefObject<Element | null>;
+}
+
+const Glyph = ({ paths }: { paths: string }) => <svg viewBox="0 0 16 16" fill="none" dangerouslySetInnerHTML={{ __html: paths }} />;
+
+/**
+ * A small icon button that copies `text`, as CodeBlock shows over its code. A press turns it to a check and “Copied”
+ * for two seconds, which a screen reader hears. Where the page may not write the clipboard, as in a sandboxed frame, it
+ * selects `fallback` and says which keys copy it.
+ */
+export function CopyButton({ text, what = 'code', fallback, className, ...rest }: CopyButtonProps) {
+  const [result, setResult] = React.useState<CopyResult>();
+  const [count, setCount] = React.useState(0);
+  React.useEffect(() => {
+    if (!result) return undefined;
+    const t = setTimeout(() => setResult(undefined), COPY_RESET_MS);
+    return () => clearTimeout(t);
+  }, [result, count]);
+  const said = result ? copyStatus(result) : '';
+  return (
+    <>
+      <button
+        type="button"
+        {...rest}
+        aria-label={copyName(what, result)}
+        data-react=""
+        data-state={result}
+        className={cn('ld-btn ld-btn-gray ld-btn-sm ld-btn-icononly ld-code-copy', className)}
+        onClick={() => void copyText(text, fallback?.current).then((r) => { setResult(r); setCount((n) => n + 1); })}
+      >
+        <span className="ld-btn-icon" aria-hidden="true"><Glyph paths={result === 'copied' ? CHECK_ICON : COPY_ICON} /></span>
+        <span className="ld-code-copy-status">{said}</span>
+      </button>
+      <span role="status" className="ld-sr-only">{said}</span>
+    </>
+  );
 }
 
 /**
  * A `<figure>` holding a `<pre><code>` of code or a log, in the mono type on `muted`, with an optional
  * `<figcaption>`. It grows to `layout-code-max-height` and then scrolls. When its text overflows, the `<pre>` becomes
- * a named, focusable region, so a keyboard can scroll it. Other HTML attributes and `ref` go on the `<figure>`.
+ * a named, focusable region, so a keyboard can scroll it. A copy button sits in its top corner once it mounts. Other
+ * HTML attributes and `ref` go on the `<figure>`.
  */
-export function CodeBlock({ children, title, label, overflow = 'scroll', ansi = false, follow = false, className, ...rest }: CodeBlockProps) {
+export function CodeBlock({ children, title, label, overflow = 'scroll', ansi = false, follow = false, copy = true, className, ...rest }: CodeBlockProps) {
   const captionId = React.useId();
   const pre = React.useRef<HTMLPreElement>(null);
   const [overflowing, setOverflowing] = React.useState(false);
+  // The button comes with the script that works it: markup rendered on a server or copied into a page has none, and
+  // `enhanceCodeBlocks` adds one there.
+  const [mounted, setMounted] = React.useState(false);
+  // A layout effect, so the figure never reaches the page without `data-copy`, where enhanceCodeBlocks would add a second.
+  React.useLayoutEffect(() => setMounted(true), []);
   const atEnd = React.useRef(true);
   React.useLayoutEffect(() => {
     const el = pre.current!;
@@ -132,16 +188,17 @@ export function CodeBlock({ children, title, label, overflow = 'scroll', ansi = 
     }
     : undefined;
   const name = label ?? (typeof title === 'string' ? title : undefined);
+  const spans = ansi ? parseAnsi(children) : undefined;
   const region = overflowing
     ? { role: 'region', tabIndex: 0, ...(name ? { 'aria-label': name } : title ? { 'aria-labelledby': captionId } : { 'aria-label': 'Code' }) }
     : {};
   return (
-    <figure {...rest} className={cn('ld-code', overflow === 'wrap' && 'ld-code-wrap', className)}>
+    <figure {...rest} data-copy={mounted ? (copy ? 'on' : 'off') : undefined} className={cn('ld-code', overflow === 'wrap' && 'ld-code-wrap', className)}>
       {title ? <figcaption id={captionId} className="ld-code-title">{title}</figcaption> : null}
       <pre ref={pre} className="ld-code-pre" onScroll={onScroll} {...region}>
         <code>
-          {ansi
-            ? parseAnsi(children).map((s, i) => (s.color || s.bold || s.dim || s.italic || s.underline ? (
+          {spans
+            ? spans.map((s, i) => (s.color || s.bold || s.dim || s.italic || s.underline ? (
               <span
                 key={i}
                 className={cn(
@@ -155,6 +212,7 @@ export function CodeBlock({ children, title, label, overflow = 'scroll', ansi = 
             : children}
         </code>
       </pre>
+      {mounted && copy ? <CopyButton text={spans ? spans.map((s) => s.text).join('') : children} what={name ?? 'code'} fallback={pre} /> : null}
     </figure>
   );
 }

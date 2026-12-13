@@ -170,7 +170,7 @@ export function ChatMarkdown({ children, headingLevel = 3, className }: ChatMark
           }
           case 'quote': return <blockquote key={key}><ChatMarkdown headingLevel={headingLevel}>{block.text}</ChatMarkdown></blockquote>;
           case 'rule': return <hr key={key} />;
-          case 'code': return <CodeBlock key={key} title={block.lang || undefined} label={block.lang ? undefined : 'Code'} follow={block.open}>{block.text}</CodeBlock>;
+          case 'code': return <CodeBlock key={key} title={block.lang || undefined} label={block.lang ? undefined : 'Code'} follow={block.open} copy={!block.open}>{block.text}</CodeBlock>;
           case 'list': {
             const L = block.ordered ? 'ol' : 'ul';
             return (

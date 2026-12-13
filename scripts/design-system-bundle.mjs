@@ -97,7 +97,7 @@ export * from '@lede/blocks/index';
 export * from '@lede/flows/index';
 export { SpecView } from '@lede/json-render/spec-view';
 export { catalog } from '@lede/json-render/catalog';`;
-  const bundle = await iife(`import * as Lede from 'lede-exports';\nwindow.Lede = Object.assign(window.Lede || {}, Lede);`, { modules: { 'lede-exports': exports } });
+  const bundle = await iife(`import * as Lede from 'lede-exports';\nwindow.Lede = Object.assign(window.Lede || {}, Lede);\n// Copy buttons for CodeBlock markup already on the page; a CodeBlock mounted from here brings its own.\nif (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => Lede.enhanceCodeBlocks());\nelse Lede.enhanceCodeBlocks();`, { modules: { 'lede-exports': exports } });
   return `/* @ds-bundle: ${JSON.stringify(header)} */\n${banner}\n${bundle}`;
 }
 
