@@ -489,6 +489,8 @@ button.ld-back { background: none; border: 0; font-family: inherit; font-weight:
 .ld-chat-md ol { list-style: decimal; }
 .ld-chat-md li { display: list-item; }
 .ld-chat-md blockquote { padding-inline-start: var(--space-3); border-inline-start: var(--stroke-marker) solid var(--border); color: var(--muted-foreground); }
+/* Links read as links by their underline, not their color alone. */
+.ld-chat-md a, .ld-chat-sources a { text-decoration: underline; text-underline-offset: var(--stroke-underline-offset); }
 .ld-chat-md hr { width: 100%; border: 0; border-top: var(--stroke-hairline) solid var(--border); }
 .ld-chat-md :not(pre) > code { padding: 0 var(--space-1); border-radius: var(--radius-xs); background: var(--fill-control); font-family: var(--font-mono); font-size: var(--text-code-size); }
 .ld-chat-md a { color: var(--ld-primary-on-tint); text-underline-offset: var(--stroke-underline-offset); }
@@ -538,12 +540,18 @@ span.ld-chat-chevron { width: calc(var(--size-chevron) / 2); }
 
 .ld-chat-empty { display: grid; gap: var(--space-4); justify-items: start; padding-block: var(--space-6); }
 .ld-chat-suggestions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.ld-chat-more { padding-top: var(--space-2); }
 .ld-chat-failure { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); font-size: var(--text-footnote-size); line-height: var(--text-footnote-line-height); }
 /* Over the conversation's foot, in the same grid cell, while the person has scrolled away from the end. */
 .ld-chat-latest { grid-row: 1; grid-column: 1; align-self: end; justify-self: center; margin-bottom: var(--space-3); z-index: var(--z-tabbar); }
 
+/* Under the conversation: a failure with Try again, a message that waits for the reply, then the composer. */
+.ld-chat-foot { grid-row: 2; grid-column: 1; display: grid; gap: var(--space-2); width: 100%; max-width: var(--layout-message-max-width); box-sizing: border-box; margin: 0 auto; padding: var(--space-3) var(--space-4) var(--space-4); }
+.ld-chat-foot > p { margin: 0; }
+.ld-chat-note { color: var(--muted-foreground); font-size: var(--text-footnote-size); line-height: var(--text-footnote-line-height); }
+.ld-chat-held { justify-self: start; }
 /* The composer: a field that grows with its text, attached files above it, and one button that sends or stops. */
-.ld-chat-composer { grid-row: 2; grid-column: 1; display: grid; gap: var(--space-2); width: 100%; max-width: var(--layout-message-max-width); box-sizing: border-box; margin: 0 auto; padding: var(--space-3) var(--space-4) var(--space-4); }
+.ld-chat-composer { display: grid; gap: var(--space-2); min-width: 0; }
 .ld-chat-editing { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); font-size: var(--text-footnote-size); line-height: var(--text-footnote-line-height); color: var(--muted-foreground); }
 .ld-chat-editing p { margin: 0; }
 .ld-chat-box {
@@ -572,7 +580,7 @@ span.ld-chat-chevron { width: calc(var(--size-chevron) / 2); }
   .ld-chat-msg[data-role="assistant"] { grid-template-columns: minmax(0, 1fr); }
   .ld-chat-msg .ld-chat-avatar { display: none; }
   .ld-chat-content { padding-inline: var(--space-3); }
-  .ld-chat-composer { padding-inline: var(--space-3); }
+  .ld-chat-foot { padding-inline: var(--space-3); }
 }
 
 /* DataTable */

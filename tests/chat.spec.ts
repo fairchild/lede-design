@@ -10,6 +10,8 @@ const status = (page: Page) => chat(page).locator('.ld-chat');
 const done = (page: Page) => expect(status(page)).toHaveAttribute('data-status', 'ready', { timeout: 20_000 });
 const conversation = (page: Page) => chat(page).getByRole('region', { name: 'Conversation' });
 const ask = async (page: Page, text: string) => { await field(page).fill(text); await field(page).press('Enter'); };
+/** The polite line that says how the reply stands, read by assistive tech. */
+const said = (page: Page) => chat(page).locator('.ld-chat-foot > p[role="status"]').first();
 
 test.describe('Chat', () => {
   test('a reply shows its reasoning, its tool steps and Markdown, and the status line reads its first sentence', async ({ page }) => {
@@ -22,7 +24,7 @@ test.describe('Chat', () => {
     await expect(reply.getByRole('table')).toContainText('Venue walkthrough');
     await expect(reply.getByRole('list').last().getByRole('listitem')).toHaveCount(2);
     await expect(reply.locator('strong', { hasText: '4 meetings' })).toBeVisible();
-    await expect(chat(page).getByRole('status')).toHaveText('Daybook replied: You have 4 meetings left this week, and Thursday afternoon is the busiest stretch.');
+    await expect(said(page)).toHaveText('Daybook replied: You have 4 meetings left this week, and Thursday afternoon is the busiest stretch.');
     await expect(field(page)).toBeFocused();
     // A step opens to its input and output.
     await reply.getByRole('button', { name: /^Get calendar/ }).click();
@@ -34,7 +36,7 @@ test.describe('Chat', () => {
     await ask(page, 'Archive my old newsletters');
     const allow = chat(page).getByRole('button', { name: 'Allow Archive messages: 14 newsletters older than a week' });
     await expect(allow).toBeVisible();
-    await expect(chat(page).getByRole('status')).toHaveText('Allow Archive messages: 14 newsletters older than a week?');
+    await expect(said(page)).toHaveText('Allow Archive messages: 14 newsletters older than a week?');
     await expect(chat(page).getByRole('button', { name: /^Copy/ })).toHaveCount(0);
     await allow.click();
     const step = chat(page).getByRole('button', { name: /^Archive messages 14 newsletters older than a week/ });
@@ -54,8 +56,8 @@ test.describe('Chat', () => {
     await page.goto('/blocks/chat?speed=0');
     await chat(page).getByRole('button', { name: 'Fail once' }).click();
     await expect(status(page)).toHaveAttribute('data-status', 'error');
-    await expect(chat(page)).toContainText('This reply failed. The connection dropped partway through the reply.');
-    await expect(chat(page).getByRole('status')).toHaveText('This reply failed. The connection dropped partway through the reply.');
+    await expect(chat(page)).toContainText('The reply failed: The connection dropped partway through the reply.');
+    await expect(said(page)).toHaveText('The reply failed: The connection dropped partway through the reply.');
     await chat(page).getByRole('button', { name: 'Try again' }).click();
     await done(page);
     await expect(chat(page).getByRole('button', { name: 'Try again' })).toHaveCount(0);
@@ -86,14 +88,61 @@ test.describe('Chat', () => {
     await ask(page, 'How do I install the chat?');
     const stop = chat(page).getByRole('button', { name: 'Stop' });
     await expect(stop).toBeVisible();
-    await expect(chat(page).getByRole('status')).toHaveText('Daybook is replying.');
+    await expect(said(page)).toHaveText('Daybook is replying.');
     await expect(conversation(page).getByRole('article', { name: 'Daybook' })).toContainText('Add the registry');
     await field(page).press('Escape');
     await done(page);
     await expect(chat(page).getByRole('button', { name: 'Send' })).toBeVisible();
     await expect(conversation(page)).toContainText('You stopped this reply.');
-    await expect(chat(page).getByRole('status')).toHaveText('You stopped this reply.');
+    await expect(said(page)).toHaveText('You stopped this reply.');
     await expect(field(page)).toBeFocused();
+  });
+
+  test('a message sent while a reply streams waits for it, says so, and Escape cancels it before it stops the reply', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'keyboard');
+    await page.goto('/blocks/chat');
+    await ask(page, 'How do I install the chat?');
+    await expect(chat(page).getByRole('button', { name: 'Stop' })).toBeVisible();
+    await ask(page, 'How’s my week?');
+    await expect(field(page)).toHaveValue('');
+    const note = chat(page).locator('.ld-chat-note');
+    await expect(note).toHaveText('Next, once this reply ends: “How’s my week?”.');
+    await ask(page, 'thanks!');
+    await expect(note).toHaveText('Next, once this reply ends: “thanks!”, in place of “How’s my week?”.');
+    await field(page).press('Escape');
+    await expect(note).toHaveText('You canceled “thanks!”.');
+    await expect(chat(page).getByRole('button', { name: 'Stop' })).toBeVisible();
+    // With text in the field, Send sits beside Stop, and a press holds the message as Enter does.
+    await field(page).fill('How’s my week?');
+    await chat(page).getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(field(page)).toBeFocused();
+    await expect(note).toHaveText('Next, once this reply ends: “How’s my week?”.');
+    await done(page);
+    await expect(conversation(page).getByRole('article', { name: 'You' })).toHaveCount(2);
+    await expect(conversation(page).getByRole('article', { name: 'You' }).last()).toContainText('How’s my week?');
+  });
+
+  test('Escape in the composer stays in the chat, with nothing to back out of', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'keyboard');
+    await page.goto('/blocks/chat?speed=0');
+    await field(page).fill('draft');
+    await field(page).focus();
+    await field(page).press('Escape');
+    await field(page).press('Escape');
+    await expect(page).toHaveURL(/\/blocks\/chat/);
+    await expect(field(page)).toBeFocused();
+  });
+
+  test('a step left waiting when the person asks something else reads Not answered, with no Allow or Deny', async ({ page }) => {
+    await page.goto('/blocks/chat?speed=0');
+    await ask(page, 'Archive my old newsletters');
+    await expect(chat(page).getByRole('button', { name: /^Allow / })).toBeVisible();
+    await ask(page, 'How’s my week?');
+    await done(page);
+    await expect(chat(page).getByRole('button', { name: /^(Allow|Deny) / })).toHaveCount(0);
+    const first = conversation(page).getByRole('article', { name: 'Daybook' }).first();
+    await expect(first.getByRole('button', { name: /^Archive messages.*Not answered$/ })).toBeVisible();
+    await expect(first.getByRole('button', { name: /^Copy/ })).toBeVisible();
   });
 
   test('Edit puts a message back in the composer, and sending replaces it and what followed', async ({ page }) => {

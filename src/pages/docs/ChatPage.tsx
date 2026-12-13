@@ -91,7 +91,7 @@ export function ChatPage() {
           <li><strong>Approvals</strong> in the list of steps: a call that waits for the person asks with Allow and Deny, and focus moves to the step once they answer.</li>
           <li><strong>Files and sources</strong>: pictures show inline, other files and source links under the text.</li>
         </ul>
-        <p className="docs-intro">Draw a part yourself, such as a <code>data-*</code> part your server streams, with <code>renderPart</code>. Return <code>undefined</code> to leave a part to Chat.</p>
+        <p className="docs-intro">Draw a part yourself, such as a <code>data-*</code> part your server streams, with <code>renderPart</code>. Return <code>undefined</code> to leave a part to Chat. Its third argument says whether the reply still streams. <code>renderAfter</code> adds more under a message, such as notes on what the person did there, and <code>failure</code> marks a reply that streamed to its end but has nothing to show as failed, with Try again.</p>
         <CodeExample label="Code for a part of your own" language="tsx" code={RENDER_PART} />
       </section>
 
@@ -99,7 +99,9 @@ export function ChatPage() {
         <h2 id="chat-keys" className="text-title-3">Keys, focus and scrolling</h2>
         <ul className="docs-intro">
           <li>Enter sends and Shift+Enter starts a new line, except while an input method composes. While a reply streams, Send is Stop and Escape stops it.</li>
-          <li>Focus stays in the composer as the person sends, stops or retries. Edit puts a message back in the composer; sending it replaces that message and the replies after it, as <code>sendMessage</code> does with a <code>messageId</code>.</li>
+          <li>A message sent while a reply streams waits for it to end, then goes, and a line above the composer says so. Escape cancels it before it stops the reply. A question from elsewhere, such as a link, goes through <code>ask</code> the same way.</li>
+          <li>A reply that fails or that the person stops keeps its mark after the next question. Allow and Deny stay only on the latest reply: a step the person asked past reads “Not answered”.</li>
+          <li>Focus stays in the composer as the person sends, stops or retries, and it never falls to the page when a control leaves, such as Stop as the reply ends. Escape in the composer never leaves the page. <code>autoFocus</code> starts focus there, for a page that is only the chat. Edit puts a message back in the composer; sending it replaces that message and the replies after it, as <code>sendMessage</code> does with a <code>messageId</code>.</li>
           <li>A new question moves to the top of the conversation and its reply streams in below it, then the view follows the reply’s end. Scrolling by wheel, touch or keys stops the follow, and Jump to latest comes back.</li>
           <li>A status line tells assistive tech when a reply starts and its first sentence when it ends, instead of reading every word as it arrives.</li>
         </ul>
