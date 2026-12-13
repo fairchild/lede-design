@@ -354,7 +354,7 @@
       "name": "code-block",
       "type": "registry:component",
       "title": "CodeBlock",
-      "description": "Code or a log in the mono type, with an optional caption, that scrolls once it outgrows its box. It reads ANSI colors as tokens through `ANSI_TOKENS`, and `follow` keeps a streaming log's end in view.",
+      "description": "Code or a log in the mono type, with an optional caption, that scrolls once it outgrows its box. It reads ANSI colors as tokens through `ANSI_TOKENS`, `follow` keeps a streaming log's end in view, and a copy button in its corner copies the text. `CopyButton` copies any other text.",
       "meta": {
         "stability": "experimental"
       },
@@ -367,6 +367,11 @@
           "path": "registry/lede/code-block.tsx",
           "type": "registry:component",
           "target": "components/lede/code-block.tsx"
+        },
+        {
+          "path": "registry/lede/code-copy.ts",
+          "type": "registry:lib",
+          "target": "components/lede/code-copy.ts"
         }
       ]
     },

@@ -38,5 +38,6 @@ so these links work there as they are.
 - {{LOOKS}}: a look each, loaded after `lede.css` with `data-look` beside `data-theme`.
 - `react.js`, `react-dom.js` and `lede.js`: React 19 and every component as `window.Lede`, for a control that has to
   work. Load them in that order.
+- `lede-copy.js`: a copy button on each CodeBlock's markup, with no React. `lede.js` adds them too.
 
 The same files are at `{{BASE}}/`. MIT licensed; React's files carry Meta's MIT notice.

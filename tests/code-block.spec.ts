@@ -43,3 +43,59 @@ test('a block that fits is no region and takes no tab stop', async ({ page }) =>
   await expect(pre).not.toHaveAttribute('tabindex');
   await expect(pre).not.toHaveAttribute('role');
 });
+
+// Copy: CodeBlock's button, on the Components page, and its fallback where the page may not write the clipboard.
+test('the copy button shows on hover and focus, and copies the text without escape codes', async ({ page, context, isMobile }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/components');
+  const block = page.locator('#c-code').locator('..').locator('.ld-code');
+  const copy = block.locator('.ld-code-copy');
+  await expect(copy).toHaveAccessibleName('Copy Deploy log');
+  await expect(block).toHaveAttribute('data-copy', 'on');
+  // A phone has no hover, so its button always shows.
+  if (!isMobile) {
+    await page.mouse.move(0, 0);
+    await expect(copy).toHaveCSS('opacity', '0');
+    await block.hover();
+    await expect(copy).toHaveCSS('opacity', '1');
+    await page.mouse.move(0, 0);
+    await copy.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(copy).toBeFocused();
+    await expect(copy).toHaveCSS('opacity', '1');
+  } else {
+    await expect(copy).toHaveCSS('opacity', '1');
+  }
+  await copy.click();
+  await expect(block.getByRole('status')).toHaveText('Copied');
+  await expect(copy).toHaveAttribute('data-state', 'copied');
+  // Its name starts with the words it shows, so a voice command that says them reaches it.
+  await expect(copy).toHaveAccessibleName('Copied Deploy log');
+  const text = await page.evaluate(() => navigator.clipboard.readText());
+  expect(text).toContain('9:41:07 ✓ Image pushed');
+  expect(text).not.toContain('\x1b');
+  // It turns back into a copy button.
+  await expect(copy).not.toHaveAttribute('data-state', { timeout: 4000 });
+  await expect(block.getByRole('status')).toHaveText('');
+  await expect(copy).toHaveAccessibleName('Copy Deploy log');
+});
+
+test('where the page may not write the clipboard, the copy button selects the code and names the keys', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new DOMException('Denied', 'NotAllowedError')) } });
+    document.execCommand = () => false;
+  });
+  await page.goto('/components');
+  const block = page.locator('#c-code').locator('..').locator('.ld-code');
+  await block.getByRole('button', { name: 'Copy Deploy log' }).click();
+  await expect(block.getByRole('status')).toHaveText(/^(Press (⌘C|Ctrl\+C)|Selected)$/);
+  expect(await page.evaluate(() => getSelection()?.toString())).toBe(await block.locator('pre').textContent());
+});
+
+test('docs code examples copy their code', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/integrations');
+  await page.getByRole('button', { name: 'Copy Instructions for Claude' }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^When I ask for a web page/);
+});

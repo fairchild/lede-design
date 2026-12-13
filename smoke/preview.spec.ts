@@ -80,6 +80,7 @@ test('the files a page links with no build step are served with their types, to 
     ['/r/lede.css', /^text\/css/, /\.ld-theme/],
     ['/r/lede-skeuo.css', /^text\/css/, /data-look="skeuo"/],
     ['/r/lede.js', /^text\/javascript/, /window\.Lede/],
+    ['/r/lede-copy.js', /^text\/javascript/, /enhanceCodeBlocks/],
     ['/r/react.js', /^text\/javascript/, /window\.React\b/],
     ['/r/react-dom.js', /^text\/javascript/, /window\.ReactDOM/],
     ['/r/html.md', /^text\/plain/, /^# Lede in an HTML page or artifact$/m],

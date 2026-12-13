@@ -4,6 +4,13 @@
 
 ### Added
 
+- **Code blocks have a copy button.** CodeBlock shows one in the top corner of its code, while a pointer is over the
+  block or a keyboard is in it, and always on a touch screen. It copies the text without ANSI codes, turns to a check and
+  says "Copied", which a screen reader hears. Where a page may not write the clipboard, as in a sandboxed frame, it
+  selects the code and names the keys that copy it. `copy={false}` leaves it out; `CopyButton` and `copyText` copy any
+  other text. Chat replies' code gets it once the block finishes streaming, and the docs' code examples have it too. A
+  page with no build step loads the new `lede-copy.js` (no React), or `lede.js`, and CodeBlock markup gets the same
+  button; markup without either has none, rather than one that does nothing.
 - **Chat** (experimental, `@lede/chat`): a conversation with an assistant and the composer under it. It takes what the
   AI SDK's `useChat()` returns, with no `ai` package of its own, and shows Markdown, reasoning, tool calls, approvals
   with Allow and Deny, files and sources as they stream. Send turns into Stop while a reply streams, a failed reply

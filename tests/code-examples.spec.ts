@@ -13,7 +13,8 @@ const ROUTES = Object.keys(PAGES) as (keyof typeof PAGES)[];
 const example = (page: Page, label: string) => page.locator('.docs-code-example').filter({ has: page.getByRole('button', { name: label }) });
 /** The examples a page writes itself. Each section's install command and sample come from `usage.spec.ts`'s sources. */
 const OWN = '.docs-code-example:not(.docs-usage > *)';
-const trigger = (block: Locator) => block.getByRole('button');
+// The Disclosure's own button, ahead of the copy button inside its panel.
+const trigger = (block: Locator) => block.getByRole('button').first();
 
 async function openAll(page: Page) {
   await page.emulateMedia({ reducedMotion: 'reduce' }); // panels open at once, at full height
