@@ -10,6 +10,14 @@
   offers Try again, and each message has Copy, Retry or Edit. A new question moves to the top while its reply streams
   in below it, and Jump to latest comes back after the person scrolls away. `/blocks/chat` has a live demo and the code.
   Two new tokens size it: `layout-chat-bubble-max-width` and `layout-chat-field-max-height`.
+- **Chat holds a message sent mid-reply** and sends it when the reply ends, with a line that says so and Escape to
+  cancel it; `ask` sends a question from a link the same way. `renderAfter`, `failure`, `keepSuggestions` and
+  `autoFocus` let a page add notes under a message, fail a reply with nothing to show and keep its suggestions. Stopped
+  and failed replies keep their mark after the next question, Allow and Deny stay only on the latest reply, links in a
+  reply are underlined, and Escape in the composer no longer leaves the page. A seeded simulated user walks the chat
+  in `tests/chat-simulated-user.spec.ts` and checks it holds together after every step.
+- **The json-render chat is built on Chat** (`integrations/json-render-chat`): its page draws each reply's screen
+  through `renderPart`, its install adds `@lede/chat`, and a simulated user walks it too, screens and all.
 - **An icon pack in `brand/`:** Lede's mark as SVGs and as PNGs from 32 to 1024px in light and dark, a square mark
   for avatars, and the release app's icon, Tag. `npm run brand` writes it with the favicon set, and
   `brand/README.md` says what each file is for.

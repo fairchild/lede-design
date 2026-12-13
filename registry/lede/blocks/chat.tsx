@@ -111,6 +111,8 @@ export interface ChatLabels {
   replied: (assistant: string, firstSentence: string) => string;
   stopped: string;
   failed: string;
+  /** Says why the latest reply failed, beside Try again and in what's announced. */
+  failedBecause: (reason: string) => string;
   tryAgain: string;
   copy: string;
   copied: string;
@@ -126,11 +128,23 @@ export interface ChatLabels {
   reasoningDone: (seconds?: number) => string;
   sources: string;
   /** A tool call's state in words, after its verb. */
-  tool: Record<'preparing' | 'running' | 'waiting' | 'needsYou' | 'allowed' | 'done' | 'failed' | 'denied', string>;
+  tool: Record<'preparing' | 'running' | 'waiting' | 'needsYou' | 'unanswered' | 'allowed' | 'done' | 'failed' | 'denied', string>;
   allow: string;
   deny: string;
   /** Asks the person to allow a tool call, such as “Allow Ran npm test?”. */
   allowQuestion: (call: string) => string;
+  /** Names the list of suggested prompts. */
+  suggestions: string;
+  /** Says a message waits for the reply that streams. */
+  held: (text: string) => string;
+  /** Says a message waits in place of one that waited before. */
+  heldInstead: (text: string, before: string) => string;
+  /** Says the person canceled a waiting message. */
+  canceled: (text: string) => string;
+  /** Says a waiting message waits for its own button, since the person has typed in the composer. */
+  ready: (text: string) => string;
+  /** The button that sends a waiting message. */
+  sendHeld: (text: string) => string;
 }
 
 export const chatLabels: ChatLabels = {
@@ -147,6 +161,7 @@ export const chatLabels: ChatLabels = {
   replied: (a, s) => (s ? `${a} replied: ${s}` : `${a} replied.`),
   stopped: 'You stopped this reply.',
   failed: 'This reply failed.',
+  failedBecause: (reason) => `The reply failed: ${reason}`,
   tryAgain: 'Try again',
   copy: 'Copy',
   copied: 'Copied',
@@ -158,10 +173,16 @@ export const chatLabels: ChatLabels = {
   reasoningLive: 'Thinking',
   reasoningDone: (s) => (s ? `Thought for ${s} ${s === 1 ? 'second' : 'seconds'}` : 'Reasoning'),
   sources: 'Sources',
-  tool: { preparing: 'Preparing', running: 'Running', waiting: 'Waiting', needsYou: 'Needs you', allowed: 'Allowed', done: 'Done', failed: 'Failed', denied: 'Denied' },
+  tool: { preparing: 'Preparing', running: 'Running', waiting: 'Waiting', needsYou: 'Needs you', unanswered: 'Not answered', allowed: 'Allowed', done: 'Done', failed: 'Failed', denied: 'Denied' },
   allow: 'Allow',
   deny: 'Deny',
   allowQuestion: (call) => `Allow ${call}?`,
+  suggestions: 'Suggestions',
+  held: (t) => `Next, once this reply ends: “${t}”.`,
+  heldInstead: (t, before) => `Next, once this reply ends: “${t}”, in place of “${before}”.`,
+  canceled: (t) => `You canceled “${t}”.`,
+  ready: (t) => `“${t}” is ready to send, and your message stays in the composer.`,
+  sendHeld: (t) => `Send “${t}”`,
 };
 
 // ---- Props ------------------------------------------------------------------------------------------------------------
@@ -181,7 +202,10 @@ export interface ChatProps {
   status: ChatStatus;
   /** What went wrong, when `status` is `'error'`: `useChat()`'s `error`. Its message shows beside Try again. */
   error?: Error;
-  /** Sends the composer's message. Pass `useChat()`'s `sendMessage`. With no `onSend` there's no composer. */
+  /**
+   * Sends the composer's message. Pass `useChat()`'s `sendMessage`. With no `onSend` there's no composer. A message
+   * sent while a reply streams waits for it to end, says so above the composer, and Escape cancels it.
+   */
   onSend?: (message: ChatSend) => unknown;
   /** Stops the reply. Pass `useChat()`'s `stop`. */
   onStop?: () => unknown;
@@ -199,11 +223,27 @@ export interface ChatProps {
   empty?: React.ReactNode;
   /** Prompts to offer while the conversation is empty. A press sends one. */
   suggestions?: string[];
+  /** Whether the suggestions stay under the conversation after it starts, while no reply streams. Default `false`. */
+  keepSuggestions?: boolean;
   /**
    * Draws a part Chat doesn't, such as a `data-*` part, or draws any part, a tool call's included, in place of Chat.
-   * Return `undefined` to leave it to Chat and `null` to draw nothing.
+   * Return `undefined` to leave it to Chat and `null` to draw nothing. `live` is whether the message still streams.
    */
-  renderPart?: (part: ChatPart, message: ChatMessageData) => React.ReactNode | undefined;
+  renderPart?: (part: ChatPart, message: ChatMessageData, state: { live: boolean }) => React.ReactNode | undefined;
+  /** Draws more under a message's parts, such as notes on what the person did in it, or how a reply was made. */
+  renderAfter?: (message: ChatMessageData, state: { live: boolean }) => React.ReactNode;
+  /**
+   * Why a reply that streamed to its end failed all the same, such as one with nothing to show; `undefined` when it
+   * didn't. Chat marks it as failed, says why and offers Try again, as it does for an error.
+   */
+  failure?: (message: ChatMessageData) => string | undefined;
+  /**
+   * A question to send from elsewhere, such as a link. It goes once for each new `key`: at once, or after the reply
+   * that streams, as a message sent then would.
+   */
+  ask?: { text: string; key: number | string };
+  /** Whether focus starts in the composer, for a page that is the chat. Default `false`. */
+  autoFocus?: boolean;
   /** Whether the composer takes files, and which: `true`, or an `accept` list such as `'image/*,.pdf'`. Default `false`. */
   attachments?: boolean | string;
   /** The composer's text, to fill it from elsewhere. Pair it with `onDraftChange`. */
@@ -327,6 +367,9 @@ function useConversationScroll(messages: ChatMessageData[], busy: boolean, sends
 
 // ---- Chat -------------------------------------------------------------------------------------------------------------
 
+/** A message held while a reply streams, to send once it ends. `ready` once it waits for its own button instead. */
+interface Held { text: string; files?: FileList; ready?: boolean }
+
 /**
  * A conversation with an assistant and the composer under it, for `useChat()` or any source of the same message
  * shapes. Replies show Markdown, reasoning, tool calls with Allow and Deny, files and sources as they stream. The
@@ -335,7 +378,8 @@ function useConversationScroll(messages: ChatMessageData[], busy: boolean, sends
 export function Chat(props: ChatProps) {
   const {
     messages, status, error, onSend, onStop, onRetry, onApproval, assistant = 'Assistant', assistantAvatar, time, empty,
-    suggestions, renderPart, attachments = false, headingLevel = 2, className,
+    suggestions, keepSuggestions = false, renderPart, renderAfter, failure, ask, autoFocus = false, attachments = false,
+    headingLevel = 2, className,
   } = props;
   const l = withLabels(chatLabels, props.labels);
   const busy = status === 'submitted' || status === 'streaming';
@@ -345,12 +389,27 @@ export function Chat(props: ChatProps) {
   const composer = React.useRef<HTMLTextAreaElement>(null);
   const focusComposer = () => composer.current?.focus();
 
-  // Replies the person stopped, so each says so after.
-  const [stopped, setStopped] = React.useState<Set<string>>(() => new Set());
+  // How each reply ended early, by its id. A reply stopped or failed before it began has no message of its own, so
+  // its ending sits on the question. Each mark stays after the next question; only a retry clears it.
+  const [endings, setEndings] = React.useState<Record<string, 'stopped' | 'failed'>>({});
+  const mark = (id: string, ending: 'stopped' | 'failed') => setEndings((prev) => (prev[id] === ending ? prev : { ...prev, [id]: ending }));
+  const reply = last?.role === 'assistant' ? last : undefined;
+  // A reply the person stopped is theirs, not a failure, however little it holds; Stop before it began marked its question.
+  const stoppedReply = !!reply && (endings[reply.id] === 'stopped' || endings[messages.at(-2)?.id ?? ''] === 'stopped');
+  const why = status === 'ready' && reply && !stoppedReply ? failure?.(reply) : undefined;
+  const failedNow = status === 'error' || !!why ? last?.id : undefined;
+  const reason = status === 'error' ? error?.message : why;
+  React.useEffect(() => { if (failedNow) mark(failedNow, 'failed'); }, [failedNow]);
+
   const stop = () => {
-    if (last?.role === 'assistant') setStopped((s) => new Set(s).add(last.id));
+    if (last) mark(last.id, 'stopped');
     void onStop?.();
     focusComposer();
+  };
+  const retry = (messageId?: string) => {
+    if (last) setEndings(({ [last.id]: _, ...rest }) => rest);
+    focusComposer();
+    void onRetry?.(messageId ? { messageId } : {});
   };
 
   const [ownDraft, setOwnDraft] = React.useState('');
@@ -358,13 +417,89 @@ export function Chat(props: ChatProps) {
   const setDraft = (text: string) => { if (props.draft === undefined) setOwnDraft(text); props.onDraftChange?.(text); };
   const [editing, setEditing] = React.useState<string>();
 
-  const send = (text: string, files?: FileList) => {
-    if (busy || !onSend || (!text.trim() && !files?.length)) return false;
-    void onSend({ text: text.trim(), ...(files?.length ? { files } : {}), ...(editing ? { messageId: editing } : {}) });
-    setEditing(undefined);
-    setSends((n) => n + 1);
+  // A message sent while a reply streams waits for it to end, then goes. A later one takes its place, and Escape
+  // cancels it. If the person has typed in the composer by then, it waits for a press of its own button, and their
+  // text stays. `note` says each change, in sight and to assistive tech.
+  const [held, setHeld] = React.useState<Held>();
+  const [note, setNote] = React.useState('');
+  const hold = (text: string, files?: FileList) => {
+    setHeld({ text, files });
+    setNote(held && held.text !== text ? l.heldInstead(text, held.text) : l.held(text));
+  };
+  const cancelHeld = () => {
+    if (!held) return false;
+    setHeld(undefined);
+    setNote(l.canceled(held.text));
+    focusComposer();
     return true;
   };
+
+  /**
+   * Sends now or, while a reply streams, holds. `replace` drops a held message that waits for its button. Only the
+   * composer's own send replaces the message being edited (`edit`); a suggestion, `ask` or a held message adds a new one.
+   */
+  const send = (text: string, files?: FileList, { replace = false, edit = false } = {}) => {
+    if (!onSend || (!text.trim() && !files?.length)) return false;
+    const replacing = edit ? editing : undefined;
+    if (busy) {
+      if (replacing) return false;
+      hold(text.trim(), files);
+      return true;
+    }
+    void onSend({ text: text.trim(), ...(files?.length ? { files } : {}), ...(replacing ? { messageId: replacing } : {}) });
+    if (replacing) {
+      // The edited question gets a new reply, so how its last one ended no longer applies.
+      setEndings(({ [replacing]: _, ...rest }) => rest);
+      setEditing(undefined);
+    }
+    setSends((n) => n + 1);
+    if (held?.ready && !replace && held.text !== text.trim()) {
+      setHeld({ text: held.text, files: held.files });
+      setNote(l.held(held.text));
+    } else {
+      setHeld(undefined);
+      setNote('');
+    }
+    return true;
+  };
+
+  // It goes as the reply it waited on ends, and only then: a send whose status turns busy a render late can't take it early.
+  const heldBusy = React.useRef(busy);
+  React.useEffect(() => {
+    const ended = heldBusy.current && !busy;
+    heldBusy.current = busy;
+    if (!ended || !held || held.ready) return;
+    if (!draft.trim()) { send(held.text, held.files); return; }
+    setHeld({ ...held, ready: true });
+    setNote(l.ready(held.text));
+  });
+
+  // A question from elsewhere, such as a link, goes once per key: now, or after the reply that streams.
+  const asked = React.useRef<number | string | undefined>(undefined);
+  React.useEffect(() => {
+    if (!ask || asked.current === ask.key) return;
+    asked.current = ask.key;
+    if (!ask.text.trim()) return;
+    if (busy) hold(ask.text.trim());
+    else send(ask.text, undefined, { replace: true });
+  });
+
+  // A cancel's note lasts while the reply it waited on streams.
+  const noteBusy = React.useRef(busy);
+  React.useEffect(() => {
+    if (noteBusy.current && !busy && !held) setNote('');
+    noteBusy.current = busy;
+  });
+
+  // A control that held focus can leave as the reply ends, such as Stop or Try again. Focus then goes to the composer,
+  // where the person acts next, so it never falls to `<body>`. With `autoFocus` it starts there too.
+  React.useEffect(() => { if (autoFocus) focusComposer(); }, []);
+  const settled = React.useRef({ busy, failedNow });
+  React.useEffect(() => {
+    const changed = settled.current.busy !== busy || settled.current.failedNow !== failedNow;
+    settled.current = { busy, failedNow };
+    if (changed && !busy && (document.activeElement === document.body || !document.activeElement)) focusComposer();
+  }, [busy, failedNow]);
 
   const edit = (message: ChatMessageData) => {
     setEditing(message.id);
@@ -375,22 +510,37 @@ export function Chat(props: ChatProps) {
   // What the status line says: the reply starting, how it ended, or why it failed.
   const [said, setSaid] = React.useState('');
   const wasBusy = React.useRef(busy);
-  const wasFailed = React.useRef(false);
-  const asking = last?.role === 'assistant' ? last.parts.find((p): p is ChatToolPart => isToolPart(p) && p.state === 'approval-requested') : undefined;
+  const wasFailed = React.useRef<string | undefined>(undefined);
+  const asking = reply?.parts.find((p): p is ChatToolPart => isToolPart(p) && p.state === 'approval-requested');
   React.useEffect(() => {
     if (busy && !wasBusy.current) setSaid(l.replying(assistant));
-    if (status === 'error' && !wasFailed.current) setSaid(error?.message ? `${l.failed} ${error.message}` : l.failed);
-    else if (!busy && wasBusy.current && status !== 'error' && last?.role === 'assistant') {
+    if (failedNow && wasFailed.current !== failedNow) setSaid(reason ? l.failedBecause(reason) : l.failed);
+    else if (!busy && wasBusy.current && !failedNow && last) {
       // A reply that waits for an Allow or a Deny hasn't ended: it asks.
       if (asking) { const { verb, subject } = describeTool(asking); setSaid(l.allowQuestion(subject ? `${verb}: ${subject}` : verb)); }
-      else setSaid(stopped.has(last.id) ? l.stopped : l.replied(assistant, firstSentence(messageText(last))));
+      else if (endings[last.id] === 'stopped') setSaid(l.stopped);
+      else if (reply) setSaid(l.replied(assistant, firstSentence(messageText(reply))));
     }
     wasBusy.current = busy;
-    wasFailed.current = status === 'error';
+    wasFailed.current = failedNow;
   });
 
-  const lastAssistant = last?.role === 'assistant' ? last.id : undefined;
-  const failed = status === 'error';
+  // Jump to latest leaves once the view reaches the end, as a reply's follow can bring it there with focus on it.
+  const wasAway = React.useRef(away);
+  React.useLayoutEffect(() => {
+    const left = wasAway.current && !away;
+    wasAway.current = away;
+    if (left && (document.activeElement === document.body || !document.activeElement)) focusComposer();
+  }, [away]);
+
+  const lastAssistant = reply?.id;
+  const offer = suggestions?.length && onSend
+    ? (
+      <ul className="ld-chat-suggestions" aria-label={l.suggestions}>
+        {suggestions.map((s) => <li key={s}><Button size="sm" variant="tinted" onClick={() => { send(s); focusComposer(); }}>{s}</Button></li>)}
+      </ul>
+    )
+    : null;
 
   return (
     <div className={cn('ld-chat', className)} data-status={status}>
@@ -406,15 +556,18 @@ export function Chat(props: ChatProps) {
                   avatar={m.role === 'assistant' ? <Avatar name={assistant} src={assistantAvatar} alt="" className="ld-chat-avatar" /> : undefined}
                   time={time?.(m)}
                   live={busy && m.id === last?.id && m.role === 'assistant'}
-                  ending={m.id === lastAssistant && failed ? 'failed' : stopped.has(m.id) ? 'stopped' : undefined}
+                  ending={m.id === failedNow ? 'failed' : endings[m.id]}
                   headingLevel={headingLevel}
                   renderPart={renderPart}
+                  renderAfter={renderAfter}
+                  // Only the latest reply can still be answered: one the person has asked past reads as not answered.
+                  answerable={m.id === last?.id}
                   onApproval={onApproval}
                   actions={busy ? undefined : m.role === 'user'
                     ? (onSend ? [{ label: l.edit, onSelect: () => edit(m) }] : undefined)
                     : [
                         { label: l.copy, done: l.copied, onSelect: () => navigator.clipboard?.writeText(messageText(m)) },
-                        ...(onRetry && m.id === lastAssistant ? [{ label: l.retry, onSelect: () => { focusComposer(); void onRetry({ messageId: m.id }); } }] : []),
+                        ...(onRetry && m.id === lastAssistant ? [{ label: l.retry, onSelect: () => retry(m.id) }] : []),
                       ]}
                   labels={l}
                 />
@@ -425,45 +578,63 @@ export function Chat(props: ChatProps) {
                   <p className="ld-chat-thinking"><span>{l.thinking}</span><span className="ld-chat-dots"><span /><span /><span /></span></p>
                 </div>
               ) : null}
+              {keepSuggestions && !busy ? <div className="ld-chat-more">{offer}</div> : null}
             </div>
           ) : (
             <div className="ld-chat-empty">
               {empty}
-              {suggestions?.length && onSend ? (
-                <ul className="ld-chat-suggestions">
-                  {suggestions.map((s) => <li key={s}><Button size="sm" variant="tinted" onClick={() => { send(s); focusComposer(); }}>{s}</Button></li>)}
-                </ul>
-              ) : null}
+              {offer}
             </div>
           )}
-          {failed ? (
-            <div className="ld-chat-failure">
-              <StatusText tone="critical">{error?.message ? `${l.failed} ${error.message}` : l.failed}</StatusText>
-              {onRetry ? <Button size="sm" onClick={() => { focusComposer(); void onRetry({}); }}>{l.tryAgain}</Button> : null}
-            </div>
-          ) : null}
           <div ref={spacer} className="ld-chat-spacer" aria-hidden="true" />
         </div>
       </section>
       {away ? (
         <Button size="sm" variant="glass" className="ld-chat-latest" onClick={() => { toEnd(); focusComposer(); }}>{l.latest}</Button>
       ) : null}
-      <p role="status" className="ld-sr-only">{said}</p>
-      {onSend ? (
-        <ChatComposer
-          ref={composer}
-          value={draft}
-          onValueChange={setDraft}
-          busy={busy}
-          editing={!!editing}
-          onCancelEdit={() => { setEditing(undefined); setDraft(''); }}
-          onSend={send}
-          onStop={onStop ? stop : undefined}
-          attachments={attachments}
-          placeholder={`${l.message} ${assistant}…`}
-          labels={l}
-        />
-      ) : null}
+      {/* Escape backs out one layer per press anywhere here: an edit, then a held message, then the reply. */}
+      <div
+        className="ld-chat-foot"
+        onKeyDown={(e) => {
+          // Escape during IME composition belongs to the IME, which cancels the composition with it.
+          if (e.key !== 'Escape' || e.nativeEvent.isComposing || e.keyCode === 229 || e.defaultPrevented) return;
+          if (editing) { e.preventDefault(); setEditing(undefined); setDraft(''); }
+          else if (cancelHeld()) e.preventDefault();
+          else if (busy && onStop) { e.preventDefault(); stop(); }
+          // With nothing to back out of, Escape in the field is still the composer's: it never leaves the page, as a
+          // screen's back on Escape would, with the conversation.
+          else if (e.target === composer.current) e.preventDefault();
+        }}
+      >
+        <p role="status" className="ld-sr-only">{said}</p>
+        {failedNow ? (
+          <div className="ld-chat-failure">
+            <StatusText tone="critical">{reason ? l.failedBecause(reason) : l.failed}</StatusText>
+            {onRetry ? <Button size="sm" onClick={() => retry()}>{l.tryAgain}</Button> : null}
+          </div>
+        ) : null}
+        <p role="status" className={note ? 'ld-chat-note' : 'ld-chat-note ld-sr-only'}>{note}</p>
+        {held?.ready && !busy ? (
+          <Button size="sm" className="ld-chat-held" onClick={() => { send(held.text, held.files); focusComposer(); }}>{l.sendHeld(held.text)}</Button>
+        ) : null}
+        {onSend ? (
+          <ChatComposer
+            ref={composer}
+            value={draft}
+            onValueChange={setDraft}
+            busy={busy}
+            editing={!!editing}
+            onCancelEdit={() => { setEditing(undefined); setDraft(''); focusComposer(); }}
+            onSend={(text, files) => send(text, files, { edit: true })}
+            onStop={onStop ? stop : undefined}
+            escape={false}
+            holdWhileBusy
+            attachments={attachments}
+            placeholder={`${l.message} ${assistant}…`}
+            labels={l}
+          />
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -493,6 +664,9 @@ export interface ChatMessageProps {
   actions?: ChatMessageAction[];
   headingLevel?: 2 | 3 | 4 | 5;
   renderPart?: ChatProps['renderPart'];
+  renderAfter?: ChatProps['renderAfter'];
+  /** Whether its tool calls that wait can still be answered: false once the person has asked past it. Default `true`. */
+  answerable?: boolean;
   onApproval?: ChatProps['onApproval'];
   labels?: Partial<ChatLabels>;
 }
@@ -510,7 +684,7 @@ const clock = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-d
  * One message as an `<article>` named by its heading, the author and time. The person's words sit in a bubble at the
  * end of the line; a reply's parts follow its avatar in order, with runs of tool calls drawn as one list of steps.
  */
-export function ChatMessage({ message, author, avatar, time, live = false, ending, actions, headingLevel = 2, renderPart, onApproval, labels }: ChatMessageProps) {
+export function ChatMessage({ message, author, avatar, time, live = false, ending, actions, headingLevel = 2, renderPart, renderAfter, answerable = true, onApproval, labels }: ChatMessageProps) {
   const l = withLabels(chatLabels, labels);
   const H = `h${headingLevel}` as 'h2';
   const id = React.useId();
@@ -519,7 +693,7 @@ export function ChatMessage({ message, author, avatar, time, live = false, endin
   // Contiguous tool calls group into one list of steps.
   const groups: Array<{ key: string; tools?: ChatToolPart[]; part?: ChatPart }> = [];
   message.parts.forEach((part, i) => {
-    if (isToolPart(part) && renderPart?.(part, message) === undefined) {
+    if (isToolPart(part) && renderPart?.(part, message, { live }) === undefined) {
       const prev = groups.at(-1);
       if (prev?.tools) prev.tools.push(part);
       else groups.push({ key: `t${i}`, tools: [part] });
@@ -527,7 +701,7 @@ export function ChatMessage({ message, author, avatar, time, live = false, endin
   });
   const sources = message.parts.filter(isSourcePart);
   // A reply that waits for an Allow or a Deny isn't done, so it offers no Copy or Retry yet.
-  const waiting = message.parts.some((p) => isToolPart(p) && p.state === 'approval-requested');
+  const waiting = answerable && message.parts.some((p) => isToolPart(p) && p.state === 'approval-requested');
 
   return (
     <article className="ld-chat-msg" data-role={message.role} data-message-id={message.id} aria-labelledby={id} aria-busy={live || undefined}>
@@ -539,8 +713,8 @@ export function ChatMessage({ message, author, avatar, time, live = false, endin
           {time ? <> · <time dateTime={time.toISOString()}>{clock.format(time)}</time></> : null}
         </H>
         {groups.map(({ key, tools, part }) => {
-          if (tools) return <ChatSteps key={key} parts={tools} live={live} onApproval={onApproval} labels={l} />;
-          const custom = renderPart?.(part!, message);
+          if (tools) return <ChatSteps key={key} parts={tools} live={live} answerable={answerable} onApproval={onApproval} labels={l} />;
+          const custom = renderPart?.(part!, message, { live });
           if (custom !== undefined) return <React.Fragment key={key}>{custom}</React.Fragment>;
           if (isTextPart(part!)) return mine
             ? <p key={key} className="ld-chat-text">{part.text}</p>
@@ -556,6 +730,7 @@ export function ChatMessage({ message, author, avatar, time, live = false, endin
           </div>
         ) : null}
         </div>
+        {renderAfter?.(message, { live })}
         {ending ? <p className="ld-chat-ending">{ending === 'stopped' ? l.stopped : l.failed}</p> : null}
         {actions?.length && !live && !waiting ? <MessageActions actions={actions} gist={gist(message)} /> : null}
       </div>
@@ -641,16 +816,21 @@ export interface ChatStepsProps {
   parts: ChatToolPart[];
   /** Whether the reply is still streaming, so a call without output is running. */
   live?: boolean;
+  /** Whether a call that waits can still be answered: false once the person has asked past its reply. Default `true`. */
+  answerable?: boolean;
   onApproval?: ChatProps['onApproval'];
   labels?: Partial<ChatLabels>;
 }
 
-/** A tool call's state in words, with the tone its StatusText takes. */
-function stateOf(part: ChatToolPart, live: boolean, l: ChatLabels): { word: string; tone: StatusTone } {
+/**
+ * A tool call's state in words, with the tone its StatusText takes. A call that waits on a reply the person has asked
+ * past (`answerable` false) reads as not answered.
+ */
+function stateOf(part: ChatToolPart, live: boolean, answerable: boolean, l: ChatLabels): { word: string; tone: StatusTone } {
   switch (part.state) {
     case 'input-streaming': return { word: l.tool.preparing, tone: 'neutral' };
     case 'input-available': return { word: live ? l.tool.running : l.tool.waiting, tone: 'neutral' };
-    case 'approval-requested': return { word: l.tool.needsYou, tone: 'caution' };
+    case 'approval-requested': return answerable ? { word: l.tool.needsYou, tone: 'caution' } : { word: l.tool.unanswered, tone: 'neutral' };
     case 'approval-responded': return part.approval?.approved ? { word: l.tool.allowed, tone: 'neutral' } : { word: l.tool.denied, tone: 'neutral' };
     case 'output-available': return { word: l.tool.done, tone: 'positive' };
     case 'output-error': return { word: l.tool.failed, tone: 'critical' };
@@ -662,28 +842,28 @@ function stateOf(part: ChatToolPart, live: boolean, l: ChatLabels): { word: stri
  * A run of tool calls as a list of steps. Each is one line, its verb, what it acted on and its state in words, which
  * opens to its input and output. A call that waits for the person asks right in the list, with Allow and Deny.
  */
-export function ChatSteps({ parts, live = false, onApproval, labels }: ChatStepsProps) {
+export function ChatSteps({ parts, live = false, answerable = true, onApproval, labels }: ChatStepsProps) {
   const l = withLabels(chatLabels, labels);
   return (
     <ol className="ld-chat-steps">
-      {parts.map((part) => <ChatStep key={part.toolCallId} part={part} live={live} onApproval={onApproval} labels={l} />)}
+      {parts.map((part) => <ChatStep key={part.toolCallId} part={part} live={live} answerable={answerable} onApproval={onApproval} labels={l} />)}
     </ol>
   );
 }
 
-function ChatStep({ part, live, onApproval, labels: l }: { part: ChatToolPart; live: boolean; onApproval?: ChatProps['onApproval']; labels: ChatLabels }) {
+function ChatStep({ part, live, answerable, onApproval, labels: l }: { part: ChatToolPart; live: boolean; answerable: boolean; onApproval?: ChatProps['onApproval']; labels: ChatLabels }) {
   const { verb, subject } = describeTool(part);
   const call = subject ? `${verb} ${subject}` : verb;
   /** The call as a question names it, its subject set apart: “Archive messages: 14 newsletters”. */
   const asked = subject ? `${verb}: ${subject}` : verb;
-  const { word, tone } = stateOf(part, live, l);
+  const { word, tone } = stateOf(part, live, answerable, l);
   const trigger = React.useRef<HTMLButtonElement>(null);
   // Answering takes the buttons away, so focus moves to the step, which then reads its new state.
   const answered = React.useRef(false);
   React.useEffect(() => {
     if (answered.current && part.state !== 'approval-requested') { answered.current = false; trigger.current?.focus(); }
   }, [part.state]);
-  const asking = part.state === 'approval-requested' && part.approval && onApproval;
+  const asking = part.state === 'approval-requested' && part.approval && answerable && onApproval;
   const hasBody = part.input !== undefined || part.output !== undefined || !!part.errorText;
   const answer = (approved: boolean) => {
     answered.current = true;
@@ -724,7 +904,10 @@ export interface ChatComposerProps {
   onValueChange: (value: string) => void;
   /** Sends the words and files. Return `false` to keep them in the composer. */
   onSend: (text: string, files?: FileList) => boolean | void;
-  /** Whether a reply is streaming: Send becomes Stop, and Escape stops it. */
+  /**
+   * Whether a reply is streaming: Send becomes Stop, and Escape stops it. With `holdWhileBusy`, text in the field
+   * still sends, through Enter or a Send beside Stop, for `onSend` to hold until the reply ends.
+   */
   busy?: boolean;
   onStop?: () => void;
   /** Whether the person is editing an earlier message, which shows a note and Cancel above the field. */
@@ -733,6 +916,13 @@ export interface ChatComposerProps {
   /** Whether it takes files, and which: `true`, or an `accept` list. Default `false`. */
   attachments?: boolean | string;
   placeholder?: string;
+  /**
+   * Whether text sent while a reply streams goes to `onSend`, for it to hold until the reply ends, with a Send beside
+   * Stop. Chat passes `true`. Default `false`: while busy, Enter and Send do nothing.
+   */
+  holdWhileBusy?: boolean;
+  /** Whether Escape cancels an edit or stops the reply. Chat passes `false` and handles Escape around the composer. Default `true`. */
+  escape?: boolean;
   labels?: Partial<ChatLabels>;
   ref?: React.Ref<HTMLTextAreaElement>;
 }
@@ -742,10 +932,16 @@ export interface ChatComposerProps {
  * stops it. Enter sends and Shift+Enter starts a new line, except while an input method composes. Files can be attached
  * with a button or dropped on it.
  */
-export function ChatComposer({ value, onValueChange, onSend, busy = false, onStop, editing, onCancelEdit, attachments = false, placeholder, labels, ref }: ChatComposerProps) {
+export function ChatComposer({ value, onValueChange, onSend, busy = false, onStop, editing, onCancelEdit, attachments = false, placeholder, escape = true, holdWhileBusy = false, labels, ref }: ChatComposerProps) {
   const l = withLabels(chatLabels, labels);
   const id = React.useId();
   const picker = React.useRef<HTMLInputElement>(null);
+  const field = React.useRef<HTMLTextAreaElement>(null);
+  const setField = (el: HTMLTextAreaElement | null) => {
+    field.current = el;
+    if (typeof ref === 'function') ref(el);
+    else if (ref) ref.current = el;
+  };
   const [files, setFiles] = React.useState<File[]>([]);
   const fileList = () => {
     if (!files.length) return undefined;
@@ -754,10 +950,12 @@ export function ChatComposer({ value, onValueChange, onSend, busy = false, onSto
     return t.files;
   };
   const submit = () => {
-    if (busy) return;
+    if ((busy && !holdWhileBusy) || (!value.trim() && !files.length)) return;
     if (onSend(value, fileList()) === false) return;
     onValueChange('');
     setFiles([]);
+    // While a reply streams, the Send beside Stop leaves with the text it sent: focus goes back to the field.
+    if (document.activeElement !== field.current) field.current?.focus();
   };
   const add = (list: FileList | null) => { if (list?.length) setFiles((prev) => [...prev, ...Array.from(list)]); };
   return (
@@ -767,7 +965,7 @@ export function ChatComposer({ value, onValueChange, onSend, busy = false, onSto
       onDragOver={attachments ? (e) => e.preventDefault() : undefined}
       onDrop={attachments ? (e) => { e.preventDefault(); add(e.dataTransfer.files); } : undefined}
       onKeyDown={(e) => {
-        if (e.key !== 'Escape' || e.nativeEvent.isComposing) return;
+        if (!escape || e.key !== 'Escape' || e.nativeEvent.isComposing || e.keyCode === 229) return;
         if (editing) { e.preventDefault(); onCancelEdit?.(); } else if (busy && onStop) { e.preventDefault(); onStop(); }
       }}
     >
@@ -792,7 +990,7 @@ export function ChatComposer({ value, onValueChange, onSend, busy = false, onSto
         ) : null}
         <label htmlFor={`${id}-field`} className="ld-sr-only">{l.message}</label>
         <textarea
-          ref={ref}
+          ref={setField}
           id={`${id}-field`}
           className="ld-chat-field"
           rows={1}
@@ -812,6 +1010,7 @@ export function ChatComposer({ value, onValueChange, onSend, busy = false, onSto
               <input ref={picker} type="file" multiple hidden accept={typeof attachments === 'string' ? attachments : undefined} onChange={(e) => { add(e.currentTarget.files); e.currentTarget.value = ''; }} />
             </>
           ) : null}
+          {busy && holdWhileBusy && (value.trim() || files.length) ? <Button type="submit" variant="tinted" icon={<ArrowUp />} aria-label={l.send} /> : null}
           <Button
             type={busy ? 'button' : 'submit'}
             variant="filled"
