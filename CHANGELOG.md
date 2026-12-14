@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.10.0
+
+Chat, a conversation block on the AI SDK's useChat() with the json-render chat built on it, a copy button on code
+blocks, code for each Agent actions pattern, an icon pack, and fixes to InboxFlow, SegmentedControl and DataTable. The
+registry for this release is `https://lede.cloudcompute.com/r/v0.10.0/{name}.json`.
 
 ### Added
 
