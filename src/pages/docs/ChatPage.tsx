@@ -1,7 +1,8 @@
 import { useSearchParams } from 'react-router';
 import { PageHeader } from '@lede/blocks/page-header';
 import { Chat } from '@lede/blocks/chat';
-import { CHAT_SUGGESTIONS, useScriptedChat } from '@/data/chat-script';
+import { Button } from '@lede/button';
+import { CHAT_PREVIEW, CHAT_SUGGESTIONS, useScriptedChat } from '@/data/chat-script';
 import { CodeExample } from './CodeExample';
 import { Live, ReferenceLinks } from './twin';
 
@@ -62,6 +63,26 @@ export function ChatDemo({ speed }: { speed?: number }) {
   );
 }
 
+/** A short chat that already holds one exchange, for the Blocks page. It answers like the demo. */
+export function ChatPreview() {
+  const chat = useScriptedChat({ initial: CHAT_PREVIEW });
+  return (
+    <div className="docs-chat-demo docs-chat-preview">
+      <Chat
+        assistant="Daybook"
+        messages={chat.messages}
+        status={chat.status}
+        error={chat.error}
+        onSend={chat.sendMessage}
+        onStop={chat.stop}
+        onRetry={chat.regenerate}
+        onApproval={chat.addToolApprovalResponse}
+        headingLevel={3}
+      />
+    </div>
+  );
+}
+
 export function ChatPage() {
   const [params] = useSearchParams();
   const speed = params.has('speed') ? Number(params.get('speed')) : undefined;
@@ -72,7 +93,8 @@ export function ChatPage() {
 
       <section aria-labelledby="chat-try" className="docs-section">
         <h2 id="chat-try" className="text-title-3">Try it</h2>
-        <p className="docs-intro">The replies here come from a script that streams like a model, with the same messages and status <code>useChat()</code> gives.</p>
+        <p className="docs-intro">The replies here come from a script that streams like a model, with the same messages and status <code>useChat()</code> gives. The full demo gives the chat the whole window, as an app that is only a chat would.</p>
+        <div><Button variant="tinted" href="/blocks/chat/demo">Open the full demo</Button></div>
         <Live><ChatDemo speed={speed} /></Live>
       </section>
 

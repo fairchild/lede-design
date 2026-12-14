@@ -23,6 +23,7 @@ import { ChatPage } from '@/pages/docs/ChatPage';
 import { DataTableItemPage } from '@/pages/docs/DataTableItemPage';
 import { SidebarExample } from '@/pages/layouts/SidebarExample';
 import { WorkbenchExample } from '@/pages/layouts/WorkbenchExample';
+import { ChatFullDemo } from '@/pages/docs/ChatFullDemo';
 import { AppLayout } from '@/pages/app/AppLayout';
 import { TodayPage } from '@/pages/app/TodayPage';
 import { InboxPage } from '@/pages/app/InboxPage';
@@ -161,6 +162,7 @@ const routes = () => createBrowserRouter(
         },
         { path: 'layouts/sidebar', element: <SidebarExample />, handle: { title: 'Full page with left bar' } },
         { path: 'layouts/workbench', element: <WorkbenchExample />, handle: { title: 'Three panels with top bar' } },
+        { path: 'blocks/chat/demo', element: <ChatFullDemo />, handle: { title: 'Chat demo' } },
         ...(FIXTURES ? [
           { path: 'fixtures/workbench-hydrate', lazy: load(() => import('@/pages/fixtures/WorkbenchHydrate'), 'WorkbenchHydrate'), handle: { title: 'Workbench hydration' } },
           { path: 'fixtures/workbench-controlled', lazy: load(() => import('@/pages/fixtures/WorkbenchControlled'), 'WorkbenchControlled'), handle: { title: 'Workbench, controlled' } },

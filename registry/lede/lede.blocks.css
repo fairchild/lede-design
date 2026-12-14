@@ -474,6 +474,8 @@ button.ld-back { background: none; border: 0; font-family: inherit; font-weight:
 .ld-chat-actions { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-inline-start: calc(-1 * var(--space-2)); }
 .ld-chat-msg[data-role="user"] .ld-chat-actions { margin-inline: 0 calc(-1 * var(--space-2)); }
 .ld-chat-actions .ld-btn-plain { color: var(--muted-foreground); }
+/* A short word such as Edit is narrower than a press; the button grows to the density's hit size, which is 44px in touch. */
+.ld-chat-actions .ld-btn { min-width: var(--size-hit-absolute-min); }
 .ld-chat-image { max-width: 100%; height: auto; border-radius: var(--radius-md); }
 .ld-chat-file { justify-self: start; padding: var(--space-1) var(--space-3); border-radius: var(--radius-capsule); background: var(--fill-control); color: var(--foreground); font-size: var(--text-footnote-size); line-height: var(--text-footnote-line-height); overflow-wrap: anywhere; }
 .ld-chat-sources { display: grid; gap: var(--space-1); font-size: var(--text-footnote-size); line-height: var(--text-footnote-line-height); }

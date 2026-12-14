@@ -201,9 +201,15 @@ export const ARRIVALS: Arrival[] = [
   {
     route: '/blocks/chat', arrival: h1('Chat'),
     via: { from: '/blocks', link: link('Chat guide and live demo'), back: link('Chat guide and live demo') },
-    tabs: [{ role: 'region', name: 'Conversation' }],
+    tabs: [link('Open the full demo', main)],
     shiftTab: link('Blocks', main),
     escape: { url: /\/blocks$/, target: link('Chat guide and live demo') },
+  },
+  {
+    route: '/blocks/chat/demo', arrival: h1('Chat demo'),
+    via: { from: '/blocks/chat', link: link('Open the full demo', main), back: link('Open the full demo', main) },
+    tabs: [{ role: 'region', name: 'Conversation' }],
+    shiftTab: link('Chat', main),
   },
   {
     route: '/blocks/data-table#dt-server', arrival: h2('Server mode'),

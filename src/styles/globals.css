@@ -92,6 +92,11 @@ html, body { margin: 0; background: var(--background-grouped); color: var(--fore
 .docs-demo-col { display: grid; gap: var(--space-4); align-items: stretch; }
 /* The Chat guide's live chat: Chat fills its parent, so the demo gives it a window's worth of height. */
 .docs-chat-demo { height: min(44rem, 80dvh); border-radius: var(--radius-xl); background: var(--background-grouped); box-shadow: inset 0 0 0 1px var(--border); }
+.docs-chat-preview { height: min(28rem, 70dvh); }
+.docs-buttons { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+/* The full demo: a header over the chat, which fills the rest of the window and scrolls inside itself. */
+.docs-chat-full { display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); height: 100dvh; }
+.docs-chat-full > .ld-page-header { width: 100%; max-width: var(--layout-message-max-width); box-sizing: border-box; margin: 0 auto; padding: var(--space-4) var(--space-4) 0; }
 .docs-page-demo { border: 0.5px solid var(--border); border-radius: var(--radius-lg); background: var(--background-grouped); }
 .docs-theme-panel { display: grid; gap: var(--space-4); padding: var(--space-4); border-radius: var(--radius-lg); }
 /* Code examples: one surface, the Disclosure's card, so a syntax color is measured against one background. */
