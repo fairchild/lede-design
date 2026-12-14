@@ -43,7 +43,12 @@ return <Chat messages={messages} status={status} error={error} onSend={sendMessa
 
 See the [Chat guide](/blocks/chat) for tools and approvals.`;
 
+const LEFT_THIS_WEEK = 'You have **4 meetings** left, and Thursday afternoon is the busiest: the launch sync runs straight into the venue walkthrough.';
+const CALENDAR = { range: 'Tue Dec 8 – Fri Dec 11', calendar: 'Work' };
+
 export const CHAT_SCRIPT: Reply[] = [
+  // The Blocks page's preview question, so Retry and Edit there give the answer it started with.
+  { match: /left on my calendar/i, steps: [{ tool: 'getCalendar', input: CALENDAR, output: { events: 4, busiest: 'Thursday afternoon' } }, { text: LEFT_THIS_WEEK }] },
   { match: /fail/i, failsOnce: true, steps: [{ text: 'This reply fails partway through the first time, so you can see the error state. Try again answers it in full.' }] },
   {
     match: /week|calendar|meeting/i,
@@ -70,6 +75,19 @@ export const CHAT_SCRIPT: Reply[] = [
 ];
 
 export const CHAT_SUGGESTIONS = ['How’s my week?', 'How do I install the chat?', 'Archive my old newsletters', 'Fail once'];
+
+/** A finished exchange to start from, for a preview that shows a reply before anyone asks. */
+export const CHAT_PREVIEW: ChatMessageData[] = [
+  { id: 'preview-u1', role: 'user', parts: [{ type: 'text', text: 'What’s left on my calendar this week?' }] },
+  {
+    id: 'preview-a1',
+    role: 'assistant',
+    parts: [
+      { type: 'tool-getCalendar', toolCallId: 'preview-call-1', state: 'output-available', input: CALENDAR, output: { events: 4, busiest: 'Thursday afternoon' } },
+      { type: 'text', text: LEFT_THIS_WEEK, state: 'done' },
+    ] as ChatPart[],
+  },
+];
 
 let ids = 0;
 const nextId = (prefix: string) => `${prefix}-${++ids}`;

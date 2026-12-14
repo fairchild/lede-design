@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useSearchParams } from 'react-router';
+import { useLocation, useSearchParams } from 'react-router';
 import { readView, useSetViewParams } from '@/view-params';
 
 /**
@@ -29,12 +29,14 @@ export function useSetLook() {
 export function LookSwitcher() {
   const look = useLook();
   const setLook = useSetLook();
+  // A page whose composer sits at the bottom of the window gets the picker at the top, so it never covers Send.
+  const top = useLocation().pathname.endsWith('/blocks/chat/demo');
   const params = typeof window === 'undefined' ? null : new URLSearchParams(location.search);
   if (!params || params.get('chrome') === '0' || (!import.meta.env.DEV && look === 'lede' && !params.has('look'))) return null;
   return (
     <label
       style={{
-        position: 'fixed', insetInlineEnd: 12, insetBlockEnd: 12, zIndex: 2147483000, display: 'flex', gap: 6, alignItems: 'center',
+        position: 'fixed', insetInlineEnd: 12, [top ? 'insetBlockStart' : 'insetBlockEnd']: 12, zIndex: 2147483000, display: 'flex', gap: 6, alignItems: 'center',
         padding: '6px 10px', background: '#111', color: '#fff', font: '12px system-ui, sans-serif', borderRadius: 8, boxShadow: '0 4px 14px rgba(0,0,0,.3)',
       }}
     >

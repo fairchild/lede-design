@@ -190,6 +190,37 @@ test.describe('Chat', () => {
   });
 });
 
+test.describe('Chat full demo', () => {
+  test('the chat fills the window under its header, the page itself never scrolls, and suggestions stay after a reply', async ({ page }) => {
+    await page.goto('/blocks/chat/demo?speed=0');
+    const demo = page.locator('.docs-chat-full');
+    await expect(page.getByRole('heading', { level: 1, name: 'Chat demo' })).toBeFocused();
+    await demo.getByRole('button', { name: 'How’s my week?' }).click();
+    await expect(demo.locator('.ld-chat')).toHaveAttribute('data-status', 'ready', { timeout: 20_000 });
+    await expect(demo.getByRole('region', { name: 'Conversation' }).getByRole('article', { name: 'Daybook' }).getByRole('table')).toContainText('Venue walkthrough');
+    await expect(demo.getByRole('button', { name: 'Archive my old newsletters' })).toBeVisible();
+    const fit = await page.evaluate(() => {
+      const foot = document.querySelector('.docs-chat-full .ld-chat-foot')!.getBoundingClientRect();
+      return { pageScrolls: document.documentElement.scrollHeight > innerHeight + 1, gap: Math.round(innerHeight - foot.bottom) };
+    });
+    expect(fit).toEqual({ pageScrolls: false, gap: 0 });
+    // Escape anywhere in the chat keeps the page, and the conversation with it.
+    await demo.getByRole('region', { name: 'Conversation' }).focus();
+    await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(/\/blocks\/chat\/demo/);
+  });
+
+  test('the Blocks page shows a chat with an exchange in it, which answers a new question', async ({ page }) => {
+    await page.goto('/blocks');
+    const preview = page.locator('.docs-chat-preview');
+    await expect(preview.getByRole('article', { name: 'Daybook' })).toContainText('4 meetings');
+    await preview.getByRole('textbox', { name: 'Message' }).fill('How do I install the chat?');
+    await preview.getByRole('textbox', { name: 'Message' }).press('Enter');
+    await expect(preview.getByRole('article', { name: 'Daybook' }).last()).toContainText('npx shadcn@latest add @lede/chat', { timeout: 20_000 });
+    await expect(page.getByRole('link', { name: 'Open the full demo' })).toHaveAttribute('href', '/blocks/chat/demo');
+  });
+});
+
 // Markdown as models write it, the cases that once hung the parser or drew the wrong block.
 test.describe('ChatMarkdown', () => {
   test('reads what models write, and text that is still arriving', () => {

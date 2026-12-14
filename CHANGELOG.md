@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **A full-screen Chat demo** at `/blocks/chat/demo`: the chat fills the window under a header, as in an app that is
+  only a chat, with attachments and suggestions that stay. The Chat guide and the Blocks page link to it, and the Blocks
+  page now shows a live chat that already holds one exchange.
+
+### Fixed
+
+- **Chat's message actions reach the density's hit size.** A short one, such as Edit, was 40px wide in the touch
+  density, under its 44px.
+
 ## 0.10.0
 
 Chat, a conversation block on the AI SDK's useChat() with the json-render chat built on it, a copy button on code
