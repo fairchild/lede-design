@@ -536,8 +536,11 @@ span.ld-chat-chevron { width: calc(var(--size-chevron) / 2); }
   .ld-chat-dots span { animation: ld-chat-pulse var(--duration-pulse) var(--ld-ease) infinite alternate; }
   .ld-chat-dots span:nth-child(2) { animation-delay: var(--duration-quick); }
   .ld-chat-dots span:nth-child(3) { animation-delay: calc(2 * var(--duration-quick)); }
-  .ld-chat-shimmer { animation: ld-chat-pulse var(--duration-pulse) var(--ld-ease) infinite alternate; }
+  /* A running step's words pulse between foreground and muted-foreground, never through an opacity, so the text keeps
+     its contrast at every frame. The dots carry no words, so they fade. */
+  .ld-chat-shimmer { animation: ld-chat-shimmer var(--duration-pulse) var(--ld-ease) infinite alternate; }
   @keyframes ld-chat-pulse { from { opacity: 1; } to { opacity: var(--opacity-pulse); } }
+  @keyframes ld-chat-shimmer { from { color: var(--foreground); } to { color: var(--muted-foreground); } }
 }
 
 .ld-chat-empty { display: grid; gap: var(--space-4); justify-items: start; padding-block: var(--space-6); }
