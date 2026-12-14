@@ -11,10 +11,10 @@ import { test, expect } from '@playwright/test';
 test.skip(({ isMobile }) => isMobile, 'No browser: one project is enough.');
 
 const PIN = {
-  version: '0.1.0',
-  commit: '42a59fb57845643368012a6f05a0063716dfdefe',
+  version: '0.2.0',
+  commit: 'b7368bfc42a7bbd8782a461aae5ad40658c4bae1',
   /** registry/lede/blocks/server-rows-store.ts ↔ src/server-rows-store.ts, all but the import lines. */
-  store: 'ef13abec34101e019dc1b9a94176f5e9727b35cc2e78a3daf2009d439b1b1de7',
+  store: '2641077d3fe35a0359273f1da76b0a83e5d7187f182abe40ba9905736d8e8ba1',
   /** The shared types and two selection functions in use-data-table.ts ↔ src/types.ts and src/selection.ts, as code. */
   shared: 'eb4ee6ba98850e5ab92c081f74c870aac939e457ecdb118201e8011285e3e81f',
 };

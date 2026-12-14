@@ -1,23 +1,11 @@
 # Changelog
 
-## Unreleased
-
-### Added
-
-- **A full-screen Chat demo** at `/blocks/chat/demo`: the chat fills the window under a header, as in an app that is
-  only a chat, with attachments and suggestions that stay. The Chat guide and the Blocks page link to it, and the Blocks
-  page now shows a live chat that already holds one exchange.
-
-### Fixed
-
-- **Chat's message actions reach the density's hit size.** A short one, such as Edit, was 40px wide in the touch
-  density, under its 44px.
-
 ## 0.10.0
 
-Chat, a conversation block on the AI SDK's useChat() with the json-render chat built on it, a copy button on code
-blocks, code for each Agent actions pattern, an icon pack, and fixes to InboxFlow, SegmentedControl and DataTable. The
-registry for this release is `https://lede.cloudcompute.com/r/v0.10.0/{name}.json`.
+Chat, a conversation block on the AI SDK's useChat() with a full-screen demo and the json-render chat built on it, a
+copy button on code blocks, code for each Agent actions pattern, an icon pack, `maxViews` for server tables on
+table-core 0.2.0, and fixes to server tables, InboxFlow, SegmentedControl and DataTable. The registry for this release
+is `https://lede.cloudcompute.com/r/v0.10.0/{name}.json`.
 
 ### Added
 
@@ -50,6 +38,12 @@ registry for this release is `https://lede.cloudcompute.com/r/v0.10.0/{name}.jso
   again.
 - **The Agent actions page has code for each pattern**, under each example, and it builds as `agent-actions.md` and
   is listed in `llms.txt`, so an agent building with Lede can read its rules.
+- **A full-screen Chat demo** at `/blocks/chat/demo`: the chat fills the window under a header, as in an app that is
+  only a chat, with attachments and suggestions that stay. The Chat guide and the Blocks page link to it, and the Blocks
+  page now shows a live chat that already holds one exchange.
+- **`useServerRows` takes `maxViews`**: how many views (a sort, filter and page size) keep their pages, counting the
+  one on screen. The default is 20, and a view past that is fetched again when it comes back, where the cache kept every
+  view before. `maxViews: Infinity` keeps them all. The store follows `@fairchild/table-core` 0.2.0.
 
 ### Fixed
 
@@ -60,6 +54,12 @@ registry for this release is `https://lede.cloudcompute.com/r/v0.10.0/{name}.jso
   the options are there from the start. It's a default, not a choice, so `onValueChange` waits for the person.
 - **"Select all" in a DataTable with no `total` counts its selection as a lower bound**, such as "20+ selected", since
   the rows past the page are unknown. It used to show the rows on the page as an exact count.
+- **Chat's message actions reach the density's hit size.** A short one, such as Edit, was 40px wide in the touch
+  density, under its 44px.
+- **A server table with no total finds the end of its list in a few requests, without showing deleted rows**
+  ([#17](https://github.com/fairchild/lede-design/issues/17)): after a link past the end, the walk back counts only
+  pages fetched within `staleAfter`, and shows no stale page it passes through, as current or previous, until its new
+  copy arrives. After a failed refresh, saved pages bound it until a fetch works again.
 
 ## 0.9.1-rc.1
 
