@@ -40,7 +40,7 @@ export interface InboxNotice {
   id: string | number;
   text: string;
   /**
-   * A mark before the text, such as `<AgentGlyph />` when an agent took the action: “The assistant archived 14
+   * An `<svg>` or `<img>` before the text, such as `<AgentGlyph />` when an agent took the action: “The assistant archived 14
    * messages.” Hidden from assistive tech, so the text says who acted.
    */
   icon?: React.ReactNode;
@@ -309,8 +309,8 @@ function Notice({ notice, onUse }: { notice?: InboxNotice; onUse: (button: HTMLB
   const { action } = notice;
   return (
     <p key={notice.id} className="ld-inbox-notice">
-      {notice.icon ? <span className="ld-inbox-notice-icon" aria-hidden="true">{notice.icon}</span> : null}
-      <span>{notice.text}</span>
+      {/* The icon goes inside the text's span, so it wraps with the words rather than holding a line of its own. */}
+      <span>{notice.icon ? <span className="ld-inbox-notice-icon" aria-hidden="true">{notice.icon}</span> : null}{notice.text}</span>
       {action ? <Button variant="plain" onClick={(e) => onUse(e.currentTarget, action.onSelect)}>{action.label}</Button> : null}
     </p>
   );

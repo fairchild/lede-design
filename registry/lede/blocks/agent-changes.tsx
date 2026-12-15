@@ -83,7 +83,7 @@ export interface AgentChangesProps {
   /** Where the changes stand. It sets the edge, the state word and the spark's color. */
   state: AgentChangesState;
   /**
-   * The agent's own mark in place of the spark, for a product with more than one agent: an icon, or an `<img>` of its
+   * The agent's own mark in place of the spark, for a product with more than one agent: an `<svg>` icon, or an `<img>` of its
    * avatar, which fills the badge. It's hidden from assistive tech, since the title names who acted.
    */
   icon?: React.ReactNode;
@@ -179,7 +179,7 @@ export function AgentChanges(props: AgentChangesProps) {
     >
       <p className="ld-sr-only" role="status" aria-live="polite">{said}</p>
       <div className="ld-agent-head">
-        <span className="ld-agent-badge" aria-hidden="true">{props.icon ?? <AgentGlyph />}</span>
+        <span className="ld-agent-badge" aria-hidden="true">{props.icon || <AgentGlyph />}</span>
         <div className="ld-agent-text">
           <H ref={titleRef} id={titleId} aria-describedby={summaryId} tabIndex={-1} className="ld-agent-title">{props.title}</H>
           <p id={summaryId} className="ld-agent-summary">
@@ -272,7 +272,7 @@ export interface AgentMarkProps {
   by?: string;
   /** The value before the change, so the person can judge it without opening anything. */
   was?: React.ReactNode;
-  /** The agent's own icon in place of the spark, at the size of the text. Hidden from assistive tech, as `by` names it. */
+  /** The agent's own `<svg>` icon or `<img>` in place of the spark, at the size of the text. Hidden from assistive tech, as `by` names it. */
   icon?: React.ReactNode;
   /** Words to use in place of the English defaults in `agentMarkLabels`. */
   labels?: Partial<AgentMarkLabels>;
