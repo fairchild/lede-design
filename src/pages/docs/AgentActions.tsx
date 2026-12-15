@@ -3,6 +3,8 @@ import { PageHeader } from '@lede/blocks/page-header';
 import { AgentChanges, AgentMark, type AgentChange, type AgentChangesState } from '@lede/blocks/agent-changes';
 import { ListGroup, ListRow } from '@lede/list';
 import { Button } from '@lede/button';
+import { CodeExample } from './CodeExample';
+import { Live, ReferenceLinks } from './twin';
 
 /* How a screen shows what an agent did, proposes or needs a person for. The Blocks page links here. */
 
@@ -116,6 +118,62 @@ function DraftsDemo() {
   );
 }
 
+/* The code beside each pattern: the site shows it under the live example, and the Markdown build keeps it alone. */
+const IMPORT = "import { AgentChanges, AgentMark, type AgentChange, type AgentChangesState } from '@/components/lede/blocks/agent-changes';";
+
+const DONE_CODE = `${IMPORT}
+
+// An async onSelect holds the block busy (aria-busy, its actions aria-disabled) until it settles.
+function Archived({ archived, unarchive }: { archived: AgentChange[]; unarchive: () => Promise<void> }) {
+  const [state, setState] = React.useState<AgentChangesState>('applied');
+  return (
+    <AgentChanges
+      title={state === 'applied' ? \`\${archived.length} archived by the assistant\` : \`\${archived.length} messages back in the Inbox\`}
+      state={state}
+      summary="Newsletters older than a week"
+      changes={archived}
+      actions={state === 'applied' ? [{ label: 'Undo', onSelect: async () => { await unarchive(); setState('undone'); } }] : []}
+    />
+  );
+}`;
+
+const PROPOSED_CODE = `${IMPORT}
+
+// The agent staged the changes; the person applies or discards them. Each changed row then carries AgentMark.
+<AgentChanges
+  title={state === 'proposed' ? '3 changes from the assistant' : '3 settings changed by the assistant'}
+  state={state}
+  summary={state === 'proposed' ? 'You asked for fewer interruptions' : 'You can undo this until you leave Settings'}
+  changes={settings.map((s) => ({ id: s.id, title: s.title, before: s.from, after: s.to }))}
+  defaultOpen
+  actions={state === 'proposed'
+    ? [{ label: 'Apply 3 changes', tone: 'primary', onSelect: apply }, { label: 'Discard', onSelect: discard }]
+    : [{ label: 'Undo', onSelect: undo }]}
+/>
+<ListRow title="Email digest" subtitle={<AgentMark was="Every message" />} value="Daily at 8 AM" />`;
+
+const NEEDS_CODE = `${IMPORT}
+
+// A step only a person may take: its action asks in an AlertDialog before onSelect runs.
+<AgentChanges
+  title="The assistant wants to delete 2 drafts"
+  state="needs-you"
+  summary="Deleting can’t be undone, so it waits for you"
+  changes={drafts}
+  actions={[
+    {
+      label: 'Delete 2 drafts…', tone: 'critical', onSelect: deleteDrafts,
+      confirm: { title: 'Delete 2 drafts?', description: 'You can’t undo this.', confirmLabel: 'Delete' },
+    },
+    { label: 'Keep them', onSelect: keep },
+  ]}
+/>`;
+
+const MARKS_CODE = `import { AgentMark } from '@/components/lede/blocks/agent-changes';
+
+// In a row's subtitle, or under a field: the old value, and who changed it ("the assistant" unless \`by\` says otherwise).
+<ListRow title="Team sync" subtitle={<AgentMark was="Tue 10 AM" />} value="Wed 2 PM" />`;
+
 const STATES: [AgentChangesState, string, string][] = [
   ['proposed', '2 meetings to move, from the assistant', 'To clear Thursday afternoon'],
   ['needs-you', 'The assistant wants to cancel Friday’s standup', 'It sends a note to 6 people, so it waits for you'],
@@ -143,31 +201,40 @@ export function AgentActions() {
         the list, with the state in words and the person’s next step beside it. Every look draws it, and it reads the same
         to an agent as to a person: a named region, a heading and buttons that say what they act on.
       </p>
-      <div><Button variant="tinted" href="/agent-actions/demo">Try the demo: an assistant tidies Daybook</Button></div>
+      <ReferenceLinks items={['agent-changes']}>
+        <div><Button variant="tinted" href="/agent-actions/demo">Try the demo: an assistant tidies Daybook</Button></div>
+      </ReferenceLinks>
 
       <section aria-labelledby="aa-done" className="docs-section">
         <h2 id="aa-done" className="text-title-3">Done, with Undo</h2>
         <p className="docs-intro">The agent acted. The line says what it did, the list says to what, and Undo puts it back. When Undo takes its button away, focus moves to the title, which reads the new state.</p>
         <div className="docs-demo-col">
-          <ArchivedDemo />
-          <ListGroup title="Messages" headingLevel={3} summary="3 unread">
-            <ListRow title="Venue for the offsite" subtitle="Hana Sato · Harbor Hall can take us on the 12th" value="9:41 AM" />
-            <ListRow title="Invoice 2291" subtitle="Acme Supply · Due Friday, December 11" value="8:02 AM" />
-            <ListRow title="Quarterly review" subtitle="Sam Rivera · Notes from Tuesday, and two decisions" value="Yesterday" />
-          </ListGroup>
+          <Live>
+            <ArchivedDemo />
+            <ListGroup title="Messages" headingLevel={3} summary="3 unread">
+              <ListRow title="Venue for the offsite" subtitle="Hana Sato · Harbor Hall can take us on the 12th" value="9:41 AM" />
+              <ListRow title="Invoice 2291" subtitle="Acme Supply · Due Friday, December 11" value="8:02 AM" />
+              <ListRow title="Quarterly review" subtitle="Sam Rivera · Notes from Tuesday, and two decisions" value="Yesterday" />
+            </ListGroup>
+          </Live>
+          <CodeExample label="Code for a change made, with Undo" language="tsx" code={DONE_CODE} />
         </div>
       </section>
 
       <section aria-labelledby="aa-proposed" className="docs-section">
         <h2 id="aa-proposed" className="text-title-3">Proposed, waiting to apply</h2>
         <p className="docs-intro">The agent staged changes and the person applies them. Once applied, each row it changed carries AgentMark with its old value.</p>
-        <SettingsDemo />
+        <Live><SettingsDemo /></Live>
+        <CodeExample label="Code for a proposal" language="tsx" code={PROPOSED_CODE} />
       </section>
 
       <section aria-labelledby="aa-needs" className="docs-section">
         <h2 id="aa-needs" className="text-title-3">Needs you</h2>
         <p className="docs-intro">A step the agent may propose and only a person may take, such as one that can’t be undone. Its action asks in an AlertDialog first.</p>
-        <div className="docs-demo-col"><DraftsDemo /></div>
+        <div className="docs-demo-col">
+          <Live><DraftsDemo /></Live>
+          <CodeExample label="Code for a step that needs a person" language="tsx" code={NEEDS_CODE} />
+        </div>
       </section>
 
       <section aria-labelledby="aa-states" className="docs-section">
@@ -182,11 +249,14 @@ export function AgentActions() {
         <h2 id="aa-marks" className="text-title-3">Changed-by marks</h2>
         <p className="docs-intro">AgentMark sits where the change happened, in a row’s subtitle or under a field, with the old value, so nothing needs opening to judge it.</p>
         <div className="docs-demo-col">
-          <ListGroup title="This week" headingLevel={3}>
-            <ListRow title="Team sync" subtitle={<AgentMark was="Tue 10 AM" />} value="Wed 2 PM" />
-            <ListRow title="Design review" subtitle="Room 4 · 6 people" value="Thu 11 AM" />
-            <ListRow title="1:1 with Hana" subtitle={<AgentMark was="30 minutes" />} value="45 minutes" />
-          </ListGroup>
+          <Live>
+            <ListGroup title="This week" headingLevel={3}>
+              <ListRow title="Team sync" subtitle={<AgentMark was="Tue 10 AM" />} value="Wed 2 PM" />
+              <ListRow title="Design review" subtitle="Room 4 · 6 people" value="Thu 11 AM" />
+              <ListRow title="1:1 with Hana" subtitle={<AgentMark was="30 minutes" />} value="45 minutes" />
+            </ListGroup>
+          </Live>
+          <CodeExample label="Code for a changed-by mark" language="tsx" code={MARKS_CODE} />
         </div>
       </section>
 

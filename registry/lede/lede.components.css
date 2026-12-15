@@ -429,10 +429,11 @@
 .ld-row-action:focus-visible { outline-color: currentColor; outline-offset: calc(-2 * var(--stroke-ring)); }
 
 /* CodeBlock — `<figure>`, an optional `<figcaption>` and a `<pre><code>` that scrolls once it outgrows its box */
-.ld-code { margin: 0; min-width: 0; font-family: var(--font-sans); }
-.ld-code-title { margin-bottom: var(--space-1_5); padding: 0 var(--space-1); font-size: var(--text-footnote-size); line-height: var(--text-footnote-line-height); color: var(--muted-foreground); }
+/* A grid, so the copy button shares the code's cell and sits in its top corner without a wrapper or a measured offset. */
+.ld-code { isolation: isolate; display: grid; grid-template-areas: "caption" "code"; grid-template-columns: minmax(0, 1fr); margin: 0; min-width: 0; font-family: var(--font-sans); }
+.ld-code-title { grid-area: caption; margin-bottom: var(--space-1_5); padding: 0 var(--space-1); font-size: var(--text-footnote-size); line-height: var(--text-footnote-line-height); color: var(--muted-foreground); }
 .ld-code-pre {
-  margin: 0; padding: var(--space-3) var(--space-4); box-sizing: border-box; overflow: auto; overscroll-behavior: contain;
+  grid-area: code; margin: 0; padding: var(--space-3) var(--space-4); box-sizing: border-box; overflow: auto; overscroll-behavior: contain;
   max-height: var(--ld-code-max-height, var(--layout-code-max-height));
   border-radius: var(--radius-md); background: var(--muted); color: var(--foreground);
   font-family: var(--font-mono); font-size: var(--text-code-size); line-height: var(--text-code-line-height);
@@ -454,7 +455,23 @@
 .ld-ansi-bold { font-weight: var(--weight-semibold); }
 .ld-ansi-italic { font-style: italic; }
 .ld-ansi-underline { text-decoration: underline; }
-@media print { .ld-code-pre { max-height: none; overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; } }
+/* Copy: shown while a pointer is over the block or a keyboard is in it, and always where there's no hover or once
+   pressed. It answers a press over `--size-hit-absolute-min` on every side, as `touch` needs. After a press it widens
+   to say how the copy went. */
+.ld-code-copy {
+  grid-area: code; place-self: start end; z-index: 1; margin: var(--space-2); gap: var(--space-1);
+  opacity: 0; transition: opacity var(--ld-dur-quick) var(--ld-ease);
+}
+.ld-code-copy::after { inset: min(0px, calc((var(--ld-btn-control) - var(--size-hit-absolute-min)) / 2)); }
+.ld-code:hover .ld-code-copy, .ld-code:has(:focus-visible) .ld-code-copy, .ld-code-copy[data-state] { opacity: 1; }
+/* Always shown, it would cover the end of the first line, so the code keeps clear of it. */
+@media (hover: none) {
+  .ld-code-copy { opacity: 1; }
+  .ld-code[data-copy="on"] .ld-code-pre { padding-inline-end: calc(var(--size-control-sm) + var(--space-3)); }
+}
+.ld-code-copy[data-state] { width: auto; padding: 0 var(--space-2); }
+.ld-code-copy:not([data-state]) .ld-code-copy-status { display: none; }
+@media print { .ld-code-pre { max-height: none; overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; } .ld-code-copy { display: none; } }
 
 /* AlertDialog — Base UI AlertDialog: a scrim, and a `role="alertdialog"` box centered in the window */
 .ld-dialog-backdrop { position: fixed; inset: 0; z-index: var(--z-dialog); background: var(--scrim); transition: opacity var(--ld-dur) var(--ld-ease); }

@@ -21,14 +21,14 @@ test('a model’s reply arrives as its text and then its screen, with focus left
   await expect(page.getByRole('heading', { level: 3, name: 'Notifications' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Stop' })).toBeHidden();
   await expect(page.getByRole('switch')).toHaveCount(4);
-  await expect(page.locator('.jrc-text', { hasText: 'Here are your notification settings.' })).toBeVisible();
+  await expect(page.locator('.ld-chat-md', { hasText: 'Here are your notification settings.' })).toBeVisible();
   await expect(composer(page)).toBeFocused();
 });
 
 test('a connection that drops partway through a reply shows the error and Try again, and the server keeps answering', async ({ page }) => {
   await ask(page, 'Please drop this one');
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
-  await expect(page.getByText('The reply failed: The assistant couldn’t answer.')).toBeVisible();
+  await expect(page.locator('.ld-chat-failure')).toContainText('The reply failed: The assistant couldn’t answer.');
   await ask(page, 'Show my notification settings');
   await expect(page.getByRole('heading', { level: 3, name: 'Notifications' })).toBeVisible();
 });
@@ -55,7 +55,7 @@ const sentWith = (marker: string) =>
 test('a reply that failed partway stays marked after the next question, and the model doesn’t read it', async ({ page }) => {
   await ask(page, 'Please drop this one');
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
-  await expect(page.locator('.jrc-message[data-role="assistant"] .jrc-text')).not.toHaveCount(0);
+  await expect(page.locator('.ld-chat-msg[data-role="assistant"] .ld-chat-md')).not.toHaveCount(0);
   await ask(page, 'And after that, marker-5521');
   await expect(page.getByRole('heading', { level: 3, name: 'Notifications' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Stop' })).toBeHidden();
@@ -65,9 +65,9 @@ test('a reply that failed partway stays marked after the next question, and the 
 
 test('a question held while a reply streams, sent as that reply fails, leaves the failed reply out of what the model reads', async ({ page }) => {
   await ask(page, 'Please drop the trip list');
-  await expect(page.locator('.jrc-message[data-role="assistant"] .jrc-text')).not.toHaveCount(0);
+  await expect(page.locator('.ld-chat-msg[data-role="assistant"] .ld-chat-md')).not.toHaveCount(0);
   await ask(page, 'And after that, marker-6630');
-  await expect(page.locator('.jrc-queued')).toHaveText('Next, once this reply ends: “And after that, marker-6630”.');
+  await expect(page.locator('.ld-chat-note')).toHaveText('Next, once this reply ends: “And after that, marker-6630”.');
   await expect(page.getByRole('heading', { level: 3, name: 'Notifications' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Stop' })).toBeHidden();
   await expect(page.getByText('This reply failed.')).toHaveCount(1);
@@ -91,7 +91,7 @@ test('a reply that only patches an earlier screen says it couldn’t be drawn, w
   await ask(page, 'Show my notification settings');
   await expect(page.getByRole('button', { name: 'Stop' })).toBeHidden();
   await ask(page, 'Just patch push off');
-  await expect(page.getByText('The reply failed: The reply’s screen couldn’t be drawn.')).toBeVisible();
+  await expect(page.locator('.ld-chat-failure')).toContainText('The reply failed: The reply’s screen couldn’t be drawn.');
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
   await expect(page.getByText('This reply failed.')).toBeVisible();
 });

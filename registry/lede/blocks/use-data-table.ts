@@ -320,7 +320,7 @@ export interface RowModel<Row> {
 export interface SelectionModel {
   enabled: boolean;
   value: Selection;
-  /** For SelectionBar. */
+  /** For SelectionBar. An all-matching selection with no `total` is `{ atLeast }` the rows shown, not an exact count. */
   count: Total;
   /** An all-matching selection whose view's rows and total are still on their way: `count` is the last view's. */
   counting: boolean;
@@ -594,7 +594,8 @@ export function useDataTable<Row>(options: DataTableOptions<Row>): DataTableMode
     selection.kind === 'ids'
       ? selection.ids.size
       : total == null
-        ? Math.max(0, visible.length - selection.except.size)
+        ? // With no total, the rows past this page are unknown: only those shown and not excepted are sure (#49).
+          { atLeast: visible.reduce((n, r) => n + (selection.except.has(r.id) ? 0 : 1), 0) }
         : typeof total === 'number'
           ? Math.max(0, total - selection.except.size)
           : { atLeast: Math.max(0, total.atLeast - selection.except.size) };

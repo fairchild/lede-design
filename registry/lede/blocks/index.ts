@@ -32,3 +32,9 @@ export { AccentPicker, accentPickerLabels } from './accent-picker';
 export type { AccentPickerProps, AccentPickerLabels } from './accent-picker';
 export { AgentChanges, AgentMark, AgentGlyph, agentChangesLabels, agentMarkLabels } from './agent-changes';
 export type { AgentChangesProps, AgentChangesState, AgentChange, AgentChangesAction, AgentChangesLabels, AgentMarkProps, AgentMarkLabels } from './agent-changes';
+export { Chat, ChatMessage, ChatComposer, ChatReasoning, ChatSteps, chatLabels, describeTool, messageText, isTextPart, isReasoningPart, isToolPart, isFilePart, isSourcePart } from './chat';
+export type {
+  ChatProps, ChatLabels, ChatStatus, ChatMessageData, ChatPart, ChatTextPart, ChatReasoningPart, ChatToolPart, ChatToolState, ChatFilePart, ChatSourcePart, ChatSend, ChatMessageProps, ChatMessageAction, ChatComposerProps, ChatReasoningProps, ChatStepsProps,
+} from './chat';
+export { ChatMarkdown, parseMarkdown } from './chat-markdown';
+export type { ChatMarkdownProps, MarkdownBlock } from './chat-markdown';

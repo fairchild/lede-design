@@ -130,7 +130,7 @@ export function App() {
 
   const nav = NAV.some((item) => item.value === at.route) ? at.route : '';
   return (
-    <ThemeProvider scheme={schemeOf(scheme)} surface="grouped" className="jrc-app">
+    <ThemeProvider scheme={schemeOf(scheme)} surface="grouped" className={at.route === 'try' ? 'jrc-app jrc-fill' : 'jrc-app'}>
       <LinkProvider component={BackLink}>
         <header className="jrc-top">
           <GlassBar aria-label="Guide" items={NAV} value={nav} />
@@ -138,8 +138,8 @@ export function App() {
         </header>
         <main>
           <div data-screen="try" hidden={at.route !== 'try'}>
-            <div className="jrc-page">
-              <ChatPage trace={trace} ask={ask} focusOnMount={false} />
+            <div className="jrc-page jrc-chat-page">
+              <ChatPage trace={trace} ask={ask} focusOnMount={false} autoFocus />
             </div>
           </div>
           <React.Suspense fallback={null}>

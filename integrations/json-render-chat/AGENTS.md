@@ -18,14 +18,14 @@ for bots on Slack, Teams and Discord, so it doesn't belong in a browser chat.
 
 1. Follow “Build this in your app” in `README.md` step by step. It was run on a fresh create-vite `react-ts` app,
    installing from this repo's registry served locally (`npm run registry`), and `npm run build` passed.
-   `npx shadcn@latest add @lede/theme-provider @lede/avatar @lede/json-render --yes` installs the catalog, the registry,
+   `npx shadcn@latest add @lede/theme-provider @lede/chat @lede/json-render --yes` installs the catalog, the registry,
    `prompt`, `catalog-fit`, `check`, `toPatches` and `SpecView` under `components/lede/json-render/`, with the Lede
-   components and npm packages they need, and the Avatar the chat page draws. The chat's own files, copied from
+   components and npm packages they need, and the Chat block the chat page draws. The chat's own files, copied from
    `src/chat/` and `server/`, import them from `@/components/lede/…`, so they need no edits. In a create-vite app, first
    replace `src/index.css` with `@import "tailwindcss";`: its demo styles center every line in a bordered 1126px column
    and set `:root` to 18px, which rescales Lede. Then end it with `@import "./styles/lede/index.css";`. Without that
    import the screens draw unstyled with no build error; `SpecView` warns in the console in development.
-2. The registry URL is `https://lede.cloudcompute.com/r/v0.9.1-rc.1/{name}.json`. `shadcn init --defaults` also picks a style and may add a
+2. The registry URL is `https://lede.cloudcompute.com/r/v0.10.0/{name}.json`. `shadcn init --defaults` also picks a style and may add a
    font, `tw-animate-css`, `src/components/ui/button.tsx` and `src/lib/utils.ts`; the chat uses none of them. From a clone,
    `npm run registry` writes the same files to `public/r/`, which any static server can serve.
 3. To change what a model may build, follow “Extend the catalog” below.
@@ -45,12 +45,14 @@ for bots on Slack, Teams and Discord, so it doesn't belong in a browser chat.
 5. The client picks its transport in `src/chat/transport.ts`: the scripted mock by default, or
    `new DefaultChatTransport({ api })` when `VITE_CHAT_API` is set. Type the chat as
    `useChat<AppMessage>`, where `AppMessage` is `UIMessage<unknown, { [SPEC_DATA_PART]: SpecDataPart }>`.
-6. In each assistant message, render its text parts first, then
+6. Draw the conversation with Lede's `<Chat>` (`components/lede/blocks/chat`), passing `useChat`'s `messages`,
+   `status` and `error`, and its `sendMessage`, `stop` and `regenerate` through `onSend`, `onStop` and `onRetry`. Chat
+   draws each reply's text; its `renderPart` draws the reply's spec parts as
    `<SpecView spec={specFromParts(message.parts)} streaming={live} headingLevel={3} handlers={…} onStateChange={…} />`,
    with `specFromParts` from `components/lede/json-render/patches`, memoized on `message.parts`. Keep each screen's
    state from `onStateChange` by message id and send it as `screens` with the next message, with the ids of replies
-   that failed as `failed` (`sendMessage({ text }, { body: { screens, failed } })`), so the model sees what the person
-   entered and not a half reply. `onActionHeld` reports
+   that failed as `failed` (`sendMessage({ text, messageId }, { body: { screens, failed } })`), so the model sees what
+   the person entered and not a half reply. `onActionHeld` reports
    an action that a failing field held back, with the action and each field's name and message.
 7. Check it: `npm run build`, then the page in a browser with a reply showing: the question, the reply's text and then
    its screen, focus in the composer and axe clean. A screen's rows can arrive seconds after its text, so wait for the
@@ -303,25 +305,28 @@ Each one below broke this example while it was built, or was checked in the pack
 - Lede's SegmentedControl names its group with a visually hidden legend, for screens where a heading beside it says
   what it picks. A model's screen often has none, so the registry also shows the label above it, hidden from
   assistive tech. Options still need to read on their own, such as “4 people”.
-- Lede's TextField takes no `ref`. To focus the composer, query the `textarea` inside its `<form>`.
-- TextField's props are a union of input and textarea, so an inline `onChange` needs its event type written out:
-  `(e: React.ChangeEvent<HTMLTextAreaElement>) => …`.
-- ListRow uses `transform` for its swipe, which gives each row a stacking context. A `position: sticky` composer
-  needs `z-index: var(--z-tabbar)`, or rows scroll over it. Let the document scroll: a scroll container of the
-  conversation's own clips a tall screen inside a message.
-- Scrolling to the bottom on every chunk pushes the question out of view while a long reply streams. Follow the
-  reply until the question's turn reaches the top, and stop following when the person scrolls (`src/chat/Chat.tsx`).
+- Lede's Chat block draws the conversation and the composer. Draw json-render's spec parts with its `renderPart`:
+  one `SpecView` where the reply's first spec part sits, and `null` for the rest, or each patch draws a screen of its
+  own. `renderPart`'s third argument says whether the reply still streams, for `SpecView`'s `streaming`. Wrap the
+  screen in `React.memo` with steady handlers, or each key typed in it draws every screen again.
+- Chat calls `onSend` with the words, and with `messageId` for an edit, which `sendMessage` replaces in place. Pass
+  `messageId` on, or an edit adds a new question at the end. Send the screens' state and the failed replies' ids as `body` from there,
+  and from `onRetry`: a held question goes in the same render the failing reply shows, so count the reply failing now
+  as well as the ones already marked.
+- Chat's `failure` marks a reply that streamed to its end but can't draw, such as patches to an earlier screen, as
+  failed, with its reason and Try again, as an error would be.
+- Chat's conversation scrolls in its own region and fills the height its parent gives it. Give the page a height,
+  such as `100dvh` under the title, and a floor for the chat's row (`minmax(min(24rem, 80dvh), 1fr)`), so with large
+  text on a short screen the page scrolls rather than leaving the conversation a few pixels tall.
+- Chat holds a new question near the top while its reply streams, then follows the reply's end, and stops when the
+  person scrolls. A follow that scrolls to the bottom on every chunk pushes the question out of view.
 - A control that unmounts while focused drops focus to `<body>`. Inside a screen, `SpecView` moves it on: to the
   control that took its place, such as Start over when Check answers hides, then to the control beside it, such as
   the next row when an action hides one, then to the screen's title. When an action hides a ListGroup's last row,
-  ListRow moves focus to the group's heading itself. Outside a screen, such as Stop when the reply ends or Try again
-  when the retry starts, move focus to the composer before the call that removes it.
+  ListRow moves focus to the group's heading itself. Outside a screen, Chat moves focus to the composer, such as from
+  Stop when the reply ends or from Try again when the retry starts.
 - Every grid track that holds a screen needs `minmax(0, 1fr)`. An implicit `auto` track grows to the screen's
   min-content, and at 200% text on a phone the page then scrolls sideways.
-- A `position: sticky` composer with large text on a short screen can leave the conversation a few pixels tall. Make
-  it sticky only in a height query in `em`, which follows the text size.
-- A sticky composer covers the controls under it. Set the page's `scroll-padding-bottom` to its height, so a control
-  reached with Tab scrolls into view above it. `Chat.tsx` measures it with a ResizeObserver.
 - Announce a reply with a polite `role="status"` line, and don't move focus into new content.
 
 **Build**
@@ -346,8 +351,8 @@ Each one below broke this example while it was built, or was checked in the pack
 - `shadcn init` leaves `src/index.css` without a final newline, so `echo '@import …' >>` glues the import onto the last
   rule. Start the appended text with a newline.
 - The server listens on `PORT`, default 4882; the Vite proxy has to name the same port.
-- A full-page screenshot draws the sticky composer where the window ended, over the middle of the page. Take
-  viewport screenshots.
+- The conversation scrolls inside Chat, so a full-page screenshot shows only what's in its window. Scroll the
+  conversation's region, then take viewport screenshots.
 - A provider's error message can name your account or key, so the server sends the browser “The assistant
   couldn’t answer.” and logs the message in one line. Set `CHAT_DEBUG=1` to show the provider's message in the
   status line while you build. `streamText` logs each failure with its stack and response headers unless it has an

@@ -14,6 +14,8 @@
 @source not "../../tests";
 /* The smoke tests for a deployed site, which read it as a visitor does and add nothing to its CSS. */
 @source not "../../smoke";
+/* The icon pack, which the site doesn't use. */
+@source not "../../brand";
 @import "./lede.tokens.css";
 @import "../../registry/lede/lede.components.css";
 @import "../../registry/lede/lede.blocks.css";
@@ -88,11 +90,21 @@ html, body { margin: 0; background: var(--background-grouped); color: var(--fore
   [data-theme$="-hc"] .docs-spec { box-shadow: inset 0 0 0 1px var(--input); }
 }
 .docs-demo-col { display: grid; gap: var(--space-4); align-items: stretch; }
+/* The Chat guide's live chat: Chat fills its parent, so the demo gives it a window's worth of height. */
+.docs-chat-demo { height: min(44rem, 80dvh); border-radius: var(--radius-xl); background: var(--background-grouped); box-shadow: inset 0 0 0 1px var(--border); }
+.docs-chat-preview { height: min(28rem, 70dvh); }
+.docs-buttons { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+/* The full demo: a header over the chat, which fills the rest of the window and scrolls inside itself. */
+.docs-chat-full { display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); height: 100dvh; }
+.docs-chat-full > .ld-page-header { width: 100%; max-width: var(--layout-message-max-width); box-sizing: border-box; margin: 0 auto; padding: var(--space-4) var(--space-4) 0; }
 .docs-page-demo { border: 0.5px solid var(--border); border-radius: var(--radius-lg); background: var(--background-grouped); }
 .docs-theme-panel { display: grid; gap: var(--space-4); padding: var(--space-4); border-radius: var(--radius-lg); }
 /* Code examples: one surface, the Disclosure's card, so a syntax color is measured against one background. */
 .docs-code-example { min-width: 0; }
-.docs-code-example .ld-disc-body { padding: 0; }
+.docs-code-example .ld-disc-body { padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+/* CodeBlock's copy button, in the code's top corner, shown as CodeBlock shows it. */
+.docs-code-example :is(.docs-code, .ld-code-copy) { grid-area: 1 / 1; }
+.docs-code-example .ld-disc-body:is(:hover, :has(:focus-visible)) .ld-code-copy { opacity: 1; }
 .docs-code { margin: 0; padding: var(--space-1) var(--space-4) var(--space-4); border-radius: 0 0 var(--radius-lg) var(--radius-lg); font-family: var(--font-mono); font-size: var(--text-code-size); line-height: var(--text-code-line-height); overflow-x: auto; }
 /* Overview's agent prompt wraps, so it never scrolls, on the card a CodeExample's code sits on. */
 .docs-prompt { padding: var(--space-4); border-radius: var(--radius-lg); background: var(--card); white-space: pre-wrap; overflow-wrap: anywhere; }

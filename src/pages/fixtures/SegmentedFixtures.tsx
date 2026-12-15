@@ -52,6 +52,19 @@ function Unmatched() {
   );
 }
 
+/** An uncontrolled control whose options arrive after the first render, as from a request: the first is chosen (#51). */
+function LoadedLater() {
+  const [options, setOptions] = React.useState<string[]>([]);
+  const [chosen, setChosen] = React.useState('');
+  return (
+    <section aria-label="Options loaded later" className="docs-section">
+      <SegmentedControl label="Loaded later" options={options} onValueChange={setChosen} />
+      <Button variant="gray" onClick={() => setOptions(['Day', 'Week', 'Month'])}>Load options</Button>
+      <p data-testid="loaded-later-chosen">{chosen || 'Nothing chosen'}</p>
+    </section>
+  );
+}
+
 /**
  * SegmentedControls with labels of unequal length in narrow boxes, for tests/segmented-control.spec.ts, which also
  * doubles the text size, widens a box and replaces options. Not linked from the navigation.
@@ -71,6 +84,7 @@ export function SegmentedFixtures() {
       ))}
       <Replaced />
       <Unmatched />
+      <LoadedLater />
     </div>
   );
 }

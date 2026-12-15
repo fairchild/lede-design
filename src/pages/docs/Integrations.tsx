@@ -55,6 +55,7 @@ const INSTRUCTIONS_CODE = `When I ask for a web page, an HTML file or an artifac
 - Link ${CDN}/lede.css, pinned to that exact version. Claude artifacts may load from cdn.jsdelivr.net, so the link works there as it is.
 - Wrap the page in <div class="ld-theme"> and copy each component's markup from html.md as it is: its elements, classes and ARIA attributes.
 - When a control has to work, such as a switch or a whole flow, load react.js, react-dom.js and lede.js from the same folder, in that order, and mount the component from window.Lede.
+- Show code, commands and logs as CodeBlock markup and load lede-copy.js (or lede.js), so each block has a copy button.
 - Style anything of your own with Lede's tokens, such as var(--primary) and var(--space-4), in place of your own colors and sizes.`;
 
 /** "a, b and c", each in code: Lede’s lists have no serial comma. */
@@ -75,6 +76,7 @@ export function Integrations() {
           <li><a href={`${LATEST}/lede.css`}><code>lede.css</code></a>: every token in four themes, and every component and block. Enough for a page on its own.</li>
           <li>{codeList(LOOKS.map((look) => `lede-${look}.css`))}: a look each, loaded after <code>lede.css</code> with <code>data-look</code> beside <code>data-theme</code>.</li>
           <li>{codeList(['react.js', 'react-dom.js', 'lede.js'])}: React 19 and every component as <code>window.Lede</code>, for a control that has to work.</li>
+          <li><code>lede-copy.js</code>: a copy button on each CodeBlock, with no React. <code>lede.js</code> adds them too.</li>
         </ul>
         <CodeExample label="Lede on an HTML page" language="html" code={PAGE_CODE} defaultOpen />
         <p className="docs-intro">A Claude artifact loads stylesheets and scripts only from a few CDNs, jsDelivr among them, so the CDN links work in one as they are. To have Claude build pages and artifacts with Lede, paste these lines into your instructions for Claude, such as a project’s instructions on claude.ai or <code>CLAUDE.md</code> in Claude Code:</p>

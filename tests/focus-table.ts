@@ -154,7 +154,7 @@ export interface Arrival {
 }
 
 /** Routes in `tests/routes.ts` that the spec leaves out: fixture pages follow the blocks they host. */
-export const UNTABLED = new Set(['/fixtures/data-table', '/fixtures/segmented-control', '/fixtures/list-row', '/fixtures/page-header', '/fixtures/inbox/m6']);
+export const UNTABLED = new Set(['/fixtures/data-table', '/fixtures/segmented-control', '/fixtures/agent-changes', '/fixtures/list-row', '/fixtures/page-header', '/fixtures/inbox/m6']);
 
 /** Gets an onboarding draft to `step` (1 Preferences, 2 Review, 3 Done), using the pointer: the arrival is the test. */
 const onboardTo = (step: 1 | 2 | 3) => async (page: Page) => {
@@ -197,6 +197,19 @@ export const ARRIVALS: Arrival[] = [
     route: '/blocks/data-table', arrival: h1('Data table'),
     via: { from: '/blocks', link: link('Data table guide and examples'), back: link('Data table guide and examples') },
     escape: { url: /\/blocks$/, target: link('Data table guide and examples') },
+  },
+  {
+    route: '/blocks/chat', arrival: h1('Chat'),
+    via: { from: '/blocks', link: link('Chat guide and live demo'), back: link('Chat guide and live demo') },
+    tabs: [link('Open the full demo', main)],
+    shiftTab: link('Blocks', main),
+    escape: { url: /\/blocks$/, target: link('Chat guide and live demo') },
+  },
+  {
+    route: '/blocks/chat/demo', arrival: h1('Chat demo'),
+    via: { from: '/blocks/chat', link: link('Open the full demo', main), back: link('Open the full demo', main) },
+    tabs: [{ role: 'region', name: 'Conversation' }],
+    shiftTab: link('Chat', main),
   },
   {
     route: '/blocks/data-table#dt-server', arrival: h2('Server mode'),

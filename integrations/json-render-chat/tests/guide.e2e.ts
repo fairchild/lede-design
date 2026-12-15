@@ -8,7 +8,7 @@ import AxeBuilder from '@axe-core/playwright';
 const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
 const composer = (page: Page) => page.getByRole('textbox', { name: 'Message' });
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Guide' });
-const turns = (page: Page) => page.getByRole('region', { name: 'Conversation' }).getByRole('listitem').filter({ has: page.getByRole('heading', { level: 2 }) });
+const turns = (page: Page) => page.getByRole('region', { name: 'Conversation' }).locator('article.ld-chat-msg');
 const trace = (page: Page, n = 1) => turns(page).nth(n).locator('.jrc-trace');
 const h1 = (page: Page) => page.locator('h1:visible');
 
@@ -179,7 +179,7 @@ const slow = (page: Page, step = 150) => page.addInitScript((step) => {
   const wait = window.setTimeout;
   window.setTimeout = ((f: TimerHandler, ms?: number, ...rest: unknown[]) => wait(f, ms === 60 ? step : ms, ...rest)) as typeof window.setTimeout;
 }, step);
-const waiting = (page: Page) => page.locator('p.jrc-queued[role="status"]');
+const waiting = (page: Page) => page.locator('.ld-chat-note[role="status"]');
 async function tryWhileStreaming(page: Page, ...questions: string[]) {
   await streamThenTry(page, 'Show my tasks', ...questions);
 }

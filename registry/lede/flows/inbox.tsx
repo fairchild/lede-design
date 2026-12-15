@@ -149,6 +149,29 @@ export function InboxFlow(props: InboxFlowProps) {
     land();
   };
   const removeFromList = (remove: (ids: string[]) => void, ids: string[]) => act(() => remove(ids), toPlace(order, ids));
+  // A message can also leave from outside the flow, such as an assistant's tool call or a sync. When the row focus was
+  // on goes with it, focus keeps the reader's place as the flow's own actions do, in the commit that removes it, rather
+  // than falling to <body>. Focus that moved on since, to the notice or anywhere else, stays where it is.
+  const lastRow = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    const onFocusIn = (e: FocusEvent) => {
+      const row = (e.target as Element | null)?.closest?.<HTMLElement>('[data-row-id]');
+      lastRow.current = row && headingRef.current?.closest('.ld-md-list')?.contains(row) ? row.dataset.rowId ?? null : null;
+    };
+    document.addEventListener('focusin', onFocusIn);
+    return () => document.removeEventListener('focusin', onFocusIn);
+  }, []);
+  const shownOrder = React.useRef(order);
+  React.useLayoutEffect(() => {
+    const before = shownOrder.current;
+    shownOrder.current = order;
+    const had = lastRow.current;
+    if (!had || order.includes(had) || !before.includes(had)) return;
+    const at = document.activeElement;
+    if (at && at !== document.body) return;
+    lastRow.current = null;
+    toPlace(before, before.filter((id) => !order.includes(id)))();
+  });
   const toSelect = () => selectRef.current?.focus();
   const firstCheck = () => headingRef.current?.closest('.ld-md-list')?.querySelector<HTMLInputElement>('.ld-checkbox-input')?.focus();
   // Escape backs out one layer: selection mode first, onto Select, then the open message, by its back link.

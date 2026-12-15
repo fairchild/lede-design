@@ -210,6 +210,13 @@ export function Components() {
           does, and the color only adds to them. <code>follow</code> keeps the end in view as lines arrive, until the
           reader scrolls up.
         </p>
+        <p className="docs-intro docs-note">
+          A copy button sits in its top corner, shown while a pointer is over the block or a keyboard is in it, and always
+          on a touch screen. It copies the text without escape codes and says “Copied”; where a page may not write the
+          clipboard, as in a sandboxed frame, it selects the text and names the keys that copy it. <code>copy={'{false}'}</code>{' '}
+          leaves it out, and <code>CopyButton</code> copies any other text. In a page with no build step,{' '}
+          <code>lede-copy.js</code> adds the same button to CodeBlock markup.
+        </p>
       </Demo>
       <Demo id="c-table" item="table" title="Table" summary={<>A native <code>{'<table>'}</code> in parts: a caption, header cells, one row header per row and optional sort buttons. DataTable builds on it, and on its own it suits a small static table.</>}>
         <Live><Table.Root caption="Quarter totals">

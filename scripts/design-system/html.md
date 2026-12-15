@@ -21,6 +21,7 @@ Lede's site. A release's files never change.
 | {{LOOK_FILES}} | | A look: {{LOOKS}}. Load one after `lede.css` and set `data-look` beside `data-theme`. |
 | `react.js`, `react-dom.js` | {{SIZE_REACT}} | React {{REACT_VERSION}}'s production builds, assigning `window.React` and `window.ReactDOM`. |
 | `lede.js` | {{SIZE_JS}} | Every component, block and flow as `window.Lede`, on that React. |
+| `lede-copy.js` | {{SIZE_COPY}} | Copy buttons on CodeBlock markup, with no React. `lede.js` does the same. |
 | `html.md` | | This file: how to build a page, the rules, and each component's markup. |
 
 Most pages need only `lede.css` and the markup below. Add the three scripts when the page needs a
@@ -108,6 +109,26 @@ Load the scripts in this order, after the stylesheet, and mount inside the `ld-t
 Each component's React sample below runs as it is once its imports read from `window.React` and `window.Lede`. Don't
 load another React beside these: two Reacts on one page break hooks. Every link Lede renders is an `<a>`; give
 `LinkProvider` a component to route them yourself.
+
+## Code a reader can copy
+
+Show code, commands and logs as CodeBlock markup, a `<figure class="ld-code">` around a `<pre class="ld-code-pre">`,
+and add `lede-copy.js`, or `lede.js` if the page loads it anyway:
+
+```html
+<figure class="ld-code">
+  <figcaption class="ld-code-title">Install</figcaption>
+  <pre class="ld-code-pre"><code>npm install lede-design</code></pre>
+</figure>
+<script src="{{CDN}}/lede-copy.js"></script>
+```
+
+Each block gets a copy button in its top corner, shown on hover, on keyboard focus and always on a touch screen. It
+copies the block's text and says "Copied"; where the page may not write the clipboard, as in some sandboxed frames, it
+selects the text and says which keys copy it. `data-copy="off"` on a `<figure>` leaves it without one. The script adds
+buttons when the page loads; after adding blocks, call `Lede.enhanceCodeBlocks()`. Without the script a block has no
+button rather than one that does nothing.
+
 
 ## In a Claude artifact
 

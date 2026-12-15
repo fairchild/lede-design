@@ -1,5 +1,66 @@
 # Changelog
 
+## 0.10.0
+
+Chat, a conversation block on the AI SDK's useChat() with a full-screen demo and the json-render chat built on it, a
+copy button on code blocks, code for each Agent actions pattern, an icon pack, `maxViews` for server tables on
+table-core 0.2.0, and fixes to server tables, InboxFlow, SegmentedControl and DataTable. The registry for this release
+is `https://lede.cloudcompute.com/r/v0.10.0/{name}.json`.
+
+### Added
+
+- **Code blocks have a copy button.** CodeBlock shows one in the top corner of its code, while a pointer is over the
+  block or a keyboard is in it, and always on a touch screen. It copies the text without ANSI codes, turns to a check and
+  says "Copied", which a screen reader hears. Where a page may not write the clipboard, as in a sandboxed frame, it
+  selects the code and names the keys that copy it. `copy={false}` leaves it out; `CopyButton` and `copyText` copy any
+  other text. Chat replies' code gets it once the block finishes streaming, and the docs' code examples have it too. A
+  page with no build step loads the new `lede-copy.js` (no React), or `lede.js`, and CodeBlock markup gets the same
+  button; markup without either has none, rather than one that does nothing.
+- **Chat** (experimental, `@lede/chat`): a conversation with an assistant and the composer under it. It takes what the
+  AI SDK's `useChat()` returns, with no `ai` package of its own, and shows Markdown, reasoning, tool calls, approvals
+  with Allow and Deny, files and sources as they stream. Send turns into Stop while a reply streams, a failed reply
+  offers Try again, and each message has Copy, Retry or Edit. A new question moves to the top while its reply streams
+  in below it, and Jump to latest comes back after the person scrolls away. `/blocks/chat` has a live demo and the code.
+  Two new tokens size it: `layout-chat-bubble-max-width` and `layout-chat-field-max-height`.
+- **Chat holds a message sent mid-reply** and sends it when the reply ends, with a line that says so and Escape to
+  cancel it; `ask` sends a question from a link the same way. `renderAfter`, `failure`, `keepSuggestions` and
+  `autoFocus` let a page add notes under a message, fail a reply with nothing to show and keep its suggestions. Stopped
+  and failed replies keep their mark after the next question, Allow and Deny stay only on the latest reply, links in a
+  reply are underlined, and Escape in the composer no longer leaves the page. A seeded simulated user walks the chat
+  in `tests/chat-simulated-user.spec.ts` and checks it holds together after every step.
+- **The json-render chat is built on Chat** (`integrations/json-render-chat`): its page draws each reply's screen
+  through `renderPart`, its install adds `@lede/chat`, and a simulated user walks it too, screens and all.
+- **An icon pack in `brand/`:** Lede's mark as SVGs and as PNGs from 32 to 1024px in light and dark, a square mark
+  for avatars, and the release app's icon, Tag. `npm run brand` writes it with the favicon set, and
+  `brand/README.md` says what each file is for.
+- **An AgentChanges action can return a Promise.** Until it settles, the block is `aria-busy` and its actions are
+  `aria-disabled` and do nothing, so a second press can't run the action twice. If the Promise rejects, the actions work
+  again.
+- **The Agent actions page has code for each pattern**, under each example, and it builds as `agent-actions.md` and
+  is listed in `llms.txt`, so an agent building with Lede can read its rules.
+- **A full-screen Chat demo** at `/blocks/chat/demo`: the chat fills the window under a header, as in an app that is
+  only a chat, with attachments and suggestions that stay. The Chat guide and the Blocks page link to it, and the Blocks
+  page now shows a live chat that already holds one exchange.
+- **`useServerRows` takes `maxViews`**: how many views (a sort, filter and page size) keep their pages, counting the
+  one on screen. The default is 20, and a view past that is fetched again when it comes back, where the cache kept every
+  view before. `maxViews: Infinity` keeps them all. The store follows `@fairchild/table-core` 0.2.0.
+
+### Fixed
+
+- **InboxFlow keeps the reader's place when a message leaves from outside the flow**, such as an assistant's tool call
+  or a sync from another device. If the row that had focus goes, focus moves to the next row, as it does after the
+  flow's own Archive, rather than falling to the page.
+- **An uncontrolled SegmentedControl whose options load after the first render checks the first one**, as it does when
+  the options are there from the start. It's a default, not a choice, so `onValueChange` waits for the person.
+- **"Select all" in a DataTable with no `total` counts its selection as a lower bound**, such as "20+ selected", since
+  the rows past the page are unknown. It used to show the rows on the page as an exact count.
+- **Chat's message actions reach the density's hit size.** A short one, such as Edit, was 40px wide in the touch
+  density, under its 44px.
+- **A server table with no total finds the end of its list in a few requests, without showing deleted rows**
+  ([#17](https://github.com/fairchild/lede-design/issues/17)): after a link past the end, the walk back counts only
+  pages fetched within `staleAfter`, and shows no stale page it passes through, as current or previous, until its new
+  copy arrives. After a failed refresh, saved pages bound it until a fetch works again.
+
 ## 0.9.1-rc.1
 
 A test prerelease of the release pipeline: the release app's current key and npm's trusted publishing, with no change to

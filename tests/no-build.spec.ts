@@ -42,7 +42,7 @@ test('html.md names the files this build serves, at this release, and dist-npm p
   // Trusted publishing on npm compares this with the repository the workflow runs in.
   expect(npm.repository.url).toBe('https://github.com/fairchild/lede-design.git');
   expect(LOOKS.length).toBeGreaterThan(0);
-  for (const file of ['lede.css', 'lede.js', 'react.js', 'react-dom.js', 'html.md', ...LOOKS.map((look) => `lede-${look}.css`)]) {
+  for (const file of ['lede.css', 'lede.js', 'lede-copy.js', 'react.js', 'react-dom.js', 'html.md', ...LOOKS.map((look) => `lede-${look}.css`)]) {
     expect(GUIDE, file).toContain(`\`${file}\``);
     expect((await request.get(`/r/${file}`)).status(), file).toBe(200);
     expect(npm.files, file).toContain(file);
@@ -89,5 +89,29 @@ test('the live-components example mounts Lede and works', async ({ page }) => {
   await toggle.click();
   await expect(toggle).not.toBeChecked();
   await expect(alerts).toContainText('Push off');
+  expect(errors).toEqual([]);
+});
+
+test('lede-copy.js gives CodeBlock markup a copy button, as html.md says, and markup alone has none', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const snippet = HTML.find((code) => code.includes('lede-copy.js'));
+  expect(snippet, 'html.md shows lede-copy.js').toBeTruthy();
+  const off = '<figure class="ld-code" data-copy="off"><pre class="ld-code-pre"><code>no copy</code></pre></figure>';
+  const page_ = (body: string) => `<!doctype html><html lang="en" data-theme="light"><head><title>Copy</title><link rel="stylesheet" href="/r/lede.css"></head><body><main class="ld-theme"><h1>Copy</h1>${body}</main></body></html>`;
+  // Markup alone: no button that does nothing.
+  await open(page, page_(snippet!.replace(/<script[^>]*><\/script>/, '')));
+  await expect(page.locator('figure.ld-code')).toBeVisible();
+  await expect(page.getByRole('button')).toHaveCount(0);
+  await page.unrouteAll();
+  const errors = await open(page, page_(`${off}\n${snippet}`));
+  const copy = page.getByRole('button', { name: 'Copy Install' });
+  await expect(copy).toBeAttached();
+  await expect(page.getByRole('button')).toHaveCount(1);
+  await page.locator('figure.ld-code').last().hover();
+  await copy.click();
+  await expect(page.getByRole('status')).toHaveText('Copied');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('npm install lede-design');
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map((v) => v.id)).toEqual([]);
   expect(errors).toEqual([]);
 });

@@ -2,7 +2,10 @@ import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 const composer = (page: Page) => page.getByRole('textbox', { name: 'Message' });
-const turns = (page: Page) => page.getByRole('region', { name: 'Conversation' }).getByRole('listitem').filter({ has: page.getByRole('heading', { level: 2 }) });
+const turns = (page: Page) => page.getByRole('region', { name: 'Conversation' }).locator('article.ld-chat-msg');
+const conversation = (page: Page) => page.getByRole('region', { name: 'Conversation' });
+/** The polite line that says how the reply stands. */
+const said = (page: Page) => page.locator('.ld-chat-foot > p[role="status"]').first();
 const focusIn = (page: Page) => page.evaluate(() => document.activeElement?.tagName.toLowerCase());
 
 async function ask(page: Page, text: string) {
@@ -27,8 +30,8 @@ test('a reply reads in order: the question, then the answer’s text, then its s
   await expect(page.getByRole('button', { name: 'Stop' })).toBeHidden();
   await expect(answer.getByRole('list').filter({ hasText: 'Venue review' }).getByRole('listitem')).toHaveCount(3);
   await expect(answer.locator('.ld-field-label', { hasText: 'Period' })).toBeVisible();
-  const order = await answer.evaluate((li) => [...li.querySelectorAll('.jrc-text, .jrc-screen')].map((el) => el.className));
-  expect(order).toEqual(['jrc-text', 'jrc-screen']);
+  const order = await answer.evaluate((el) => [...el.querySelectorAll('.ld-chat-md, .jrc-screen')].map((part) => part.classList[0]));
+  expect(order).toEqual(['ld-chat-md', 'jrc-screen']);
   await expect(composer(page)).toBeFocused();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
@@ -112,7 +115,7 @@ for (const how of ['Stop', 'Escape'] as const) {
     await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible();
     if (how === 'Stop') await page.getByRole('button', { name: 'Stop' }).click();
     else await composer(page).press('Escape');
-    await expect(page.getByText('You stopped this reply.')).toBeVisible();
+    await expect(conversation(page).getByText('You stopped this reply.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Stop' })).toBeHidden();
     await expect(composer(page)).toBeFocused();
   });
@@ -129,28 +132,33 @@ test('Try again moves focus to the composer at once, and it never falls to <body
   await expect(page.getByRole('button', { name: 'Try again' })).toBeHidden();
 });
 
-test('a control reached with Shift+Tab from the composer stops above the composer', async ({ page }) => {
+test('a control reached with Shift+Tab from the composer shows whole, above the composer', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 640 });
   await ask(page, 'How’s my week?');
   await expect(page.getByRole('button', { name: 'Stop' })).toBeHidden();
   // The last control above the composer: the suggestions, which stay after the first message.
   const control = page.getByRole('list', { name: 'Suggestions' }).getByRole('button').last();
-  // Put the control just inside the window's bottom edge, behind the composer, where it counts as in view.
-  await control.evaluate((el) => scrollBy(0, el.getBoundingClientRect().bottom - innerHeight + 8));
+  // Leave the control half under the conversation's foot edge, where the browser must scroll it into view.
+  await control.evaluate((el) => {
+    const view = el.closest('.ld-chat-viewport')!;
+    view.scrollTop += el.getBoundingClientRect().bottom - view.getBoundingClientRect().bottom + el.getBoundingClientRect().height / 2;
+  });
   await composer(page).focus();
   await page.keyboard.press('Shift+Tab');
   await expect(control).toBeFocused();
-  const [box, footer] = await Promise.all([control.boundingBox(), page.locator('.jrc-footer').boundingBox()]);
-  expect(box!.y + box!.height).toBeLessThanOrEqual(footer!.y);
+  const [box, view, foot] = await Promise.all([control.boundingBox(), conversation(page).boundingBox(), page.locator('.ld-chat-foot').boundingBox()]);
+  expect(box!.y).toBeGreaterThanOrEqual(view!.y);
+  expect(box!.y + box!.height).toBeLessThanOrEqual(Math.min(view!.y + view!.height, foot!.y));
 });
 
 test('a reply that fails before it begins says so after the question, outside its bubble', async ({ page }) => {
   await ask(page, 'Am I offline?');
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
   const question = turns(page).nth(0);
-  await expect(question.locator('.jrc-body')).not.toContainText('failed');
+  await expect(question.locator('.ld-chat-bubble')).not.toContainText('failed');
   await expect(question.getByText('This reply failed.')).toBeVisible();
-  await expect(page.locator('p.jrc-status[role="status"]')).toHaveText('The reply failed: The server couldn’t reach the model.');
+  await expect(page.locator('.ld-chat-failure .ld-status')).toHaveText('The reply failed: The server couldn’t reach the model.');
+  await expect(said(page)).toHaveText('The reply failed: The server couldn’t reach the model.');
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(turns(page).nth(1)).toContainText('The connection is back.');
   await expect(page.getByText('This reply failed.')).toBeHidden();
@@ -178,7 +186,7 @@ for (const how of ['Enter', 'Send'] as const) {
     if (how === 'Enter') await composer(page).press('Enter');
     else await page.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(composer(page)).toHaveValue('');
-    await expect(page.locator('.jrc-queued')).toHaveText('Next, once this reply ends: “Show my tasks”.');
+    await expect(page.locator('.ld-chat-note')).toHaveText('Next, once this reply ends: “Show my tasks”.');
     await expect(page.getByRole('heading', { level: 3, name: 'Your week' })).toBeVisible();
     await expect(turns(page)).toHaveCount(4);
     await expect(turns(page).nth(2)).toContainText('Show my tasks');
@@ -190,12 +198,12 @@ test('Escape cancels a message held for a streaming reply, and the next Escape s
   await ask(page, 'How’s my week?');
   await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible();
   await ask(page, 'Show my tasks');
-  await expect(page.locator('.jrc-queued')).toHaveText('Next, once this reply ends: “Show my tasks”.');
+  await expect(page.locator('.ld-chat-note')).toHaveText('Next, once this reply ends: “Show my tasks”.');
   await composer(page).press('Escape');
-  await expect(page.locator('.jrc-queued')).toHaveText('You canceled “Show my tasks”.');
+  await expect(page.locator('.ld-chat-note')).toHaveText('You canceled “Show my tasks”.');
   await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible();
   await composer(page).press('Escape');
-  await expect(page.getByText('You stopped this reply.')).toBeVisible();
+  await expect(conversation(page).getByText('You stopped this reply.')).toBeVisible();
   await expect(turns(page)).toHaveCount(2);
 });
 
@@ -313,15 +321,45 @@ test('a checkbox’s long label wraps beside the box, at a phone’s width and 2
   expect(Math.min(...lines.lefts)).toBeGreaterThanOrEqual(lines.right);
 });
 
-test('the window follows a reply only while it streams, and a scroll the person makes keeps their place', async ({ page }) => {
+test('the conversation follows a reply only while it streams, and a scroll the person makes keeps their place', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 640 });
+  const top = () => conversation(page).evaluate((el) => el.scrollTop);
   await ask(page, 'How’s my week?');
-  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  await ask(page, 'Show my tasks');
+  await expect(page.getByRole('button', { name: 'Stop' })).toBeHidden({ timeout: 15_000 });
+  await ask(page, 'What’s in my inbox?');
+  await expect.poll(top).toBeGreaterThan(0);
   await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible();
-  await page.evaluate(() => scrollTo(0, 0));
-  await expect(page.getByRole('button', { name: 'Stop' })).toBeHidden();
-  expect(await page.evaluate(() => scrollY)).toBeLessThan(5);
-  await page.evaluate(() => scrollTo(0, 120));
+  // The person's own scroll, by wheel, stops the follow until the next question.
+  await conversation(page).hover();
+  await page.mouse.wheel(0, -100_000);
+  await expect(page.getByRole('button', { name: 'Stop' })).toBeHidden({ timeout: 15_000 });
+  expect(await top()).toBeLessThan(5);
+  await expect(page.getByRole('button', { name: 'Jump to latest' })).toBeVisible();
+  await conversation(page).evaluate((el) => el.scrollTo(0, 120));
   await composer(page).pressSequentially('ok');
-  expect(await page.evaluate(() => scrollY)).toBe(120);
+  expect(await top()).toBe(120);
+  expect(await page.evaluate(() => scrollY), 'the page itself never scrolls').toBe(0);
+});
+
+test('an edited question that failed before its reply began loses its mark once the new reply comes', async ({ page }) => {
+  await ask(page, 'Am I offline?');
+  await expect(turns(page).nth(0).getByText('This reply failed.')).toBeVisible();
+  await page.getByRole('button', { name: 'Edit “Am I offline?”' }).click();
+  await composer(page).fill('How’s my week?');
+  await composer(page).press('Enter');
+  await expect(page.getByRole('heading', { level: 3, name: 'Your week' })).toBeVisible();
+  await expect(conversation(page).getByText('This reply failed.')).toHaveCount(0);
+  await expect(turns(page)).toHaveCount(2);
+});
+
+test('a suggestion pressed while editing asks a new question and leaves the edited one as it was', async ({ page }) => {
+  await ask(page, 'How’s my week?');
+  await expect(page.getByRole('button', { name: 'Stop' })).toBeHidden({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Edit “How’s my week?”' }).click();
+  await page.getByRole('list', { name: 'Suggestions' }).getByRole('button', { name: 'Show my tasks' }).click();
+  await expect(page.getByRole('button', { name: 'Stop' })).toBeHidden({ timeout: 15_000 });
+  await expect(turns(page)).toHaveCount(4);
+  await expect(turns(page).nth(0)).toContainText('How’s my week?');
+  await expect(turns(page).nth(2)).toContainText('Show my tasks');
 });

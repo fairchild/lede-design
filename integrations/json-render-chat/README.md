@@ -59,13 +59,13 @@ passed. Commands run in your app's folder, and `LEDE` is the path to a clone of 
 2. **shadcn and Lede.** `init` writes `components.json` and shadcn's variables in `src/index.css`. Keep them: Lede's
    styles come after them and set the same variables. `init` also picks a style and may add a font, `tw-animate-css`,
    `src/components/ui/button.tsx` and `src/lib/utils.ts`; the chat uses none of them. `@lede/json-render` brings the
-   Lede components its screens use and the npm packages `@json-render/core`, `@json-render/react` and `zod`, and the
-   chat page itself also needs `@lede/avatar`.
+   Lede components its screens use and the npm packages `@json-render/core`, `@json-render/react` and `zod`, and
+   `@lede/chat` the conversation and composer the chat page draws.
 
    ```bash
    npx shadcn@latest init --defaults --yes
-   npx shadcn@latest registry add '@lede=https://lede.cloudcompute.com/r/v0.9.1-rc.1/{name}.json'
-   npx shadcn@latest add @lede/theme-provider @lede/avatar @lede/json-render --yes
+   npx shadcn@latest registry add '@lede=https://lede.cloudcompute.com/r/v0.10.0/{name}.json'
+   npx shadcn@latest add @lede/theme-provider @lede/chat @lede/json-render --yes
    ```
 
    Then import Lede's styles at the end of `src/index.css`, as the main README's step 2 shows. `init` leaves the file
@@ -95,7 +95,7 @@ passed. Commands run in your app's folder, and `LEDE` is the path to a clone of 
 
    | Into your app | What it is |
    | --- | --- |
-   | `src/chat/Chat.tsx` and `chat.css` | The chat page: the conversation, the composer, Stop, the status line and what each action did |
+   | `src/chat/Chat.tsx` and `chat.css` | The chat page: Lede's Chat block, with each reply's screen, the state sent with each question and what each action did |
    | `src/chat/transport.ts` | The switch: the scripted mock, or `DefaultChatTransport` when `VITE_CHAT_API` is set |
    | `src/chat/mock-transport.ts` and `replies/*.json` | The scripted replies, which stream through `pipeJsonRender` like a model's |
    | `src/chat/app-message.ts` | `AppMessage`, a `UIMessage` whose data parts are json-render's spec patches |
@@ -109,8 +109,8 @@ passed. Commands run in your app's folder, and `LEDE` is the path to a clone of 
 
 5. **Render the chat.** In `src/main.tsx`, render `<Chat />` from `./chat/Chat` in place of `<App />`, and delete
    `src/App.tsx` and `src/App.css`. Chat brings its own ThemeProvider. Then `npm run build` and `npm run dev`. The replies come from the
-   mock. To check it by eye, take viewport screenshots: a full-page one draws the sticky composer where the window
-   ended, partway down the page.
+   mock. To check it by eye, take viewport screenshots: the conversation scrolls inside the chat, so a full-page one
+   shows no more of it.
 
 6. **Use the real model.** Add a `server` script, then run the server and the app pointed at it:
 
@@ -134,7 +134,7 @@ A coding agent can build the chat from [`AGENTS.md`](AGENTS.md), which holds the
 break them. Paste this into the agent in your app's folder:
 
 ```text
-Add a chat to this React app whose replies can hold screens built from Lede components, using the AI SDK and json-render. Follow https://github.com/fairchild/lede-design/blob/main/integrations/json-render-chat/AGENTS.md step by step. Install Lede from the shadcn registry at https://lede.cloudcompute.com/r/v0.9.1-rc.1/{name}.json. When it builds, check the page in a browser with a reply showing.
+Add a chat to this React app whose replies can hold screens built from Lede components, using the AI SDK and json-render. Follow https://github.com/fairchild/lede-design/blob/main/integrations/json-render-chat/AGENTS.md step by step. Install Lede from the shadcn registry at https://lede.cloudcompute.com/r/v0.10.0/{name}.json. When it builds, check the page in a browser with a reply showing.
 ```
 
 ## Run it against a real model
@@ -222,7 +222,8 @@ it: the client sends its id as `failed`, and the server leaves it out.
 | `tests/describe.test.ts` | Checks each action's note, for literal params, params bound to state and rows drawn by repeat. |
 | `tests/model-replies.test.tsx` | Streams 16 replies a model wrote for 8 requests through the server's transform: each parses, draws the titles, rows and buttons its spec holds, once, and gets exactly the issues `check` is expected to report: none, except the obsolete `open` action some of them bind. |
 | `tests/server.test.ts` | Checks that the model sees earlier screens with the state the person left in them and what `handleChat` refuses: a body past its byte cap, counted as it streams in, a reply whose screen can't be written back and a system message or an empty turn. Then it starts the server: the length cap and parts it passes the model, and one log line per failed model call. |
-| `tests/chat.e2e.ts` | The chat alone (`chat.html`) in a browser: the order of a reply, an action's note, an item opened in place and Back, Escape in a detail and in the composer, Stop, Try again, a failed reply's mark after the next question, a message sent while a reply streams, focus, the composer's scroll padding, checked fields and their errors, a list that fills in as it streams, typing and presses while a reply streams, a checkbox label at 200% text, following a reply as it streams and axe. |
+| `tests/chat.e2e.ts` | The chat alone (`chat.html`) in a browser: the order of a reply, an action's note, an item opened in place and Back, Escape in a detail and in the composer, Stop, Try again, a failed reply's mark after the next question, a message sent while a reply streams, focus, a control reached with Shift+Tab shown whole, checked fields and their errors, a list that fills in as it streams, typing and presses while a reply streams, a checkbox label at 200% text, following a reply as it streams and axe. |
+| `tests/simulated-user.e2e.ts` | A simulated user: seeded walks of random steps a person takes, such as asking mid-reply, Stop, Escape, Try again, Edit, scrolling away, tabbing and using a reply's screen while it streams, with checks after every step that the chat holds together, and axe. `SIM_SEEDS` and `SIM_STEPS` walk further. |
 | `tests/guide.e2e.ts` | The guide: each screen's link and h1, Back to where the person was, a Try link pressed mid-reply, each step's example, each reply's account of how it was made, this README's sections shown block for block, Copy and axe on each screen in each theme at 390 and 1280 pixels and 200% text. |
 | `tests/markdown.test.tsx` and `tests/install.test.ts` | The guide's renderer refuses Markdown it can't draw, and the documented install brings every Lede file the copied chat imports. |
 | `tests/real.e2e.ts`, `fake-anthropic.ts` and `fake-replies/` | The chat on the AI SDK's own transport, against `server/chat.ts` and a fake Anthropic: a reply that draws, a connection that drops partway, a failed reply the model doesn't read, a malformed body, a follow-up that carries a screen's state, a reply that only patches an earlier screen, focus when a control or row hides itself, a row switched on while its list streams in and a form with a pattern and a decimal. |
@@ -232,23 +233,27 @@ entry and [`../json-render`](../json-render) both import through the `@/componen
 gives them. Their imports resolve from this app's `node_modules` (`dedupe` in `vite.config.ts`, `paths` in
 `tsconfig.json`), so the repo root needs no install.
 
-## The chat UI is a sketch
+## The chat UI is Lede's Chat block
 
-The page is a sketch on Lede primitives until Lede's Chat block lands, and that block will replace it.
+The page is Lede's Chat block (`@lede/chat`), with each reply's screen drawn where its spec parts sit.
 
-- The conversation is a named `<section>` holding an ordered list of turns. Each has its author and time as a heading:
-  your turns sit in a bubble on the right, and the assistant's beside its avatar, text first and then the screen.
+- The conversation scrolls in a named region of its own, and the composer stays under it. Each message is an article
+  with its author and time as its heading: your turns sit in a bubble on the right, and the assistant's beside its
+  avatar, text first and then the screen. The page's `renderPart` draws json-render's spec parts as one screen, and
+  its `renderAfter` adds the notes of what you did there.
 - The composer is a `<form>`: Enter sends and Shift+Enter starts a new line. While a reply streams, Enter or Send holds
   the message as a question waiting on that reply, sends it when the reply ends and says so in a status line. Escape,
   from the composer or a button beside it, backs out one layer: it cancels a question waiting on a reply, and
   otherwise ends the reply, as Stop does.
-  The composer stays at the foot of the window when the window is tall enough; with large text on a short screen it
-  scrolls with the page.
-- Focus starts in the composer, since a chat's next act is to type, which departs from Lede's usual landing on the h1.
-  It stays there after sending, Stop and Try again. A polite status line, visible only on an error, announces each
-  reply's first sentence. New content isn't focused.
-- The window follows a reply until your question reaches the top, so the question and the start of the answer stay in
-  view together. Scrolling by hand stops the following.
+- Focus starts in the composer (`autoFocus`), since a chat's next act is to type, which departs from Lede's usual
+  landing on the h1. It stays there after sending, Stop and Try again. A polite status line announces each reply's
+  first sentence, a failure and why. New content isn't focused.
+- A new question is held near the top while its reply streams in below it, so the question and the start of the
+  answer stay in view together; once the reply outgrows the window, the view follows its end. Scrolling by hand stops
+  the following, and Jump to latest brings it back.
+- A reply that ends with nothing to draw, such as a screen that only patches an earlier one, counts as failed: Chat's
+  `failure` says why, and Try again asks again. A failed reply keeps its mark after the next question, and the server
+  leaves it out of what the model reads.
 - A row or a Button opens its item in place. The model writes each item's detail in the same reply, as a View the row's
   press shows, and the detail's back, or Escape while focus is in that screen, shows the list again. The detail's
   title takes focus as it opens, and Back returns focus to the row that opened it. A row shows a chevron only when its

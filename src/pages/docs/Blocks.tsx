@@ -16,6 +16,7 @@ import type { Preset } from '@lede/theme-provider';
 import { useAppearance } from '@/theme';
 import { Usage } from './Usage';
 import { Live } from './twin';
+import { ChatPreview } from './ChatPage';
 
 function Block({ id, item, title, summary, children }: { id: string; item: string | string[]; title: string; summary: React.ReactNode; children?: React.ReactNode }) {
   return (
@@ -102,6 +103,13 @@ export function Blocks() {
       <Block id="b-agent" item="agent-changes" title="AgentChanges & AgentMark" summary="What an agent did or proposes, as one line that opens to the list of changes, with its state in words and the next step beside it. AgentMark marks a row or field an agent changed, with its old value.">
         <Live><div className="docs-demo-col"><ArchivedDemo /></div></Live>
         <Button variant="tinted" href="/agent-actions">Agent actions: every state and how to write it</Button>
+      </Block>
+      <Block id="b-chat" item="chat" title="Chat" summary="A conversation with an assistant and the composer under it, on the AI SDK’s useChat() or any source of the same messages. Replies show Markdown, reasoning, tool calls and approvals as they stream.">
+        <Live><ChatPreview /></Live>
+        <div className="docs-buttons">
+          <Button variant="tinted" href="/blocks/chat">Chat guide and live demo</Button>
+          <Button variant="tinted" href="/blocks/chat/demo">Open the full demo</Button>
+        </div>
       </Block>
       <Block id="b-empty" item="empty-state" title="EmptyState" summary={<>A quiet <code>{'<section>'}</code> for a place with nothing in it: a heading, one sentence and at most one action.</>}>
         <Live><div className="docs-demo" style={{ display: 'block' }}>

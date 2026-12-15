@@ -56,3 +56,8 @@ ol.jrc-md-list { list-style: decimal; }
 .jrc-flow a:hover { border-color: var(--primary); }
 .jrc-flow a:focus-visible, .jrc-md-list > li:focus-visible { outline: var(--stroke-ring) solid var(--ring); outline-offset: var(--stroke-ring-offset); }
 .jrc-md-list > li[tabindex] { scroll-margin-top: var(--space-4); }
+
+/* On Try it the chat fills the window under the navigation, and scrolls in its own region. */
+.jrc-fill { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.jrc-fill > main, .jrc-fill [data-screen="try"] { min-height: 0; height: 100%; }
+.jrc-fill .jrc-chat-page { height: 100%; }
