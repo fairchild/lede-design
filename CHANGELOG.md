@@ -9,6 +9,14 @@
   mark before its text, such as `<AgentGlyph />` when an agent archived the messages. Each is hidden from assistive
   tech, so the words say who acted. /agent-actions shows them under *More than one agent*.
 
+### Removed
+
+- **json-render's `prompt()`**, deprecated in 0.9.0 and due out in 0.10.0
+  ([#182](https://github.com/fairchild/lede-design/issues/182)). Call `catalog.prompt({ mode })`, which gives the same
+  text.
+- **`useDataTable`'s `noun` option**, deprecated in 0.9.0 and due out in 0.10.0. The hook never read it. `DataTable`
+  still takes `noun`.
+
 ## 0.10.0
 
 Chat, a conversation block on the AI SDK's useChat() with a full-screen demo and the json-render chat built on it, a
