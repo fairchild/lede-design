@@ -220,6 +220,11 @@ function generate(n: number): WorkItem[] {
 /** The data table guide's "500 rows" option. Work and the guide's server examples use the first 310. */
 export const bigWorkItems: readonly WorkItem[] = generate(500);
 export const allWorkItems: readonly WorkItem[] = bigWorkItems.slice(0, 310);
+/**
+ * Rows on a page of Daybook's Work list. At 50, one accessibility snapshot of the page ran past 30,000 characters, more
+ * than an agent's shell shows it in one read (#183), so an agent couldn't see the whole page.
+ */
+export const WORK_PAGE_SIZE = 25;
 
 /** Due dates parse as local dates, so "Nov 3" means Nov 3 wherever the reader is. */
 export const dueDate = (item: WorkItem) => new Date(`${item.due}T00:00:00`);

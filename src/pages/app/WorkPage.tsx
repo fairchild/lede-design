@@ -9,7 +9,7 @@ import { isSelected, removeFromSelection, type Paging, type Selection, type Sort
 import type { RowAction } from '@lede/list';
 import { EmptyState } from '@lede/blocks/empty-state';
 import { Button } from '@lede/button';
-import { createWorkServer, DEMO_TODAY, dueDate, type ArchiveFailure, type WorkItem } from '@/data/work-items';
+import { createWorkServer, DEMO_TODAY, dueDate, WORK_PAGE_SIZE, type ArchiveFailure, type WorkItem } from '@/data/work-items';
 import { workColumns, formatMoney, StatusChip } from '@/work-columns';
 import { dispatch, getDemo, useDemo, workItems, workSelection } from '@/demo-store';
 import { restoreFocus } from '@/focus-restoration';
@@ -80,8 +80,9 @@ function workSummary() {
 }
 
 /**
- * Daybook's work list: server-side rows, 50 a page, sorted and paged by the (fake) server. The sort and page are in the
- * URL, so a reload, Back and a shared link show the same rows; the selection and the archives are in the demo store.
+ * Daybook's work list: server-side rows, `WORK_PAGE_SIZE` a page, sorted and paged by the (fake) server. The sort and
+ * page are in the URL, so a reload, Back and a shared link show the same rows; the selection and the archives are in the
+ * demo store.
  */
 export function WorkPage() {
   const location = useLocation();
@@ -91,7 +92,7 @@ export function WorkPage() {
   const view = React.useMemo<TableView>(() => ({ sort: [{ columnId, direction }] }), [columnId, direction]);
   const demo = useDemo();
   const selection = React.useMemo(() => workSelection(demo), [demo]);
-  const rows = useServerRows({ view, fetchRows: server.fetchRows, fetchCount: server.fetchCount, pageSize: 50, mode: 'pages' });
+  const rows = useServerRows({ view, fetchRows: server.fetchRows, fetchCount: server.fetchCount, pageSize: WORK_PAGE_SIZE, mode: 'pages' });
   const { reload } = rows;
   const { paging, onViewChange } = useListInUrl(view.sort[0], list.page, rows);
   const arrived = rows.state.rows === 'current';
