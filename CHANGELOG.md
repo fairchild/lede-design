@@ -8,16 +8,6 @@
   take `icon` in place of the spark, for a product with more than one agent, and InboxFlow's notice takes `icon` for a
   mark before its text, such as `<AgentGlyph />` when an agent archived the messages. Each is hidden from assistive
   tech, so the words say who acted. /agent-actions shows them under *More than one agent*.
-- **`useServerRows` takes `maxViews`**: how many views (a sort, filter and page size) keep their pages, counting the
-  one on screen. The default is 20, and a view past that is fetched again when it comes back, where the cache kept every
-  view before. `maxViews: Infinity` keeps them all. The store follows `@fairchild/table-core` 0.2.0.
-
-### Fixed
-
-- **A server table with no total finds the end of its list in a few requests, without showing deleted rows**
-  ([#17](https://github.com/fairchild/lede-design/issues/17)): after a link past the end, the walk back counts only
-  pages fetched within `staleAfter`, and shows no stale page it passes through, as current or previous, until its new
-  copy arrives. After a failed refresh, saved pages bound it until a fetch works again.
 
 ## 0.10.0
 
