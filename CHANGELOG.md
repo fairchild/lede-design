@@ -4,6 +4,10 @@
 
 ### Added
 
+- **An agent's own icon** ([#184](https://github.com/fairchild/lede-design/issues/184)): AgentChanges and AgentMark
+  take `icon` in place of the spark, for a product with more than one agent, and InboxFlow's notice takes `icon` for a
+  mark before its text, such as `<AgentGlyph />` when an agent archived the messages. Each is hidden from assistive
+  tech, so the words say who acted. /agent-actions shows them under *More than one agent*.
 - **`useServerRows` takes `maxViews`**: how many views (a sort, filter and page size) keep their pages, counting the
   one on screen. The default is 20, and a view past that is fetched again when it comes back, where the cache kept every
   view before. `maxViews: Infinity` keeps them all. The store follows `@fairchild/table-core` 0.2.0.

@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { ThemeProvider } from '@/components/lede/theme-provider';
 import { AlertDialog } from '@/components/lede/alert-dialog';
+import { AgentGlyph } from '@/components/lede/blocks/agent-changes';
 import { InboxFlow, type InboxMessage, type InboxNotice } from '@/components/lede/flows/inbox';
 import { AppearanceFlow, type AppearancePrefs } from '@/components/lede/flows/settings';
 import { createToolbox, type Allow, type PendingCall } from './tools/core';
@@ -42,7 +43,8 @@ function remove(store: Store, how: How, by: Actor, ids: string[]) {
       ...s,
       messages: s.messages.filter((m) => !ids.includes(m.id)),
       removed: [...s.removed, { how, by, messages: gone }],
-      notice: { id: (s.notice?.id ?? 0) + 1, text, action: { label: 'Undo', onSelect: () => undo(store) } },
+      // The assistant's actions carry its spark, so the notice shows who acted at a glance as well as in words.
+      notice: { id: (s.notice?.id ?? 0) + 1, text, icon: by === 'assistant' ? <AgentGlyph /> : undefined, action: { label: 'Undo', onSelect: () => undo(store) } },
     };
   });
 }
