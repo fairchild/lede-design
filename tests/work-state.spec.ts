@@ -2,14 +2,15 @@
 // archives live in the demo store, so they last across routes and reloads; and Back from an item returns to the scroll
 // position the reader left.
 import { test, expect, type Page } from '@playwright/test';
-import { allWorkItems, applyView } from '../src/data/work-items';
+import { allWorkItems, applyView, WORK_PAGE_SIZE as SIZE } from '../src/data/work-items';
 
 const BY_AMOUNT = applyView(allWorkItems, { sort: [{ columnId: 'amount', direction: 'ascending' }] });
 const BY_AMOUNT_DESC = applyView(allWorkItems, { sort: [{ columnId: 'amount', direction: 'descending' }] });
 const BY_DUE = applyView(allWorkItems, { sort: [{ columnId: 'due', direction: 'ascending' }] });
-/** The first row of a 50-row page, 1-based. */
-const first = (rows: typeof BY_DUE, page: number) => rows[(page - 1) * 50].id;
-const plain = (rows: typeof BY_DUE, page: number) => rows.slice((page - 1) * 50, page * 50).filter((w) => !w.locked && !w.archiveFails).map((w) => w.id);
+/** The last page, and the first row of a page, 1-based. */
+const LAST = Math.ceil(allWorkItems.length / SIZE);
+const first = (rows: typeof BY_DUE, page: number) => rows[(page - 1) * SIZE].id;
+const plain = (rows: typeof BY_DUE, page: number) => rows.slice((page - 1) * SIZE, page * SIZE).filter((w) => !w.locked && !w.archiveFails).map((w) => w.id);
 
 const row = (page: Page, id: string) => page.locator(`[data-row-id="${id}"]`);
 const pager = (page: Page) => page.getByRole('navigation', { name: 'Pages of work items' });
@@ -57,7 +58,7 @@ test('sorting and paging write the URL', async ({ page, isMobile }) => {
 
 test('each click on Next moves one page, however quick', async ({ page }) => {
   await page.goto('/app/work');
-  await expect(pager(page).getByText('Page 1 of 7')).toBeVisible();
+  await expect(pager(page).getByText(`Page 1 of ${LAST}`)).toBeVisible();
   // Three clicks in one task stand in for clicks that come faster than a render: each finds the page the last one moved to.
   await pager(page).getByRole('button', { name: 'Next' }).evaluate((next: HTMLElement) => { for (let i = 0; i < 3; i++) next.click(); });
   await expect(page).toHaveURL(/\/app\/work\?page=4$/);
@@ -71,11 +72,11 @@ test('Back from a work item restores the sort, the page, the selection and the s
   for (const id of [a, b]) await row(page, id).getByRole('checkbox').check();
   await expect(bar(page)).toHaveAccessibleName('2 work items selected');
   // Far enough down the page that the top of the list is out of sight.
-  const target = BY_AMOUNT[100 + 30].id;
+  const target = BY_AMOUNT[2 * SIZE + SIZE - 3].id;
   await row(page, target).scrollIntoViewIfNeeded();
   await page.evaluate(() => window.scrollBy(0, 200));
   const y = await page.evaluate(() => window.scrollY);
-  expect(y).toBeGreaterThan(1000);
+  expect(y).toBeGreaterThan(600);
   await row(page, target).getByRole('link').first().click();
   await expect(page).toHaveURL(`/app/work/${target}`);
 
@@ -131,8 +132,8 @@ test('a URL the list can’t show falls back: an unknown sort to the default, a 
   await expectPage(page, 1, first(BY_DUE, 1));
   await expect(page).toHaveURL(/\/app\/work$/);
   await page.goto('/app/work?page=99');
-  await expectPage(page, 7, first(BY_DUE, 7));
-  await expect(page).toHaveURL(/\/app\/work\?page=7$/);
+  await expectPage(page, LAST, first(BY_DUE, LAST));
+  await expect(page).toHaveURL(new RegExp(`/app/work\\?page=${LAST}$`));
 });
 
 test('Back between two Work entries returns to each one’s sort and page', async ({ page }) => {
@@ -153,16 +154,16 @@ test('Back between two Work entries returns to each one’s sort and page', asyn
 });
 
 test('archiving the only row on the last page moves the list, and its URL, to the page before', async ({ page }) => {
-  const last = BY_DUE.slice(300);
+  const last = BY_DUE.slice((LAST - 1) * SIZE);
   const keep = last.find((w) => !w.locked && !w.archiveFails)!.id;
-  // Page 7 starts with one row: the rest of it is archived already.
+  // The last page starts with one row: the rest of it is archived already.
   await page.goto('/');
   await page.evaluate((archived) => sessionStorage.setItem('lede:demo', JSON.stringify({ version: 1, work: { archived } })), last.filter((w) => w.id !== keep).map((w) => w.id));
-  await page.goto('/app/work?page=7');
-  await expectPage(page, 7, keep);
+  await page.goto(`/app/work?page=${LAST}`);
+  await expectPage(page, LAST, keep);
   await expect(page.locator('[data-row-id]')).toHaveCount(1);
   await row(page, keep).getByRole('button', { name: `More actions for ${keep}` }).click();
   await page.getByRole('menuitem', { name: 'Archive' }).click();
-  await expect(pager(page).getByText('Page 6 of 6')).toBeVisible();
-  await expect(page).toHaveURL(/\/app\/work\?page=6$/);
+  await expect(pager(page).getByText(`Page ${LAST - 1} of ${LAST - 1}`)).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/app/work\\?page=${LAST - 1}$`));
 });

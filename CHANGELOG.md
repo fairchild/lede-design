@@ -9,6 +9,13 @@
   mark before its text, such as `<AgentGlyph />` when an agent archived the messages. Each is hidden from assistive
   tech, so the words say who acted. /agent-actions shows them under *More than one agent*.
 
+### Changed
+
+- **Daybook's Work page shows 25 rows a page, not 50** ([#183](https://github.com/fairchild/lede-design/issues/183)).
+  At 50 rows a browser agent's snapshot of the page passed 30,000 characters, more than some agents read in one go; at
+  25 it is about half that. Only the demo changes: `DataTable`'s own page size is the app's choice, as before. The
+  benchmarks' READMEs say how to sign them in with `CLAUDE_CODE_OAUTH_TOKEN` where the keychain isn't reachable.
+
 ### Removed
 
 - **json-render's `prompt()`**, deprecated in 0.9.0 and due out in 0.10.0

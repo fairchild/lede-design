@@ -1115,14 +1115,14 @@ export const ACTIONS: Action[] = [
     screen: 'Work', action: 'Back to another page of Work with focus in a row',
     setup: async (d) => {
       await d.page.goto('/app/work?page=2');
-      await locate(d.page, row('WI-1053')).focus();
+      await locate(d.page, row('WI-1048')).focus();
       await d.press(link('Work', appNav));
       await d.page.waitForURL(/\/app\/work$/);
       await locate(d.page, row('WI-1039')).focus();
     },
     act: async ({ page }) => { await page.goBack(); },
-    done: ({ page }) => locate(page, row('WI-1053')).waitFor(),
-    target: row('WI-1053'), url: /\/app\/work\?page=2$/,
+    done: ({ page }) => locate(page, row('WI-1048')).waitFor(),
+    target: row('WI-1048'), url: /\/app\/work\?page=2$/,
   },
   {
     // A screen reader's browse cursor moves focus with no key or pointer event, so a script's focus() stands in for it.
