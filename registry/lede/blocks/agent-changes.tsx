@@ -82,6 +82,11 @@ export interface AgentChangesProps {
   title: React.ReactNode;
   /** Where the changes stand. It sets the edge, the state word and the spark's color. */
   state: AgentChangesState;
+  /**
+   * The agent's own mark in place of the spark, for a product with more than one agent: an `<svg>` icon, or an `<img>` of its
+   * avatar, which fills the badge. It's hidden from assistive tech, since the title names who acted.
+   */
+  icon?: React.ReactNode;
   /** One line after the state word, such as what the agent was asked or why it stopped. */
   summary?: React.ReactNode;
   /** What changed, or would. The list stays closed until the person opens it, and find-in-page can open it. */
@@ -174,7 +179,7 @@ export function AgentChanges(props: AgentChangesProps) {
     >
       <p className="ld-sr-only" role="status" aria-live="polite">{said}</p>
       <div className="ld-agent-head">
-        <span className="ld-agent-badge"><AgentGlyph /></span>
+        <span className="ld-agent-badge" aria-hidden="true">{props.icon || <AgentGlyph />}</span>
         <div className="ld-agent-text">
           <H ref={titleRef} id={titleId} aria-describedby={summaryId} tabIndex={-1} className="ld-agent-title">{props.title}</H>
           <p id={summaryId} className="ld-agent-summary">
@@ -267,6 +272,8 @@ export interface AgentMarkProps {
   by?: string;
   /** The value before the change, so the person can judge it without opening anything. */
   was?: React.ReactNode;
+  /** The agent's own `<svg>` icon or `<img>` in place of the spark, at the size of the text. Hidden from assistive tech, as `by` names it. */
+  icon?: React.ReactNode;
   /** Words to use in place of the English defaults in `agentMarkLabels`. */
   labels?: Partial<AgentMarkLabels>;
   className?: string;
@@ -277,11 +284,11 @@ export interface AgentMarkProps {
  * value. A `<span>` that takes the size of the text around it and wraps with it, so it fits a ListRow's `subtitle` or
  * a field's description.
  */
-export function AgentMark({ by = 'the assistant', was, labels, className }: AgentMarkProps) {
+export function AgentMark({ by = 'the assistant', was, icon, labels, className }: AgentMarkProps) {
   const l = withLabels(agentMarkLabels, labels);
   return (
     <span className={cn('ld-agent-mark', className)}>
-      <AgentGlyph />
+      {icon ? <span className="ld-agent-mark-icon" aria-hidden="true">{icon}</span> : <AgentGlyph />}
       <span>{l.changed({ by, was })}</span>
     </span>
   );

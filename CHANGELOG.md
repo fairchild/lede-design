@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Added
+
+- **An agent's own icon** ([#184](https://github.com/fairchild/lede-design/issues/184)): AgentChanges and AgentMark
+  take `icon` in place of the spark, for a product with more than one agent, and InboxFlow's notice takes `icon` for a
+  mark before its text, such as `<AgentGlyph />` when an agent archived the messages. Each is hidden from assistive
+  tech, so the words say who acted. /agent-actions shows them under *More than one agent*.
+
 ### Removed
 
 - **json-render's `prompt()`**, deprecated in 0.9.0 and due out in 0.10.0
