@@ -266,8 +266,6 @@ export interface DataTableOptions<Row> {
   getRowId: (row: Row) => string;
   /** The column whose cells are `<th scope="row">`. */
   rowHeader: string;
-  /** @deprecated `useDataTable` doesn't read it; `DataTable` takes `noun` itself. Removed in 0.10.0. */
-  noun?: Noun;
   /** Controlled view. */
   view?: TableView;
   /** Uncontrolled starting view. */
