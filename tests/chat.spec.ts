@@ -221,6 +221,22 @@ test.describe('Chat', () => {
     expect(await right(page.locator('.ld-chat-step').last())).toBeLessThanOrEqual(390);
   });
 
+  test('Edit puts the caret at the end at once, so it can’t move under someone already typing', async ({ page }) => {
+    await page.goto('/blocks/chat?speed=0');
+    await ask(page, 'thanks');
+    await done(page);
+    const caret = await chat(page).getByRole('button', { name: /^Edit/ }).evaluate(async (button: HTMLButtonElement) => {
+      const composer = document.querySelector<HTMLTextAreaElement>('.docs-chat-demo .ld-chat-field')!;
+      button.click();
+      await Promise.resolve();
+      const atOnce = [document.activeElement === composer, composer.selectionStart];
+      composer.select();
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      return { atOnce, selected: composer.selectionEnd - composer.selectionStart };
+    });
+    expect(caret).toEqual({ atOnce: [true, 6], selected: 6 });
+  });
+
   test('editing sets the draft aside, and Escape or Send brings it back', async ({ page }) => {
     await page.goto('/blocks/chat?speed=0');
     await ask(page, 'thanks');

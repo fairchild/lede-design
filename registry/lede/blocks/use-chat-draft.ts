@@ -23,16 +23,16 @@ export function useChatDraft({ draft: givenText, onDraftChange }: DraftProps, co
     setFiles(next.files);
   };
 
-  const focusAtEnd = () => {
-    const end = composer.current?.value.length ?? 0;
-    composer.current?.focus();
-    composer.current?.setSelectionRange(end, end);
-  };
+  React.useLayoutEffect(() => {
+    if (!edit || !composer.current) return;
+    const end = composer.current.value.length;
+    composer.current.focus();
+    composer.current.setSelectionRange(end, end);
+  }, [edit]);
 
   const startEdit = (message: ChatMessageData) => {
     setEdit({ messageId: message.id, draftSetAside: edit?.draftSetAside ?? { text, files } });
     setDraft({ text: messageText(message), files: [] });
-    requestAnimationFrame(focusAtEnd);
   };
 
   const endEdit = () => {
