@@ -201,7 +201,7 @@ test.describe('Chat', () => {
   });
 
   test('the view follows a long reply to its end, past the reasoning that closes', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 664 });
+    await page.setViewportSize({ width: 390, height: 420 });
     await page.goto('/blocks/chat/demo');
     await page.getByRole('textbox', { name: 'Message' }).fill('How’s my week?');
     await page.getByRole('textbox', { name: 'Message' }).press('Enter');

@@ -107,7 +107,7 @@ export function ChatPage() {
       <section aria-labelledby="chat-demo" className="docs-section">
         <h2 id="chat-demo" className="text-title-3">How the full demo is built</h2>
         <p className="docs-intro">The <a href="/blocks/chat/demo">full demo</a> is Chat, a page header and a script that stands in for the model, so it runs with no server and no key. Try it in this order to see every part:</p>
-        <ol className="docs-intro">
+        <ol className="docs-intro list-decimal ps-5">
           <li><strong>“How’s my week?”</strong> thinks, reads a calendar and answers with a table. The view follows it down.</li>
           <li><strong>“Move my 1:1 to Friday”</strong> finds a time, then asks before it moves anything. Allow it or deny it.</li>
           <li><strong>“How do I install the chat?”</strong> streams code. Send another question before it ends to see it wait, or press Escape to stop.</li>
