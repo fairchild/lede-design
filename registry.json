@@ -263,6 +263,49 @@
       ]
     },
     {
+      "name": "select",
+      "type": "registry:component",
+      "title": "Select",
+      "description": "A labeled native `<select>` on Base UI Field, with option groups, a hint and an error.",
+      "meta": {
+        "stability": "experimental"
+      },
+      "dependencies": [
+        "@base-ui/react@^1.9.0"
+      ],
+      "registryDependencies": [
+        "@lede/lede-theme",
+        "@lede/lede-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/lede/select.tsx",
+          "type": "registry:component",
+          "target": "components/lede/select.tsx"
+        }
+      ]
+    },
+    {
+      "name": "radio-group",
+      "type": "registry:component",
+      "title": "RadioGroup",
+      "description": "A native `<fieldset>` of radio inputs, one to a row, each with room for a line that says what it means.",
+      "meta": {
+        "stability": "experimental"
+      },
+      "registryDependencies": [
+        "@lede/lede-theme",
+        "@lede/lede-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/lede/radio-group.tsx",
+          "type": "registry:component",
+          "target": "components/lede/radio-group.tsx"
+        }
+      ]
+    },
+    {
       "name": "search-field",
       "type": "registry:component",
       "title": "SearchField",
@@ -398,6 +441,81 @@
       ],
       "dependencies": [
         "@base-ui/react@^1.9.0"
+      ]
+    },
+    {
+      "name": "dialog",
+      "type": "registry:component",
+      "title": "Dialog",
+      "description": "A modal for a short task, with a title, a body that scrolls and actions that stay in view. On a narrow screen it’s a sheet at the bottom.",
+      "meta": {
+        "stability": "experimental"
+      },
+      "dependencies": [
+        "@base-ui/react@^1.9.0"
+      ],
+      "registryDependencies": [
+        "@lede/lede-theme",
+        "@lede/lede-utils",
+        "@lede/button",
+        "@lede/theme-provider"
+      ],
+      "files": [
+        {
+          "path": "registry/lede/dialog.tsx",
+          "type": "registry:component",
+          "target": "components/lede/dialog.tsx"
+        }
+      ]
+    },
+    {
+      "name": "notice",
+      "type": "registry:component",
+      "title": "Notice",
+      "description": "One line in the page about what just happened, with an action such as Undo.",
+      "meta": {
+        "stability": "experimental"
+      },
+      "dependencies": [
+        "@react-aria/live-announcer@^3.5.1"
+      ],
+      "registryDependencies": [
+        "@lede/lede-theme",
+        "@lede/lede-utils",
+        "@lede/button"
+      ],
+      "files": [
+        {
+          "path": "registry/lede/notice.tsx",
+          "type": "registry:component",
+          "target": "components/lede/notice.tsx"
+        }
+      ]
+    },
+    {
+      "name": "toast",
+      "type": "registry:component",
+      "title": "ToastProvider",
+      "description": "Messages above the page for news with no place in it, shown with `useToast`.",
+      "meta": {
+        "stability": "experimental"
+      },
+      "dependencies": [
+        "@base-ui/react@^1.9.0"
+      ],
+      "registryDependencies": [
+        "@lede/lede-theme",
+        "@lede/lede-utils",
+        "@lede/button",
+        "@lede/notice",
+        "@lede/theme-provider"
+      ],
+      "files": [
+        {
+          "path": "registry/lede/toast.tsx",
+          "type": "registry:component",
+          "target": "components/lede/toast.tsx"
+        }
       ]
     },
     {

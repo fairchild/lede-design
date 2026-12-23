@@ -159,6 +159,7 @@ const routes = () => createBrowserRouter(
               { path: 'fixtures/primitives', lazy: load(() => import('@/pages/fixtures/PrimitivesFixtures'), 'PrimitivesFixtures'), handle: { title: 'Primitives fixtures' } },
               { path: 'fixtures/agent-changes', lazy: load(() => import('@/pages/fixtures/AgentChangesFixtures'), 'AgentChangesFixtures'), handle: { title: 'Agent changes fixtures' } },
               { path: 'fixtures/command-palette', lazy: load(() => import('@/pages/fixtures/CommandPaletteFixtures'), 'CommandPaletteFixtures'), handle: { title: 'Command palette fixtures' } },
+              { path: 'fixtures/everyday', lazy: load(() => import('@/pages/fixtures/EverydayFixtures'), 'EverydayFixtures'), handle: { title: 'Everyday fixtures' } },
               { path: 'fixtures/theme-nesting', lazy: load(() => import('@/pages/fixtures/ThemeNestingFixtures'), 'ThemeNestingFixtures'), handle: { title: 'Theme nesting fixtures' } },
             ] : []),
           ],

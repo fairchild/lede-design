@@ -203,7 +203,7 @@ const PRELUDE = {
 const HEIGHT = {
   'daily-brief': 720, inbox: 560, onboarding: 640, profile: 640, settings: 440, 'app-shell': 360, 'workbench-shell': 420,
   'json-render': 280, 'use-server-rows': 280,
-  'data-table': 360, 'master-detail': 320, list: 260, table: 220, 'accent-picker': 260, 'form-section': 300, 'text-field': 220, checkbox: 180, 'glass-bar': 160, 'theme-provider': 160 };
+  'data-table': 360, 'master-detail': 320, list: 260, table: 220, 'accent-picker': 260, 'form-section': 300, 'text-field': 220, select: 240, 'radio-group': 260, dialog: 420, notice: 120, toast: 200, checkbox: 180, 'glass-bar': 160, 'theme-provider': 160 };
 // The layout width of a card whose wide layout is the point: the shells' sidebars and the Inbox's two panes. The page
 // scales it down to fit.
 const WIDTH = { 'app-shell': 1100, 'workbench-shell': 1200, inbox: 1000 };
@@ -265,6 +265,9 @@ const GALLERY = {
   SegmentedControl: { base: { label: 'Range', options: ['Day', 'Week', 'Month'], defaultValue: 'Week' } },
   Switch: { base: { label: 'Wi-Fi', defaultChecked: true }, states: [['off', { defaultChecked: false }], ['disabled', { disabled: true }]] },
   TextField: { base: { label: 'Email', hint: 'Receipts go here.' }, states: [['error', { error: 'Enter the whole address, like sam@example.com.' }]] },
+  Select: { base: { label: 'Region', options: ['Oregon', 'Virginia', 'Frankfurt'], hint: 'Where the host runs.' }, states: [['error', { placeholder: 'Choose a region', error: 'Choose a region.' }], ['disabled', { disabled: true }]] },
+  RadioGroup: { base: { label: 'Who can see it', options: ['Only you', 'Your team'], defaultValue: 'Your team' }, states: [['error', { defaultValue: '', error: 'Choose who can see it.' }], ['disabled', { disabled: true }]] },
+  Notice: { base: { children: '3 messages archived' } },
   Checkbox: { base: { 'aria-label': 'Email me a summary' }, states: [['checked', { defaultChecked: true }], ['indeterminate', { indeterminate: true }], ['disabled', { disabled: true }]] },
   Avatar: { base: { name: 'Sam Rivera' } },
   Card: { base: { children: 'Storage: 42 GB available' } },

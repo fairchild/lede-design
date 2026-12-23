@@ -182,7 +182,7 @@
    "on": ["@page", "fill-control over @page"]
   },
   {
-   "why": "Dims content behind an AlertDialog, and nothing is read against it: the dialog's own surface carries its text.",
+   "why": "Dims content behind an AlertDialog or a Dialog, and nothing is read against it: the dialog's own surface carries its text.",
    "role": "exempt",
    "colors": ["scrim"],
    "on": ["@page"]
@@ -233,6 +233,9 @@
    ".ld-table-sticky": "A cell of the table, which has the edge.",
    ".ld-table-row[data-selected] > *": "A selected row: its Checkbox carries the state, and -hc adds a primary marker.",
    ".ld-dt-card-selected .ld-row": "A selected card: its Checkbox carries the state.",
+   ".ld-select-input :is(option, optgroup)": "A line of the list the browser draws, with an edge of its own around it.",
+   ".ld-radio-box": "A circle drawn by its own border, muted-foreground and foreground in -hc.",
+   ".ld-radio-input:disabled + .ld-radio-box": "Disabled: WCAG 1.4.11 exempts it, and its foreground-disabled label shows the state.",
    ".ld-checkbox-box": "A box drawn by its own border, muted-foreground and foreground in -hc.",
    ".ld-btn:is(.ld-btn-filled, .ld-btn-tinted, .ld-btn-gray):is(:disabled, [aria-disabled=\"true\"])": "Disabled: WCAG 1.4.11 exempts it, and its foreground-disabled label shows the state.",
    ".ld-row-action:disabled": "Disabled: WCAG 1.4.11 exempts it, and its foreground-disabled label shows the state.",

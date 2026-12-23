@@ -19,6 +19,14 @@
   ranking alone, on a server too. A question such as "how do I change the accent color" finds what its telling words
   name, and `fallback` offers somewhere to go when nothing matches. `/blocks/command-palette` has a live demo and the code. Three new tokens size it:
   `layout-command-max-width`, `layout-command-max-height` and `layout-command-inset`.
+- **Select, RadioGroup, Dialog, Notice and ToastProvider** (all experimental). `@lede/select` is a labeled native
+  `<select>` with a placeholder, option groups, a hint and an error. `@lede/radio-group` is a native fieldset of radios
+  with a line under each option. `@lede/dialog` is a modal for a short task, with a body that scrolls and actions that
+  stay in view, and it's a sheet at the bottom of a narrow screen. `@lede/notice` is one line in the page with an action
+  such as Undo. `@lede/toast` shows messages above the page with `useToast`, and one with an action stays until it's
+  closed. Two new tokens: `layout-sheet-max-width` and `z-toast`.
+- **The agent skill asks for what's missing.** When Lede has no part for a screen, the agent builds it from what's
+  there, then offers once to request it, and files nothing without a yes.
 - **AppShell takes `sidebarHeader`**, content between the brand and the nav on wide screens, such as a CommandButton.
 - **The docs have search.** ⌘K or Ctrl K, or the Search button on every page, finds a page, a part by what it's for, or
   a command such as "Use dark mode". It knows the names other libraries use, such as "tabs" for SegmentedControl and

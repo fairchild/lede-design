@@ -65,6 +65,8 @@ function inspect(wordTakesLine: boolean): Findings {
     const chosen = select.selectedOptions[0]?.textContent ?? '';
     const need = measure.measureText(chosen).width;
     const room = select.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+    // One that wraps takes a line more, so only a word wider than the line is cut.
+    if (s.whiteSpace === 'normal' && Math.max(...chosen.split(' ').map((word) => measure.measureText(word).width)) <= room + 1) continue;
     if (need > room + 1) found.truncated.push(`“${chosen}” (select) needs ${Math.round(need)}px, has ${Math.round(room)}px`);
   }
 

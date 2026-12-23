@@ -4,6 +4,8 @@ import { Button } from '@lede/button';
 import { SegmentedControl } from '@lede/segmented-control';
 import { Switch } from '@lede/switch';
 import { TextField } from '@lede/text-field';
+import { Select } from '@lede/select';
+import { RadioGroup } from '@lede/radio-group';
 import { SearchField } from '@lede/search-field';
 import { Avatar } from '@lede/avatar';
 import { Card } from '@lede/card';
@@ -12,6 +14,9 @@ import { StatusText } from '@lede/status-text';
 import { CodeBlock } from '@lede/code-block';
 import { Disclosure } from '@lede/disclosure';
 import { AlertDialog } from '@lede/alert-dialog';
+import { Dialog, DialogClose } from '@lede/dialog';
+import { Notice } from '@lede/notice';
+import { ToastProvider, useToast } from '@lede/toast';
 import { GlassBar, GlassToolbar, GlassToolbarButton, GlassToolbarSeparator } from '@lede/glass-bar';
 import { ThemeProvider } from '@lede/theme-provider';
 import { Checkbox } from '@lede/checkbox';
@@ -63,6 +68,62 @@ function LogDemo() {
         <Button onClick={() => setCount((c) => Math.min(c + 1, LOG_LINES.length))} disabled={count === LOG_LINES.length}>Add a log line</Button>
         <Button variant="plain" onClick={() => setCount(3)}>Start over</Button>
       </div>
+    </div>
+  );
+}
+
+function DialogDemo() {
+  const [open, setOpen] = React.useState(false);
+  const [sent, setSent] = React.useState('');
+  return (
+    <div className="docs-demo">
+      <Dialog
+        open={open}
+        onOpenChange={setOpen}
+        trigger={<Button>Invite someone</Button>}
+        title="Invite someone"
+        description="They get an email with a link."
+        actions={<><DialogClose>Cancel</DialogClose><Button variant="filled" type="submit" form="docs-invite">Send invite</Button></>}
+      >
+        <form
+          id="docs-invite"
+          className="docs-demo-col"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setSent(String(new FormData(e.currentTarget).get('email')));
+            setOpen(false);
+          }}
+        >
+          <TextField label="Email" name="email" type="email" required placeholder="name@example.com" />
+          <Select label="Role" name="role" options={['Can read', 'Can comment', 'Can edit']} />
+        </form>
+      </Dialog>
+      {sent ? <span className="text-subheadline text-muted-foreground">Invite sent to {sent}</span> : null}
+    </div>
+  );
+}
+
+function NoticeDemo() {
+  const [archived, setArchived] = React.useState(true);
+  const [tip, setTip] = React.useState(true);
+  return (
+    <div className="docs-demo-col">
+      {archived
+        ? <Notice tone="positive" action={{ label: 'Undo', onSelect: () => setArchived(false) }}>3 messages archived</Notice>
+        : <Notice announceAs="polite" action={{ label: 'Archive', onSelect: () => setArchived(true) }}>3 messages back in the inbox</Notice>}
+      <Notice tone="critical" action={{ label: 'Try again', onSelect: () => {} }}>Couldn’t save. Check your connection.</Notice>
+      {tip ? <Notice onDismiss={() => setTip(false)}>New: press ⌘K to search everything.</Notice> : null}
+    </div>
+  );
+}
+
+function ToastButtons() {
+  const toast = useToast();
+  return (
+    <div className="docs-demo">
+      <Button onClick={() => toast({ text: 'Report exported', tone: 'positive' })}>Export a report</Button>
+      <Button onClick={() => toast({ text: 'Host edge-sfo-2 removed', action: { label: 'Undo', onSelect: () => toast({ text: 'Host edge-sfo-2 is back' }) } })}>Remove a host</Button>
+      <Button onClick={() => toast({ text: 'The backup failed. Check the disk on db-1.', tone: 'critical' })}>Fail a backup</Button>
     </div>
   );
 }
@@ -142,6 +203,30 @@ export function Components() {
           <TextField label="Display name" placeholder="Your name" hint="Shown to people you share with." />
           <TextField label="Email" type="email" defaultValue="name@" error="Enter a complete email address." />
           <TextField label="Short bio" rows={3} hint="Up to 160 characters." />
+        </div></Live>
+      </Demo>
+      <Demo id="c-select" item="select" title="Select" summary={<>A labeled native <code>{'<select>'}</code> on Base UI Field, drawn as a TextField. The browser draws the open list, so typing finds an option and a phone shows its own picker.</>}>
+        <Live><div className="docs-demo docs-demo-col">
+          <Select label="Region" placeholder="Choose a region" options={['Oregon', 'Virginia', 'Frankfurt']} />
+          <Select label="Size" hint="You can change it later." defaultValue="s-2" options={[
+            { label: 'Shared', options: [{ value: 's-1', label: '1 GB' }, { value: 's-2', label: '2 GB' }] },
+            { label: 'Dedicated', options: [{ value: 'd-4', label: '4 GB' }, { value: 'd-8', label: '8 GB' }] },
+          ]} />
+          <Select label="Billing plan" placeholder="Choose a plan" options={['Monthly', 'Yearly']} error="Choose a plan." />
+        </div></Live>
+        <p className="docs-intro docs-note">
+          With <code>placeholder</code>, nothing is chosen until the person picks. Without it the first option is, as in
+          any <code>{'<select>'}</code>. For two to five short choices, SegmentedControl or RadioGroup shows them all.
+        </p>
+      </Demo>
+      <Demo id="c-radio" item="radio-group" title="RadioGroup" summary={<>A native <code>{'<fieldset>'}</code> of radio inputs, one to a row, named by its <code>{'<legend>'}</code>. Each option can carry a line that says what it means.</>}>
+        <Live><div className="docs-demo docs-demo-col">
+          <RadioGroup label="Who can see this page" defaultValue="team" options={[
+            { value: 'me', label: 'Only you' },
+            { value: 'team', label: 'Your team', hint: '12 people can read and comment.' },
+            { value: 'link', label: 'Anyone with the link', hint: 'Your workspace has turned this off.', disabled: true },
+          ]} />
+          <RadioGroup label="Deliver it by" options={['Email', 'Text message']} error="Choose how to deliver it." />
         </div></Live>
       </Demo>
       <Demo id="c-search" item="search-field" title="SearchField" summary={<>An <code>{'<input type="search">'}</code> with a visually hidden <code>{'<label>'}</code> and a clear button. Escape clears its text, and on an empty field it goes on to the screen, so PageHeader’s <code>backOnEscape</code> backs out.</>}>
@@ -250,6 +335,24 @@ export function Components() {
           Focus opens on the confirm button, and on Cancel when <code>tone</code> is <code>"critical"</code>, so Enter
           never destroys anything by itself. It closes back to the control that opened it, or to <code>finalFocus</code>{' '}
           when that control is gone. Open one from a row action with <code>open</code> and <code>onOpenChange</code>.
+        </p>
+      </Demo>
+      <Demo id="c-dialog" item="dialog" title="Dialog" summary={<>A Base UI Dialog for a short task that keeps the screen behind it, with a body that scrolls and actions that stay in view. On a narrow screen it’s a sheet at the bottom of the window.</>}>
+        <Live><DialogDemo /></Live>
+        <p className="docs-intro docs-note">
+          Focus opens on the body’s first field, or on the title when there’s none or the dialog was opened by touch, so
+          a phone’s keyboard stays down. Escape, Close and a press outside close it; <code>keepOnOutsidePress</code>{' '}
+          drops the last for a form whose answers would be lost. A task with several steps or a place of its own is a page.
+        </p>
+      </Demo>
+      <Demo id="c-notice" item="notice" title="Notice" summary={<>One line in the page about what just happened, with one action and an optional Dismiss button. <code>announceAs</code> reads it to assistive tech as it appears.</>}>
+        <Live><NoticeDemo /></Live>
+      </Demo>
+      <Demo id="c-toast" item="toast" title="ToastProvider" summary={<>Messages above the page, on Base UI Toast, for news with no place in it, such as a background job that ended. <code>useToast</code> returns the function that shows one.</>}>
+        <Live><ToastProvider><ToastButtons /></ToastProvider></Live>
+        <p className="docs-intro docs-note">
+          A toast leaves after 6 seconds, unless it’s critical or has an action, which stay until they’re closed. F6 moves
+          focus to the toasts. When the change is on screen, put a Notice beside it, where people are looking.
         </p>
       </Demo>
       <Demo id="c-theme" item="theme-provider" title="ThemeProvider" summary={<>ThemeProvider sets the scheme, contrast, accent, shape, density and glass (the translucent, blurred material of bars and toolbars) for a subtree. A nested provider inherits each of those it leaves unset, and ThemeScope carries the theme into an overlay’s portal<Live>: open a row’s ••• menu in each panel to compare</Live>.</>}>

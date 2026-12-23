@@ -34,7 +34,9 @@ function paint(controls: Element[]) {
 
 /** A disabled control's opacity, multiplied down its ancestors, its colour, and GrayText where it sits. */
 function greyed(controls: Element[]) {
-  return controls.map((el) => {
+  return controls.map((control) => {
+    // A radio the page draws over is hidden itself, so its label carries the state.
+    const el = control.matches('input') && getComputedStyle(control).opacity === '0' ? control.closest('label') ?? control : control;
     let opacity = 1;
     for (let node: Element | null = el; node; node = node.parentElement) opacity *= Number(getComputedStyle(node).opacity);
     const probe = el.parentElement!.appendChild(document.createElement('i'));
