@@ -38,7 +38,7 @@ so these links work there as they are.
 
 ## Files
 
-- `artifacts.md`: the short guide. A page to start from, the elements, and the rules. Read it first.
+- `artifacts.md`: the short guide. A page to start from, the elements and the rules. Read it first.
 - `html.md`: the full guide. A page to start from, the themes, Lede's rules, and every component's props and markup.
 - `lede.css`: every token in four themes, every component and block.
 - {{LOOKS}}: a look each, loaded after `lede.css` with `data-look` beside `data-theme`.

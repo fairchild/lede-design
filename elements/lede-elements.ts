@@ -45,6 +45,7 @@ abstract class LedeElement extends HTMLElement {
 
   connectedCallback() {
     if (!this.parts.length) this.build();
+    else this.adopt();
     const observer = new MutationObserver(() => this.adopt());
     observer.observe(this, { childList: true });
     const end = this.start?.();
@@ -62,18 +63,21 @@ abstract class LedeElement extends HTMLElement {
   protected text(name: string) { return this.getAttribute(name) || null; }
 
   private build() {
-    const kids = [...this.childNodes];
+    const kids = [...this.childNodes].filter((node) => !this.parts.includes(node as Element));
     this.parts = this.render(kids);
     this.replaceChildren(...this.parts);
     this.update();
   }
 
-  /** Children the page added after the first render: into place, or a fresh render when they replaced it. */
+  /** Children the page added after the first render: into place, or a fresh render when the first one was cleared. */
   private adopt() {
-    const added = [...this.childNodes].filter((node) => !this.parts.includes(node as Element));
-    if (!added.length) return;
     if (this.parts.some((part) => part.parentNode !== this)) return this.build();
-    this.place(added);
+    const all = [...this.childNodes];
+    const added = all.filter((node) => !this.parts.includes(node as Element));
+    if (!added.length) return;
+    const start = all.indexOf(this.parts[0]);
+    this.place(added.filter((node) => all.indexOf(node) > start), 'append');
+    this.place(added.filter((node) => all.indexOf(node) < start), 'prepend');
     this.update();
   }
 
@@ -81,8 +85,8 @@ abstract class LedeElement extends HTMLElement {
   protected abstract render(kids: ChildNode[]): Element[];
   /** Writes the attributes' current values into the parts. */
   protected update() {}
-  /** Puts children added later where `render` put the first ones. */
-  protected place(_kids: ChildNode[]) {}
+  /** Puts children added later where `render` put the first ones, after them or before. */
+  protected place(_kids: ChildNode[], _at: 'append' | 'prepend') {}
   /** Starts listeners that end when the element leaves the page. */
   protected start?(): (() => void) | void;
 }
@@ -102,15 +106,22 @@ class Page extends LedeElement {
   static observedAttributes = ['heading', 'summary', 'width'];
   private heading = el('h1', { class: 'text-large-title ld-page-title', tabindex: -1 });
   private summary = el('p', { class: 'ld-page-summary' });
-  private main = el('main', {}, el('header', { class: 'ld-page-header' }, el('div', { class: 'ld-page-header-row' }, el('div', { class: 'ld-page-header-text' }, this.heading, this.summary))));
+  private header = el('header', { class: 'ld-page-header' }, el('div', { class: 'ld-page-header-row' }, el('div', { class: 'ld-page-header-text' }, this.heading, this.summary)));
+  private main = el('main');
+  /** The theme the page or a viewer chose, and what this element wrote for it. */
+  private chosen: string | undefined;
+  private wrote: string | undefined;
 
   protected render(kids: ChildNode[]) {
     this.classList.add('ld-theme');
     this.dataset.surface ??= 'grouped';
-    this.main.append(...kids);
+    this.main.replaceChildren(this.header, ...kids);
     return [this.main];
   }
-  protected place(kids: ChildNode[]) { this.main.append(...kids); }
+  protected place(kids: ChildNode[], at: 'append' | 'prepend') {
+    if (at === 'append') this.main.append(...kids);
+    else this.header.after(...kids);
+  }
   protected update() {
     const width = this.text('width') ?? 'flow';
     this.main.className = `ld-page ld-stack-lg ld-page-inset${width === 'full' ? '' : ` ld-page-${width}`}`;
@@ -121,19 +132,15 @@ class Page extends LedeElement {
     const root = document.documentElement;
     const dark = matchMedia('(prefers-color-scheme: dark)');
     const more = matchMedia('(prefers-contrast: more)');
-    // What this element wrote last, so a value from anyone else is known as theirs and kept.
-    let wrote: string | undefined;
-    let chosen = root.dataset.theme;
+    if (root.dataset.theme !== this.wrote) this.chosen = root.dataset.theme;
     const apply = () => {
-      const base = chosen || (dark.matches ? 'dark' : 'light');
-      wrote = more.matches && !base.endsWith('-hc') ? `${base}-hc` : base;
-      if (root.dataset.theme !== wrote) root.dataset.theme = wrote;
+      const base = this.chosen || (dark.matches ? 'dark' : 'light');
+      this.wrote = more.matches && !base.endsWith('-hc') ? `${base}-hc` : base;
+      if (root.dataset.theme !== this.wrote) root.dataset.theme = this.wrote;
+      // This element's own write isn't a choice. Any other is, even of the theme already showing.
+      observer.takeRecords();
     };
-    const observer = new MutationObserver(() => {
-      if (root.dataset.theme === wrote) return;
-      chosen = root.dataset.theme;
-      apply();
-    });
+    const observer = new MutationObserver(() => { this.chosen = root.dataset.theme; apply(); });
     apply();
     observer.observe(root, { attributeFilter: ['data-theme'] });
     dark.addEventListener('change', apply);
@@ -166,7 +173,7 @@ class List extends LedeElement {
     this.rows.replaceChildren(...kids);
     return [this.section];
   }
-  protected place(kids: ChildNode[]) { this.rows.append(...kids); }
+  protected place(kids: ChildNode[], at: 'append' | 'prepend') { this.rows[at](...kids); }
   protected update() {
     const heading = this.text('heading');
     show(this.heading, heading);
@@ -203,6 +210,10 @@ class List extends LedeElement {
             const target = row.querySelector<HTMLElement>('.ld-row-target') ?? row.querySelector<HTMLElement>(TABBABLE);
             if (target) return target.focus();
           }
+        }
+        if (this.heading.hidden) {
+          const next = [...document.querySelectorAll<HTMLElement>(TABBABLE)].find((node) => this.compareDocumentPosition(node) === Node.DOCUMENT_POSITION_FOLLOWING && node.checkVisibility());
+          return next?.focus();
         }
         this.heading.tabIndex = -1;
         this.heading.focus();
@@ -293,7 +304,7 @@ class Menu extends LedeElement {
     this.menu.replaceChildren(...kids);
     return [this.trigger, this.menu];
   }
-  protected place(kids: ChildNode[]) { this.menu.append(...kids); }
+  protected place(kids: ChildNode[], at: 'append' | 'prepend') { this.menu[at](...kids); }
   protected update() {
     const row = this.closest('ld-row')?.getAttribute('heading');
     const name = this.text('label') ?? (row ? `More actions for ${row}` : 'More actions');
@@ -308,12 +319,15 @@ class Menu extends LedeElement {
     }
   }
   private items() { return [...this.menu.querySelectorAll('button')]; }
+  private enabled() { return this.items().filter((item) => !item.disabled && !item.hidden); }
   private light(item: HTMLElement | undefined) {
     for (const other of this.items()) other.toggleAttribute('data-highlighted', other === item);
     if (item) item.focus({ preventScroll: true });
   }
   private open(at: 'first' | 'last' | 'menu') {
     this.update();
+    // Safari doesn't focus a pressed button, and closing returns focus to where it was.
+    this.trigger.focus({ preventScroll: true });
     this.menu.showPopover();
     const box = this.trigger.getBoundingClientRect();
     const { offsetWidth: width, offsetHeight: height } = this.menu;
@@ -322,7 +336,7 @@ class Menu extends LedeElement {
     const below = box.bottom + gap + height <= page.clientHeight || box.top - gap - height < 0;
     this.menu.style.left = `${Math.max(gap, Math.min(box.right, page.clientWidth - gap) - width)}px`;
     this.menu.style.top = `${below ? box.bottom + gap : box.top - gap - height}px`;
-    const enabled = this.items().filter((item) => !item.disabled);
+    const enabled = this.enabled();
     if (at === 'menu') this.menu.focus({ preventScroll: true });
     else this.light(enabled.at(at === 'first' ? 0 : -1));
   }
@@ -353,7 +367,7 @@ class Menu extends LedeElement {
       if (item && !item.disabled && !item.hasAttribute('data-highlighted')) this.light(item);
     }, { signal });
     menu.addEventListener('keydown', (event) => {
-      const items = this.items().filter((item) => !item.disabled);
+      const items = this.enabled();
       const at = items.indexOf(document.activeElement as HTMLButtonElement);
       const { key } = event;
       const to = key === 'ArrowDown' ? items[(at + 1) % items.length] : key === 'ArrowUp' ? items.at(at < 0 ? -1 : at - 1)
@@ -367,12 +381,13 @@ class Menu extends LedeElement {
       this.typed += key.toLowerCase();
       this.light(items.find((item) => item.textContent!.trim().toLowerCase().startsWith(this.typed)) ?? items[at]);
     }, { signal });
-    // The item's own listener has run by now. When it took the row away, `<ld-list>` places focus.
+    // Closed on the way down, before the item's own listener runs, so a dialog it opens returns focus to the trigger.
+    // When the listener takes the row away, `<ld-list>` places focus.
     menu.addEventListener('click', (event) => {
       if (!(event.target as Element).closest('button') || !menu.matches(':popover-open')) return;
       menu.hidePopover();
-      if (menu.contains(document.activeElement) || document.activeElement === document.body) trigger.focus({ preventScroll: true });
-    }, { signal });
+      trigger.focus({ preventScroll: true });
+    }, { capture: true, signal });
     // It's placed once, when it opens, so it closes when what it points at moves.
     const close = (event: Event) => { if (!(event.target instanceof Node && menu.contains(event.target)) && menu.matches(':popover-open')) menu.hidePopover(); };
     addEventListener('scroll', close, { capture: true, passive: true, signal });
@@ -383,7 +398,10 @@ class Menu extends LedeElement {
 
 /** Copies an element's attributes to the native control inside it, less the ones the element reads itself. */
 function forward(from: Element, to: Element, own: string[]) {
-  for (const { name, value } of from.attributes) if (!own.includes(name)) to.setAttribute(name, value);
+  for (const { name, value } of from.attributes) {
+    // An inline handler stays on the element, which the control's events bubble to.
+    if (!own.includes(name) && !name.startsWith('on')) to.setAttribute(name, value);
+  }
   // The page can find the control by an id of its own, and so can a script that restores what a reader typed.
   if (from.id && !to.id) to.id = `${from.id}-input`;
 }
@@ -422,19 +440,19 @@ class Switch extends LedeElement {
     this.input.type = 'checkbox';
     this.input.classList.add('ld-switch-input');
     this.input.setAttribute('role', 'switch');
-    const named = !!(this.label.textContent || this.text('label'));
-    return [el(named ? 'label' : 'span', { class: 'ld-switch' }, named ? this.label : null,
+    return [el('label', { class: 'ld-switch' }, this.label,
       el('span', { class: 'ld-switch-box' }, this.input, el('span', { class: 'ld-switch-track', 'aria-hidden': 'true' }, el('span', { class: 'ld-switch-knob' }))))];
   }
   protected update() {
     if (!this.own) {
-      if (this.text('label')) this.label.textContent = this.text('label');
+      show(this.label, this.text('label'));
       mirror(this, this.input, SWITCH);
     }
     // The name belongs on the input alone: the element around it has no role to name.
     if (this.text('aria-label')) { this.name = this.text('aria-label'); this.removeAttribute('aria-label'); }
-    const name = this.name ?? (this.parts[0].localName === 'label' || this.own ? null : this.closest('ld-row')?.getAttribute('heading'));
+    const name = this.name ?? (this.own || !this.label.hidden ? null : this.closest('ld-row')?.getAttribute('heading'));
     if (name) this.input.setAttribute('aria-label', name);
+    else if (!this.own) this.input.removeAttribute('aria-label');
   }
   get checked() { return this.input ? this.input.checked : this.hasAttribute('checked'); }
   set checked(on: boolean) { if (this.input) this.input.checked = on; else this.toggleAttribute('checked', on); }
@@ -548,10 +566,10 @@ class Disclosure extends LedeElement {
   protected render(kids: ChildNode[]) {
     this.button.setAttribute('aria-controls', this.panel.id);
     this.body.replaceChildren(...kids);
-    if (!this.button.isConnected) this.section.prepend(el(`h${this.text('level') ?? 3}` as 'h3', { class: 'ld-disc-heading' }, this.button));
+    if (!this.button.parentElement) this.section.prepend(el(`h${this.text('level') ?? 3}` as 'h3', { class: 'ld-disc-heading' }, this.button));
     return [this.section];
   }
-  protected place(kids: ChildNode[]) { this.body.append(...kids); }
+  protected place(kids: ChildNode[], at: 'append' | 'prepend') { this.body[at](...kids); }
   protected update() {
     this.section.classList.toggle('ld-disc-plain', this.getAttribute('variant') === 'plain');
     show(this.heading, this.text('heading'));
@@ -635,7 +653,7 @@ class AlertDialog extends LedeElement {
     (this.critical ? this.no : this.yes).focus();
   }
   protected start() {
-    const open = () => this.show();
+    const open = () => { this.button.focus({ preventScroll: true }); this.show(); };
     const cancel = () => this.dialog.close();
     // Closed first, so focus is back where it was and a listener can move it on.
     const confirm = () => { this.dialog.close(); this.dispatchEvent(new CustomEvent('confirm', { bubbles: true })); };

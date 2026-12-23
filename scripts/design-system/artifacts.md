@@ -96,7 +96,7 @@ both tags, since `<ld-row />` doesn't close itself.
 | Hear an answer | `confirm` on `<ld-alert-dialog>`, and `openchange` on `<ld-disclosure>` with `event.detail.open`. |
 | Submit a form | Put the elements in a `<form>`. Their controls are native, so `new FormData(form)`, `required` and reset work. |
 | Give options their own values | `ldSegmented.options = [{ value: '7d', label: '7 days' }]` |
-| Add or remove a row | `list.append(row)` with a new `<ld-row>`, or `row.remove()`. Copy a row from a `<template>`: a copy of one on the page holds what it drew. When the removed one held focus, a neighbor takes it. |
+| Add or remove a row | `list.append(row)`, `list.prepend(row)` or `otherRow.before(row)` with a new `<ld-row>`, or `row.remove()`. Copy a row from a `<template>`: a copy of one on the page holds what it drew. When the removed one held focus, a neighbor takes it. |
 
 ## Plain markup for the rest
 

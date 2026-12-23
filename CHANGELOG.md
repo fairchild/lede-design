@@ -7,7 +7,7 @@
 - **Custom elements for pages with no build step** (experimental): `lede-elements.js` adds `<ld-page>`, `<ld-list>`,
   `<ld-row>`, `<ld-menu>`, `<ld-switch>`, `<ld-segmented>`, `<ld-disclosure>`, `<ld-alert-dialog>` and
   `<ld-text-field>`, which look and read like the React components and need no React. A page such as a Claude artifact
-  loads 20 KB of script for them, in place of 800 KB. The controls inside are native, so they submit and reset with a
+  loads about 20 KB of script for them, in place of 800 KB. The controls inside are native, so they submit and reset with a
   form and their `change` events bubble. `artifacts.md` is a short guide to them, and `/integrations` has lines to paste
   into your instructions for Claude. `DataTable`, `Chat`, `CommandPalette` and the flows still need `lede.js`.
 - **A switch that works without a script** on those pages: `lede.css` styles a native checkbox as Lede's Switch.

@@ -25,13 +25,22 @@ async function open(page: Page, html: string) {
 /** A page around `body` with the stylesheet and the elements. */
 const shell = (body: string, head = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Elements</title><link rel="stylesheet" href="/r/lede.css">${head}<script src="/r/lede-elements.js" defer></script></head><body>${body}</body></html>`;
 
+/** Waits for the page to stop moving: every transition done, and none begun in the two frames after. */
+const rest = (page: Page) => page.evaluate(async () => {
+  const frame = () => new Promise(requestAnimationFrame);
+  do {
+    await Promise.allSettled(document.getAnimations().map((animation) => animation.finished));
+    await frame();
+    await frame();
+  } while (document.getAnimations().length);
+});
 /** Shows a theme and a look, with their transitions done. `<ld-page>` keeps a theme that something else sets. */
 async function show(page: Page, theme: string, look: string | null) {
   await page.evaluate(([t, l]) => {
     document.documentElement.dataset.theme = t!;
     if (l) document.documentElement.dataset.look = l; else delete document.documentElement.dataset.look;
   }, [theme, look]);
-  await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
+  await rest(page);
 }
 async function violations(page: Page) {
   const result = await new AxeBuilder({ page }).analyze();
@@ -134,9 +143,13 @@ test('an open menu and dialog look like the React ones', async ({ page }) => {
     return nodes.map((node) => {
       const box = node.getBoundingClientRect();
       const { color, backgroundColor, fontSize, fontWeight, lineHeight, paddingTop, paddingLeft, borderRadius, boxShadow } = getComputedStyle(node);
-      return { size: [box.width, box.height].map(Math.round), from: [box.right - from.right, box.top - from.bottom].map(Math.round), color, backgroundColor, fontSize, fontWeight, lineHeight, paddingTop, paddingLeft, borderRadius, boxShadow };
+      return { size: [box.width, box.height], from: [box.right - from.right, box.top - from.bottom], color, backgroundColor, fontSize, fontWeight, lineHeight, paddingTop, paddingLeft, borderRadius, boxShadow };
     });
   }, trigger);
+  /** The same parts, each edge within a pixel: Base UI rounds where it puts a menu. */
+  const near = (value: unknown): unknown => (typeof value === 'number' ? expect.closeTo(value, -0.3)
+    : Array.isArray(value) ? value.map(near)
+      : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, near(inner)])) : value);
   for (const look of LOOKS) {
     for (const theme of ['light', 'dark-hc']) {
       const about = `${look ?? 'lede'} · ${theme}`;
@@ -147,22 +160,24 @@ test('an open menu and dialog look like the React ones', async ({ page }) => {
         await page.locator('.ld-row-more').nth(at).press('Enter');
         await expect(page.getByRole('menuitem')).toBeFocused();
         await expect(page.locator('.ld-menu:visible')).toHaveCSS('transform', 'none');
+        await rest(page);
         menus.push([await drawn('ld-menu', at), await drawn('ld-menu-item', at)]);
         await page.keyboard.press('Escape');
         await expect(page.getByRole('menu')).toHaveCount(0);
       }
-      expect(menus[0], `menu · ${about}`).toEqual(menus[1]);
+      expect(menus[0], `menu · ${about}`).toEqual(near(menus[1]));
       const dialogs = [];
       for (const at of [0, 1]) {
         await page.locator('.pair button:text-is("Delete account")').nth(at).press('Enter');
         await expect(page.getByRole('alertdialog')).toBeVisible();
         await expect(page.locator('.ld-dialog:visible')).toHaveCSS('transform', 'none');
+        await rest(page);
         // Placed from the window's center, so only sizes and styles count.
         dialogs.push((await Promise.all(['ld-dialog', 'ld-dialog-title', 'ld-dialog-actions', 'ld-dialog-actions .ld-btn'].map((name) => drawn(name, 0)))).flat().map(({ from, ...rest }) => ({ ...rest, right: from[0] })));
         await page.keyboard.press('Escape');
         await expect(page.getByRole('alertdialog')).toHaveCount(0);
       }
-      expect(dialogs[0], `dialog · ${about}`).toEqual(dialogs[1]);
+      expect(dialogs[0], `dialog · ${about}`).toEqual(near(dialogs[1]));
     }
   }
 });
@@ -346,6 +361,71 @@ test('rows, text and options a page adds or changes later take their places', as
   expect(errors).toEqual([]);
 });
 
+test('an element cleared, filled again, moved or added to at its start keeps its shape', async ({ page }) => {
+  const errors = await open(page, shell(`<ld-page heading="Hosts"><ld-list heading="Up" empty="None up"><ld-row heading="A"></ld-row></ld-list>
+    <ld-disclosure heading="More" open>Old text</ld-disclosure><ld-switch></ld-switch></ld-page>`));
+  const list = page.locator('ld-list');
+  const rows = () => page.getByRole('list').getByRole('listitem').allTextContents();
+  await list.evaluate((el) => { const row = document.createElement('ld-row'); row.setAttribute('heading', 'First'); el.prepend(row); });
+  await expect.poll(rows).toEqual(['First', 'A']);
+  // Added and moved in one go, before the element has seen the new row.
+  await list.evaluate((el) => { const row = document.createElement('ld-row'); row.setAttribute('heading', 'Last'); el.append(row); el.parentElement!.append(el); });
+  await expect.poll(rows).toEqual(['First', 'A', 'Last']);
+  await list.evaluate((el) => { el.innerHTML = ''; });
+  await expect(page.getByRole('heading', { level: 2, name: 'Up' })).toBeVisible();
+  await expect(page.getByText('None up')).toBeVisible();
+
+  await page.locator('ld-disclosure').evaluate((el) => { el.innerHTML = 'New text'; });
+  await expect(page.getByText('New text')).toBeVisible();
+  await expect(page.getByText('Old text')).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 3 })).toHaveCount(1);
+
+  await page.locator('ld-switch').evaluate((el) => el.setAttribute('label', 'Later'));
+  await expect(page.getByRole('switch', { name: 'Later' })).toBeVisible();
+
+  await page.locator('ld-page').evaluate((el) => { el.innerHTML = '<p>All new</p>'; });
+  await expect(page.getByText('All new')).toBeVisible();
+  await expect(page.getByRole('heading')).toHaveText(['Hosts']);
+  expect(errors).toEqual([]);
+});
+
+test('a dialog that a row’s menu opens gives focus back to the row, or to its neighbor once the row is gone', async ({ page }) => {
+  await open(page, shell(`<ld-page heading="Hosts"><ld-list>
+      <ld-row heading="One"><ld-menu><button hidden>Pin</button><button class="ask">Remove</button></ld-menu></ld-row>
+      <ld-row heading="Two"><ld-menu><button>Remove</button></ld-menu></ld-row>
+    </ld-list><ld-alert-dialog heading="Remove it?" confirm="Remove"></ld-alert-dialog><button>After</button></ld-page>
+    <script type="module">
+      const dialog = document.querySelector('ld-alert-dialog');
+      document.querySelector('.ask').addEventListener('click', () => dialog.show());
+      dialog.addEventListener('confirm', () => document.querySelector('ld-row').remove());
+    </script>`));
+  const one = page.getByRole('button', { name: 'More actions for One' });
+  for (const answer of ['Cancel', 'Remove']) {
+    await one.press('Enter');
+    await expect(page.getByRole('menuitem', { name: 'Remove' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await page.getByRole('alertdialog').getByRole('button', { name: answer }).click();
+    await expect(answer === 'Cancel' ? one : page.getByRole('button', { name: 'More actions for Two' })).toBeFocused();
+  }
+  // This list has no heading, so after its last row focus moves on to what follows it.
+  await page.locator('ld-row').evaluate((el) => el.remove());
+  await expect(page.getByRole('button', { name: 'After' })).toBeFocused();
+});
+
+test('an inline handler runs once, plain disclosures keep their line, and a menu outside a row shows', async ({ page }) => {
+  await open(page, shell(`<ld-page heading="Odds"><ld-switch label="Push" onchange="window.ran = (window.ran ?? 0) + 1"></ld-switch>
+    <div class="ld-card"><ld-disclosure heading="A" variant="plain">a</ld-disclosure><ld-disclosure heading="B" variant="plain">b</ld-disclosure></div>
+    <p id="p">Before</p><ld-alert-dialog heading="Sure?"></ld-alert-dialog><p id="q">After</p><ld-menu label="Page actions"><button>Print</button></ld-menu></ld-page>`));
+  await page.getByRole('switch', { name: 'Push' }).click();
+  expect(await page.evaluate(() => (window as unknown as { ran: number }).ran)).toBe(1);
+  const second = page.locator('ld-disclosure').nth(1);
+  await expect(second).toHaveCSS('margin-top', '0px');
+  await expect(second).not.toHaveCSS('border-top-width', '0px');
+  await expect(page.getByRole('button', { name: 'Page actions' })).toHaveCSS('opacity', '1');
+  const gap = await page.evaluate(() => document.querySelector('#q')!.getBoundingClientRect().top - document.querySelector('#p')!.getBoundingClientRect().bottom);
+  expect(Math.round(gap)).toBe(24);
+});
+
 test('the page takes the reader’s theme and contrast, and then the one a viewer sets', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await open(page, shell('<ld-page heading="Theme"></ld-page>'));
@@ -359,6 +439,14 @@ test('the page takes the reader’s theme and contrast, and then the one a viewe
   await expect(root).toHaveAttribute('data-theme', 'dark');
   await root.evaluate((el) => { delete el.dataset.theme; });
   await expect(root).toHaveAttribute('data-theme', 'light');
+  // Moving the page isn't a choice of theme, and choosing the one that shows is.
+  await page.locator('ld-page').evaluate((el) => document.body.append(el));
+  await page.emulateMedia({ colorScheme: 'dark', contrast: 'no-preference' });
+  await expect(root).toHaveAttribute('data-theme', 'dark');
+  await root.evaluate((el) => { el.dataset.theme = 'dark'; });
+  await page.emulateMedia({ colorScheme: 'light', contrast: 'no-preference' });
+  await expect.poll(() => page.evaluate(() => matchMedia('(prefers-color-scheme: light)').matches)).toBe(true);
+  await expect(root).toHaveAttribute('data-theme', 'dark');
 });
 
 test('without the script, a heading and a label still read and a switch still switches', async ({ browser }) => {

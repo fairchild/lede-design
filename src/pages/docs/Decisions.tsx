@@ -245,7 +245,7 @@ const GROUPS: Group[] = [
       {
         title: 'Custom elements where React is too much',
         summary: <>A page with no build step gets everyday controls as custom elements, such as <code>{'<ld-switch>'}</code>, in <code>lede-elements.js</code>. DataTable, Chat, CommandPalette and the flows stay React only.</>,
-        why: <>A Claude artifact is often one page with a list, a few switches and a question before a delete. The elements do that in {'20\u00a0KB'} beside the stylesheet, where React and <code>lede.js</code> take {'800\u00a0KB'}, and one line of HTML makes each control. They render into the page itself, with no shadow root, so <code>lede.css</code>, a page’s own script and a form all reach the native input inside.</>,
+        why: <>A Claude artifact is often one page with a list, a few switches and a question before a delete. The elements do that in about {'20\u00a0KB'} beside the stylesheet, where React and <code>lede.js</code> take about {'800\u00a0KB'}, and one line of HTML makes each control. They render into the page itself, with no shadow root, so <code>lede.css</code>, a page’s own script and a form all reach the native input inside.</>,
         cost: <>The nine controls exist twice, so a change to one of those components changes its element too. The elements are experimental, and take <code>heading</code> where React takes <code>title</code>, because HTML’s <code>title</code> is a tooltip.</>,
         heldBy: [
           <><Path to="tests/lede-elements.spec.ts" /> puts each element beside its React component in every theme and expects the same sizes, places, colors and accessibility tree. It also runs axe over the guide’s page in every theme and look, and drives each element by keyboard.</>,

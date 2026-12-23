@@ -5,13 +5,23 @@
 :where(ld-switch, ld-alert-dialog):not([hidden]) { display: inline-block; }
 :where(ld-menu):not([hidden]) { display: contents; }
 /* These rules set a part's display, which would win over `hidden`. */
-:is(ld-page, ld-list, ld-row, ld-disclosure, ld-text-field, ld-alert-dialog, ld-segmented) [class^="ld-"][hidden]:not([hidden="until-found"]) { display: none; }
+:is(ld-page, ld-list, ld-row, ld-switch, ld-disclosure, ld-text-field, ld-alert-dialog, ld-segmented) [class^="ld-"][hidden]:not([hidden="until-found"]) { display: none; }
 body:has(> ld-page) { margin: 0; }
 ld-page { min-height: 100dvh; }
 ld-page > .ld-page { margin-inline: auto; }
 ld-page > .ld-page > .ld-page-header { margin-bottom: 0; }
 ld-disclosure + ld-disclosure { margin-top: var(--space-2); }
 .ld-stack-lg > ld-disclosure + ld-disclosure { margin-top: var(--space-6); }
+/* The components' rules for neighbors and only children, which can't match through the elements around them. */
+ld-disclosure[variant="plain"] + ld-disclosure[variant="plain"] { margin-top: 0; border-top: var(--stroke-hairline) solid var(--border); }
+@container style(--ld-contrast: high) {
+  [data-theme$="-hc"] ld-disclosure[variant="plain"] + ld-disclosure[variant="plain"] { border-top-width: max(1px, var(--stroke-hairline)); }
+}
+.ld-disc-body > ld-list:only-child > .ld-list { margin: 0 calc(-1 * var(--space-2)) calc(-1 * var(--space-2)); }
+/* Without a button of its own it takes no room, so it leaves no gap in a stack. */
+ld-alert-dialog:not([trigger]) { position: absolute; }
+/* A row shows its menu's button on hover. Anywhere else it always shows. */
+ld-menu:not(ld-row *) > .ld-row-more { opacity: 1; }
 
 /* Before the script runs, or when it can't, a heading or a label still reads. */
 :is(ld-page, ld-list, ld-row, ld-disclosure, ld-alert-dialog):not(:defined)::before { content: attr(heading); font-weight: var(--weight-semibold); }

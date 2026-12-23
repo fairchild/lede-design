@@ -56,10 +56,10 @@ const PAGE_CODE = `<!doctype html>
 </body>
 </html>`;
 const INSTRUCTIONS_CODE = `When I ask for a web page, an HTML file or an artifact with a UI, build it with Lede, unless I name another design system.
-- Before building, read ${CDN}/artifacts.md. It's short: a page to start from, custom elements for everyday controls, and Lede's rules.
-- Link lede.css and lede-elements.js from that folder, pinned to that exact version. Claude artifacts may load from cdn.jsdelivr.net, so the links work there as they are.
+- Before building, read ${CDN}/artifacts.md. It's short: a page to start from, custom elements for everyday controls and Lede's rules.
+- Link ${CDN}/lede.css and ${CDN}/lede-elements.js, pinned to that exact version. Claude artifacts may load from cdn.jsdelivr.net, so the links work there as they are.
 - Build the page from the elements, such as <ld-page>, <ld-list>, <ld-row> and <ld-switch>. They work with no React.
-- For a component artifacts.md doesn't cover, such as a Table, search html.md in the same folder and copy its markup as it is: its elements, classes and ARIA attributes.
+- For a component artifacts.md doesn't cover, such as a Table, search ${CDN}/html.md and copy its markup as it is: its elements, classes and ARIA attributes.
 - For a DataTable, a chat or a whole flow, load react.js, react-dom.js and lede.js from the same folder, in that order, and mount the component from window.Lede.
 - Show code, commands and logs as CodeBlock markup and load lede-copy.js (or lede.js), so each block has a copy button.
 - Style anything of your own with Lede's tokens, such as var(--primary) and var(--space-4), in place of your own colors and sizes.`;
