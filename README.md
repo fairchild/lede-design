@@ -246,8 +246,8 @@ download from ui.shadcn.com, so write this file by hand where that site is out o
 
 - `style`, `tailwind.css`, `tailwind.baseColor`, `aliases.components` and `aliases.utils` have to be there, or the CLI
   stops with "Invalid configuration". Lede reads none of them: its files import each other by relative path.
-- `rsc: false` says the project has no React Server Components. Lede renders on the client only, as
-  [Limits](#limits) says.
+- `rsc: false` says the project has no React Server Components. Set it to `true` in a Next.js App Router app, so the CLI
+  keeps the `'use client'` lines.
 - `init` also writes `ui`, `lib` and `hooks` aliases. Lede doesn't use them, and stock shadcn components do, so keep
   them if you add those.
 - Where lede.cloudcompute.com is out of reach too, point `@lede` at the copy of each release on GitHub, the
