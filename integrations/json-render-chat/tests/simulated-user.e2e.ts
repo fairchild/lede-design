@@ -46,6 +46,16 @@ const press = async (target: Locator) => {
   await target.click();
 };
 
+/** Clicks Stop, or says that the reply ended before the click could land, as happens to a person. A Stop still there that can't be clicked fails. */
+const stopReply = async (stop: Locator) => {
+  try {
+    await stop.click({ timeout: 3000 });
+  } catch (error) {
+    if (await stop.count()) throw error;
+    return 'the reply ended first';
+  }
+};
+
 /** One thing a person does, with how often they do it. `can` says whether it makes sense now. */
 interface Act { name: string; weight: number; can?: (page: Page) => Promise<boolean>; run: (page: Page, pick: <T>(items: T[]) => T) => Promise<string | void> }
 
@@ -83,7 +93,7 @@ const ACTS: Act[] = [
   },
   { name: 'type a draft', weight: 2, run: async (page, pick) => { const t = pick(['and my calendar', 'hmm', 'wait']); await composer(page).fill(t); return t; } },
   { name: 'clear the draft', weight: 1, run: async (page) => { await composer(page).fill(''); } },
-  { name: 'Stop', weight: 3, can: (page) => visible(page, 'Stop', true).isVisible(), run: async (page) => { await visible(page, 'Stop', true).click(); } },
+  { name: 'Stop', weight: 3, can: (page) => visible(page, 'Stop', true).isVisible(), run: (page) => stopReply(visible(page, 'Stop', true)) },
   { name: 'Escape in the composer', weight: 3, run: async (page) => { await composer(page).press('Escape'); } },
   { name: 'Try again', weight: 3, can: (page) => visible(page, 'Try again', true).isVisible(), run: async (page) => { await visible(page, 'Try again', true).click(); } },
   { name: 'send the held question', weight: 3, can: (page) => visible(page, /^Send “/).isVisible(), run: async (page) => { await visible(page, /^Send “/).click(); } },

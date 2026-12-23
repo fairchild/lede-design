@@ -206,10 +206,10 @@ export const ARRIVALS: Arrival[] = [
     escape: { url: /\/blocks$/, target: link('Chat guide and live demo') },
   },
   {
-    route: '/blocks/chat/demo', arrival: h1('Chat demo'),
+    route: '/blocks/chat/demo', arrival: { desktop: field('Message'), phone: h1('Chat demo') },
     via: { from: '/blocks/chat', link: link('Open the full demo', main), back: link('Open the full demo', main) },
-    tabs: [{ role: 'region', name: 'Conversation' }],
-    shiftTab: link('Chat', main),
+    tabs: { desktop: [button('Attach files'), button('Send')], phone: [{ role: 'region', name: 'Conversation' }] },
+    shiftTab: { desktop: button('Lose the connection'), phone: link('Chat', main) },
   },
   {
     route: '/blocks/command-palette', arrival: h1('Search and commands'),

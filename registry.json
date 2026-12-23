@@ -782,7 +782,8 @@
         "@lede/avatar",
         "@lede/button",
         "@lede/code-block",
-        "@lede/status-text"
+        "@lede/status-text",
+        "@lede/theme-provider"
       ],
       "dependencies": [
         "@base-ui/react"
@@ -794,9 +795,79 @@
           "target": "components/lede/blocks/chat.tsx"
         },
         {
+          "path": "registry/lede/blocks/chat-props.ts",
+          "type": "registry:component",
+          "target": "components/lede/blocks/chat-props.ts"
+        },
+        {
+          "path": "registry/lede/blocks/chat-messages.ts",
+          "type": "registry:component",
+          "target": "components/lede/blocks/chat-messages.ts"
+        },
+        {
+          "path": "registry/lede/blocks/chat-labels.ts",
+          "type": "registry:component",
+          "target": "components/lede/blocks/chat-labels.ts"
+        },
+        {
+          "path": "registry/lede/blocks/chat-message.tsx",
+          "type": "registry:component",
+          "target": "components/lede/blocks/chat-message.tsx"
+        },
+        {
+          "path": "registry/lede/blocks/chat-steps.tsx",
+          "type": "registry:component",
+          "target": "components/lede/blocks/chat-steps.tsx"
+        },
+        {
+          "path": "registry/lede/blocks/chat-composer.tsx",
+          "type": "registry:component",
+          "target": "components/lede/blocks/chat-composer.tsx"
+        },
+        {
+          "path": "registry/lede/blocks/chat-keys.ts",
+          "type": "registry:component",
+          "target": "components/lede/blocks/chat-keys.ts"
+        },
+        {
           "path": "registry/lede/blocks/chat-markdown.tsx",
           "type": "registry:component",
           "target": "components/lede/blocks/chat-markdown.tsx"
+        },
+        {
+          "path": "registry/lede/blocks/chat-markdown-blocks.ts",
+          "type": "registry:component",
+          "target": "components/lede/blocks/chat-markdown-blocks.ts"
+        },
+        {
+          "path": "registry/lede/blocks/use-chat-scroll.ts",
+          "type": "registry:component",
+          "target": "components/lede/blocks/use-chat-scroll.ts"
+        },
+        {
+          "path": "registry/lede/blocks/use-chat-draft.ts",
+          "type": "registry:component",
+          "target": "components/lede/blocks/use-chat-draft.ts"
+        },
+        {
+          "path": "registry/lede/blocks/use-chat-focus.ts",
+          "type": "registry:component",
+          "target": "components/lede/blocks/use-chat-focus.ts"
+        },
+        {
+          "path": "registry/lede/blocks/use-chat-announcement.ts",
+          "type": "registry:component",
+          "target": "components/lede/blocks/use-chat-announcement.ts"
+        },
+        {
+          "path": "registry/lede/blocks/use-held-message.ts",
+          "type": "registry:component",
+          "target": "components/lede/blocks/use-held-message.ts"
+        },
+        {
+          "path": "registry/lede/blocks/use-reply-outcome.ts",
+          "type": "registry:component",
+          "target": "components/lede/blocks/use-reply-outcome.ts"
         }
       ],
       "categories": [

@@ -478,13 +478,16 @@ button.ld-back { background: none; border: 0; font-family: inherit; font-weight:
 .ld-chat-msg[data-role="user"] .ld-chat-actions { justify-content: flex-end; }
 .ld-chat-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .ld-chat-ending { color: var(--muted-foreground); font-size: var(--text-footnote-size); line-height: var(--text-footnote-line-height); font-style: italic; }
-.ld-chat-actions { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-inline-start: calc(-1 * var(--space-2)); }
+/* The row keeps its height while it's empty, so nothing below it moves as a reply ends. */
+.ld-chat-actions { display: flex; flex-wrap: wrap; gap: var(--space-1); min-height: var(--size-control-sm); margin-inline-start: calc(-1 * var(--space-2)); }
 .ld-chat-msg[data-role="user"] .ld-chat-actions { margin-inline: 0 calc(-1 * var(--space-2)); }
 .ld-chat-actions .ld-btn-plain { color: var(--muted-foreground); }
 /* A short word such as Edit is narrower than a press; the button grows to the density's hit size, which is 44px in touch. */
 .ld-chat-actions .ld-btn { min-width: var(--size-hit-absolute-min); }
 .ld-chat-image { max-width: 100%; height: auto; border-radius: var(--radius-md); }
+/* On the bubble's own color a file reads in the bubble's two colors, swapped. */
 .ld-chat-file { justify-self: start; padding: var(--space-1) var(--space-3); border-radius: var(--radius-capsule); background: var(--fill-control); color: var(--foreground); font-size: var(--text-footnote-size); line-height: var(--text-footnote-line-height); overflow-wrap: anywhere; }
+.ld-chat-bubble .ld-chat-file { background: var(--primary-foreground); color: var(--primary); }
 .ld-chat-sources { display: grid; gap: var(--space-1); font-size: var(--text-footnote-size); line-height: var(--text-footnote-line-height); }
 .ld-chat-sources-title { margin: 0; color: var(--muted-foreground); font-weight: var(--weight-semibold); }
 .ld-chat-sources ul { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin: 0; padding: 0; list-style: none; }
@@ -511,9 +514,9 @@ button.ld-back { background: none; border: 0; font-family: inherit; font-weight:
 .ld-chat-md tr:last-child td { border-bottom: 0; }
 
 /* Reasoning and tool steps: one quiet line each, which opens to the detail. */
-.ld-chat-steps { display: grid; gap: var(--space-0_5); margin: 0; padding: 0; list-style: none; }
+.ld-chat-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-0_5); margin: 0; padding: 0; list-style: none; }
 .ld-chat-step-head {
-  display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: var(--size-hit-min); box-sizing: border-box;
+  display: flex; align-items: center; gap: var(--space-2); width: calc(100% + 2 * var(--space-2)); min-height: var(--size-hit-min); box-sizing: border-box;
   margin: 0; padding: var(--space-1) var(--space-2); margin-inline-start: calc(-1 * var(--space-2)); border: 0; border-radius: var(--radius-sm);
   background: none; color: var(--muted-foreground); font: inherit; font-size: var(--text-subheadline-size); line-height: var(--text-subheadline-line-height); text-align: start; cursor: pointer;
 }
@@ -552,7 +555,7 @@ span.ld-chat-chevron { width: calc(var(--size-chevron) / 2); }
 
 .ld-chat-empty { display: grid; gap: var(--space-4); justify-items: start; padding-block: var(--space-6); }
 .ld-chat-suggestions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.ld-chat-more { padding-top: var(--space-2); }
+.ld-chat-suggestions[data-hidden] { visibility: hidden; }
 .ld-chat-failure { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); font-size: var(--text-footnote-size); line-height: var(--text-footnote-line-height); }
 /* Over the conversation's foot, in the same grid cell, while the person has scrolled away from the end. */
 .ld-chat-latest { grid-row: 1; grid-column: 1; align-self: end; justify-self: center; margin-bottom: var(--space-3); z-index: var(--z-tabbar); }
@@ -581,11 +584,12 @@ span.ld-chat-chevron { width: calc(var(--size-chevron) / 2); }
 .ld-chat-chip-remove:focus-visible { outline: var(--stroke-ring) solid var(--ring); outline-offset: calc(-1 * var(--stroke-ring)); }
 .ld-chat-field {
   grid-column: 1; align-self: center; min-height: var(--size-hit-min); max-height: var(--layout-chat-field-max-height); box-sizing: border-box; margin: 0;
-  padding: var(--space-1) 0; border: 0; background: none; color: inherit; font: inherit; font-size: var(--text-body-size); line-height: var(--text-body-line-height); resize: none; field-sizing: content; overflow-y: auto;
+  padding: calc((var(--size-hit-min) - var(--text-body-line-height)) / 2) 0; border: 0; background: none; color: inherit; font: inherit; font-size: var(--text-body-size); line-height: var(--text-body-line-height); resize: none; field-sizing: content; overflow-y: auto;
 }
 .ld-chat-field:focus { outline: none; }
 .ld-chat-field::placeholder { color: var(--muted-foreground); opacity: 1; }
 .ld-chat-tools { grid-column: 2; display: flex; align-items: center; gap: var(--space-1); }
+@media not ((hover: hover) and (pointer: fine)) { .ld-chat-tools .ld-btn-icononly { --ld-btn-control: var(--size-hit-min); } }
 
 /* In a narrow container, such as a side panel or a phone, a reply takes the whole width: the heading already names who wrote it. */
 @container (width < 440px) {

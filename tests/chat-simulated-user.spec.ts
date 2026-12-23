@@ -30,7 +30,7 @@ function random(seed: number) {
   };
 }
 
-const QUESTIONS = ['How’s my week?', 'How do I install the chat?', 'Archive my old newsletters', 'Fail once', 'What can you do?', 'thanks!'];
+const QUESTIONS = ['How’s my week?', 'How do I install the chat?', 'Archive my old newsletters', 'Lose the connection', 'What can you do?', 'thanks!'];
 
 const demo = (page: Page) => page.locator('.docs-chat-demo');
 const chat = (page: Page) => demo(page).locator('.ld-chat');
@@ -45,6 +45,16 @@ type Pick = <T>(items: T[]) => T;
 const press = async (target: Locator) => {
   await target.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await target.click();
+};
+
+/** Clicks Stop, or says that the reply ended before the click could land, as happens to a person. A Stop still there that can't be clicked fails. */
+const stopReply = async (stop: Locator) => {
+  try {
+    await stop.click({ timeout: 3000 });
+  } catch (error) {
+    if (await stop.count()) throw error;
+    return 'the reply ended first';
+  }
 };
 
 /** One thing a person does, with how often they do it. `can` says whether it makes sense now. */
@@ -70,7 +80,7 @@ const ACTS: Act[] = [
   },
   { name: 'type a draft', weight: 2, run: async (page, pick) => { const t = pick(['and Friday?', 'hmm', 'wait']); await composer(page).fill(t); return t; } },
   { name: 'clear the draft', weight: 1, run: async (page) => { await composer(page).fill(''); } },
-  { name: 'Stop', weight: 3, can: async (page) => (await count(page, /^Stop$/)) > 0, run: async (page) => { await button(page, 'Stop', true).click(); } },
+  { name: 'Stop', weight: 3, can: async (page) => (await count(page, /^Stop$/)) > 0, run: (page) => stopReply(button(page, 'Stop', true)) },
   { name: 'Escape in the composer', weight: 3, run: async (page) => { await composer(page).press('Escape'); } },
   { name: 'Allow', weight: 3, can: async (page) => (await count(page, /^Allow /)) > 0, run: async (page, pick) => { await press(await nth(page, /^Allow /, pick)); } },
   { name: 'Deny', weight: 2, can: async (page) => (await count(page, /^Deny /)) > 0, run: async (page, pick) => { await press(await nth(page, /^Deny /, pick)); } },
