@@ -25,6 +25,11 @@ test.describe('ranking', () => {
     expect(titles(items, 'how to')).toEqual(['Billing']);
     expect(titles([{ title: 'Demo' }, { title: 'SegmentedControl', keywords: ['tabs'] }], 'I’d like tabs')).toEqual(['SegmentedControl']);
     expect(titles([{ title: 'Billing plan' }, { title: 'Budget' }], 'plan b zebra')).toEqual(['Billing plan']);
+    expect(titles([{ title: 'Billing' }, { title: 'Donations' }], 'I don’t see billing')).toEqual(['Billing']);
+  });
+  test('a short word counts unless it’s the end of a contraction', () => {
+    expect(titles([{ title: 'Deals lost' }, { title: 'Deals won' }], 'won deals')).toEqual(['Deals won']);
+    expect(titles([{ title: 'Shirt L' }, { title: 'Shirt M' }], 'shirt m')).toEqual(['Shirt M']);
   });
   test('words that match only inside another word don’t count once some words are missing', () => {
     expect(titles([{ title: 'Update' }], 'date picker')).toEqual([]);

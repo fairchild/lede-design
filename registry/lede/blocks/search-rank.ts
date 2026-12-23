@@ -31,8 +31,10 @@ interface Pass { allowSlips: boolean; needsEveryWord: boolean; minimumCloseness:
 const WORD = /[\p{L}\p{N}][\p{L}\p{N}\p{M}]*/gu;
 const LATIN_ACCENTS = /[\u0300-\u036f]/g;
 const FILLER_WORDS = new Set(
-  'a an and are as at be by can could do does for from have how i in is it its me my of on or please should that the there this to use was what when where which who why will with would you your like need want s t d m ll re ve don doesn isn aren won'.split(' '),
+  'a an and are as at be by can could do does for from have how i in is it its me my of on or please should that the there this to use was what when where which who why will with would you your'.split(' '),
 );
+
+const CONTRACTIONS = /\p{L}+n[’']t(?!\p{L})|(?<=\p{L})[’'](?:s|d|m|ll|re|ve)(?!\p{L})/giu;
 
 const FIELD_WEIGHTS = { title: 1, keywords: 0.8, group: 0.6, description: 0.5 };
 const CLOSENESS = { whole: 1, start: 0.85, inside: 0.55, slip: 0.45, slipAtStart: 0.35 };
@@ -144,13 +146,16 @@ function titleCloseness(title: FoldedText, query: FoldedText): number {
   return titlePhrase.startsWith(queryPhrase) ? 0.5 : 0;
 }
 
-function wordsThatMatter({ words }: FoldedText): string[] {
-  const all = words.map((word) => word.text);
-  const telling = all.filter((word) => !FILLER_WORDS.has(word));
+const wordsOf = (text: string) => foldText(text).words.map((word) => word.text);
+
+function wordsThatMatter(query: string): string[] {
+  const all = wordsOf(query);
+  const telling = wordsOf(query.replace(CONTRACTIONS, ' ')).filter((word) => !FILLER_WORDS.has(word));
   return telling.length ? telling : all;
 }
 
-function rankInPass<T extends Searchable>(items: readonly T[], query: FoldedText, pass: Pass): Array<Ranked<T>> {
+function rankInPass<T extends Searchable>(items: readonly T[], query: string, pass: Pass): Array<Ranked<T>> {
+  const foldedQuery = foldText(query);
   const typedWords = wordsThatMatter(query).filter((word) => pass.needsEveryWord || word.length > 1);
   const ranked: Array<Ranked<T>> = [];
   for (const item of items) {
@@ -161,7 +166,7 @@ function rankInPass<T extends Searchable>(items: readonly T[], query: FoldedText
     const average = matched.reduce((sum, match) => sum + match.score, 0) / typedWords.length;
     ranked.push({
       item,
-      score: average * WORDS_SHARE + titleCloseness(folded.title, query) * TITLE_SHARE,
+      score: average * WORDS_SHARE + titleCloseness(folded.title, foldedQuery) * TITLE_SHARE,
       ranges: mergeRanges(matched.flatMap((match) => (match.range ? [match.range] : []))),
     });
   }
@@ -176,10 +181,9 @@ function rankInPass<T extends Searchable>(items: readonly T[], query: FoldedText
  * keep the order they came in.
  */
 export function rankItems<T extends Searchable>(items: readonly T[], query: string, { everyWord = false } = {}): Array<Ranked<T>> {
-  const folded = foldText(query);
-  if (!folded.words.length) return [];
+  if (!wordsOf(query).length) return [];
   for (const pass of PASSES.filter(({ needsEveryWord }) => needsEveryWord || !everyWord)) {
-    const ranked = rankInPass(items, folded, pass);
+    const ranked = rankInPass(items, query, pass);
     if (ranked.length) return ranked;
   }
   return [];
