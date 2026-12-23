@@ -77,7 +77,8 @@ test.beforeEach(() => {
   git('init', '-q');
   commit();
 });
-test.afterEach(() => rmSync(app, { recursive: true, force: true }));
+// A skipped test made no project, and this still runs after it.
+test.afterEach(() => { if (app) rmSync(app, { recursive: true, force: true }); });
 
 test('replaces what nobody edited, merges what they did and says what’s left to do', async () => {
   put('components/lede/button.tsx', lines(...LIST.slice(0, -1), 'MINE'));
