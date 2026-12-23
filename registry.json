@@ -887,6 +887,45 @@
       ]
     },
     {
+      "name": "agent-plan",
+      "type": "registry:block",
+      "title": "AgentPlan, AgentQuestions",
+      "description": "What an agent means to do and how far it is, as a list of steps under a one-line count, and the questions it needs answered first, in one form with room for an answer it didn't offer.",
+      "meta": {
+        "stability": "experimental"
+      },
+      "registryDependencies": [
+        "@lede/lede-theme",
+        "@lede/lede-utils",
+        "@lede/agent-changes",
+        "@lede/button",
+        "@lede/checkbox",
+        "@lede/radio-group",
+        "@lede/status-text",
+        "@lede/text-field"
+      ],
+      "files": [
+        {
+          "path": "registry/lede/blocks/agent-plan.tsx",
+          "type": "registry:component",
+          "target": "components/lede/blocks/agent-plan.tsx"
+        },
+        {
+          "path": "registry/lede/blocks/agent-questions.tsx",
+          "type": "registry:component",
+          "target": "components/lede/blocks/agent-questions.tsx"
+        },
+        {
+          "path": "registry/lede/blocks/agent-frame.tsx",
+          "type": "registry:component",
+          "target": "components/lede/blocks/agent-frame.tsx"
+        }
+      ],
+      "categories": [
+        "blocks"
+      ]
+    },
+    {
       "name": "chat",
       "type": "registry:block",
       "title": "Chat",

@@ -219,6 +219,7 @@
    ".ld-table-more:hover": "A hover, press or highlight: it follows the pointer or the keyboard, and the control is drawn at rest.",
    ".ld-table-more[data-popup-open]": "Its menu is open, and the menu shows that.",
    ".ld-step-mark": "A step's number, which its label names. It isn't a control.",
+   ".ld-plan-step[data-state=\"done\"] > .ld-step-mark": "A step's number, beside its state in words. It isn't a control.",
    ".ld-step[data-state=\"done\"] .ld-step-mark": "A step's number, which its label names. It isn't a control.",
    ".ld-inbox-count": "A count, read as text. It isn't a control.",
    ".ld-skel": "A placeholder while rows load. It isn't a control.",

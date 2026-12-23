@@ -25,6 +25,9 @@
   stay in view, and it's a sheet at the bottom of a narrow screen. `@lede/notice` is one line in the page with an action
   such as Undo. `@lede/toast` shows messages above the page with `useToast`, and one with an action stays until it's
   closed. Two new tokens: `layout-sheet-max-width` and `z-toast`.
+- **AgentPlan and AgentQuestions** (experimental, `@lede/agent-plan`). AgentPlan lists what an agent means to do and how
+  far it is, with a one-line count that's read as it changes. AgentQuestions asks what the agent needs to know in one
+  form, with nothing chosen for the person and room for an answer it didn't offer, then shows what was asked and said.
 - **Lede works in Next.js.** Every registry file that runs in the browser starts with `'use client'`, so the App Router
   builds it from a server component. `ThemeScript`, first inside ThemeProvider, gives a dark or high contrast system its
   theme before the page first paints. The README has the setup, and `integrations/next` is an app that CI builds and

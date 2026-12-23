@@ -180,6 +180,7 @@ const ARGS = {
     ],
     onArchive: () => {},
   },
+  'agent-plan': { steps: [{ id: 'room', title: 'Find a room for 12' }, { id: 'send', title: 'Book it and send invites' }], onAnswers: () => {}, onStart: () => {} },
   'command-palette': { onInvite: () => {} },
   inbox: {
     initial: [
@@ -203,7 +204,7 @@ const PRELUDE = {
 const HEIGHT = {
   'daily-brief': 720, inbox: 560, onboarding: 640, profile: 640, settings: 440, 'app-shell': 360, 'workbench-shell': 420,
   'json-render': 280, 'use-server-rows': 280,
-  'data-table': 360, 'master-detail': 320, list: 260, table: 220, 'accent-picker': 260, 'form-section': 300, 'text-field': 220, select: 240, 'radio-group': 260, dialog: 420, notice: 120, toast: 200, checkbox: 180, 'glass-bar': 160, 'theme-provider': 160 };
+  'agent-plan': 460, 'data-table': 360, 'master-detail': 320, list: 260, table: 220, 'accent-picker': 260, 'form-section': 300, 'text-field': 220, select: 240, 'radio-group': 260, dialog: 420, notice: 120, toast: 200, checkbox: 180, 'glass-bar': 160, 'theme-provider': 160 };
 // The layout width of a card whose wide layout is the point: the shells' sidebars and the Inbox's two panes. The page
 // scales it down to fit.
 const WIDTH = { 'app-shell': 1100, 'workbench-shell': 1200, inbox: 1000 };

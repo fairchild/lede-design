@@ -24,6 +24,7 @@ const PAGES: CommandItem[] = [
 const PART_ALIASES: Record<string, string[]> = {
   'accent-picker': ['color picker', 'brand color', 'swatches'],
   'agent-changes': ['diff', 'approve', 'proposal', 'ai'],
+  'agent-plan': ['task list', 'todo', 'steps', 'clarifying questions', 'ask user', 'human in the loop', 'progress'],
   'alert-dialog': ['popup', 'confirm', 'confirmation', 'delete'],
   'app-shell': ['sidebar', 'navbar', 'navigation', 'bottom nav', 'layout'],
   avatar: ['profile picture', 'user image'],

@@ -448,6 +448,31 @@ button.ld-back { background: none; border: 0; font-family: inherit; font-weight:
 /* Undone and discarded changes never happened, so the spark goes quiet. */
 :is(.ld-agent-undone, .ld-agent-discarded) .ld-agent-badge { background: var(--fill-control); color: var(--muted-foreground); }
 
+/* AgentPlan and AgentQuestions — AgentChanges' head and edge over a list of steps or a form */
+.ld-agent-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-3); }
+.ld-plan { list-style: none; display: grid; margin: var(--space-3) 0 0; padding: 0; border-top: var(--stroke-hairline) solid var(--border); }
+.ld-plan-step {
+  display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: var(--stroke-hairline) solid var(--border);
+  font-size: var(--text-subheadline-size); line-height: var(--text-subheadline-line-height);
+}
+.ld-plan-step:last-child { border-bottom: 0; padding-bottom: 0; }
+.ld-plan-step > .ld-step-mark { flex: none; }
+.ld-plan-step > .ld-status { flex: none; min-height: var(--ld-step-mark, var(--size-step-mark)); }
+.ld-plan-text { flex: 1 1 auto; min-width: 0; display: grid; padding-block: calc((var(--size-step-mark) - var(--text-subheadline-line-height)) / 2); overflow-wrap: anywhere; }
+.ld-plan-detail { color: var(--muted-foreground); }
+.ld-plan-step[data-state="doing"] .ld-plan-title { font-weight: var(--weight-semibold); }
+.ld-plan-step[data-state="doing"] > .ld-step-mark { background: var(--primary); color: var(--primary-foreground); }
+.ld-plan-step[data-state="done"] > .ld-step-mark { background: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--ld-primary-on-tint); }
+.ld-plan-step[data-state="skipped"] .ld-plan-title { color: var(--muted-foreground); text-decoration: line-through; }
+.ld-agent-form { display: grid; gap: var(--space-4); margin-top: var(--space-3); padding-top: var(--space-3); border-top: var(--stroke-hairline) solid var(--border); }
+.ld-agent-form > .ld-agent-foot { margin-top: 0; }
+.ld-agent-question { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+.ld-agent-question .ld-field-label { color: var(--foreground); font-weight: var(--weight-semibold); }
+.ld-agent-question > .ld-field + .ld-field .ld-field-label { color: var(--muted-foreground); font-weight: inherit; }
+.ld-agent-answers { display: grid; gap: var(--space-2); margin: var(--space-3) 0 0; padding-top: var(--space-3); border-top: var(--stroke-hairline) solid var(--border); font-size: var(--text-subheadline-size); line-height: var(--text-subheadline-line-height); overflow-wrap: anywhere; }
+.ld-agent-answers dt { color: var(--muted-foreground); }
+.ld-agent-answers dd { margin: 0; font-weight: var(--weight-semibold); }
+
 /* AgentMark — a quiet mark on something an agent changed, in the size of the text around it. */
 .ld-agent-mark { color: var(--muted-foreground); white-space: normal; }
 /* Inline, and wrapping even in a one-line subtitle, so the old value is never cut off. */

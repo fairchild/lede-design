@@ -2,6 +2,7 @@ import * as React from 'react';
 import { PageHeader } from '@lede/blocks/page-header';
 import { SummaryCard } from '@lede/blocks/summary-card';
 import { StatusList } from '@lede/blocks/status-list';
+import { PlanDemo } from './PlanDemo';
 import { ArchivedDemo } from './AgentActions';
 import { Page, Stack } from '@lede/blocks/page';
 import { ListGroup, ListRow } from '@lede/list';
@@ -104,6 +105,9 @@ export function Blocks() {
       <Block id="b-agent" item="agent-changes" title="AgentChanges & AgentMark" summary="What an agent did or proposes, as one line that opens to the list of changes, with its state in words and the next step beside it. AgentMark marks a row or field an agent changed, with its old value.">
         <Live><div className="docs-demo-col"><ArchivedDemo /></div></Live>
         <Button variant="tinted" href="/agent-actions">Agent actions: every state and how to write it</Button>
+      </Block>
+      <Block id="b-plan" item="agent-plan" title="AgentPlan & AgentQuestions" summary="What an agent means to do and how far it is, one step to a row, and the questions it needs answered first. Nothing is chosen for the person, and there’s room for an answer the agent didn’t offer.">
+        <Live><div className="docs-demo-col"><PlanDemo /></div></Live>
       </Block>
       <Block id="b-chat" item="chat" title="Chat" summary="A conversation with an assistant and the composer under it, on the AI SDK’s useChat() or any source of the same messages. Replies show Markdown, reasoning, tool calls and approvals as they stream.">
         <Live><ChatPreview /></Live>
