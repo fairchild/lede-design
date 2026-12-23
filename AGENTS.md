@@ -12,7 +12,7 @@ picks what to run.
 ## Commands
 - `npm run dev` — site at http://localhost:5173
 - `npm run build` — tokens → registry (each item's JSON gains its reference page, from `scripts/llms/registry-docs.mjs`;
-  then `scripts/build-web.mjs` adds the no-build files, `lede.css`, `lede.js`, `html.md` and the rest, to `public/r/`
+  then `scripts/build-web.mjs` adds the no-build files, `lede.css`, `lede.js`, `lede-elements.js` (from `elements/`), `html.md`, `artifacts.md` and the rest, to `public/r/`
   and writes them as the npm package `lede-design` to `dist-npm/`, from the design system it builds first) →
   typecheck → site (`dist/`, includes `dist/r/`, and from `scripts/llms/` each
   docs page's `.md`, `dist/reference/`, the Open Knowledge Format indexes `index.md` and `reference/index.md`,
@@ -65,9 +65,11 @@ picks what to run.
   files, `tests/`, `integrations/`, `benchmarks/` and `scripts/design-system/`, so none of those diffs reaches the
   site's CSS, and they change with the script's lists. If the site starts to render one of those Markdown files, take
   it out of both. `scripts/design-system/` stays out of the CSS but not out of the script's lists, since the registry
-  build turns its templates into `/r/html.md`. One more, `scripts/llms/`, keeps the Markdown generator's selector strings out of the CSS; it stays
-  out of the script's lists, since its diffs change the built Markdown. So does `smoke/`, the deployed-site checks above,
-  which CI doesn't run: a diff there runs everything.
+  build turns its templates into `/r/html.md` and `/r/artifacts.md`. One more, `scripts/llms/`, keeps the Markdown
+  generator's selector strings out of the CSS; it stays out of the script's lists, since its diffs change the built
+  Markdown. So does `elements/`, the custom elements for pages with no build step, which only `lede.css` and
+  `lede-elements.js` carry. So does `smoke/`, the deployed-site checks above, which CI doesn't run: a diff there runs
+  everything.
 
 ## Working from a project thread
 

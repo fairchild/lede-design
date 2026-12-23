@@ -42,7 +42,7 @@ test('html.md names the files this build serves, at this release, and dist-npm p
   // Trusted publishing on npm compares this with the repository the workflow runs in.
   expect(npm.repository.url).toBe('https://github.com/fairchild/lede-design.git');
   expect(LOOKS.length).toBeGreaterThan(0);
-  for (const file of ['lede.css', 'lede.js', 'lede-copy.js', 'react.js', 'react-dom.js', 'html.md', ...LOOKS.map((look) => `lede-${look}.css`)]) {
+  for (const file of ['lede.css', 'lede.js', 'lede-elements.js', 'lede-copy.js', 'react.js', 'react-dom.js', 'artifacts.md', 'html.md', ...LOOKS.map((look) => `lede-${look}.css`)]) {
     expect(GUIDE, file).toContain(`\`${file}\``);
     expect((await request.get(`/r/${file}`)).status(), file).toBe(200);
     expect(npm.files, file).toContain(file);

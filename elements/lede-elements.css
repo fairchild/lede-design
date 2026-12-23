@@ -1,0 +1,63 @@
+
+/* Custom elements (lede-elements.js) — what they need beyond the components' own rules. Their markup is in the page, so
+   every rule above styles it. */
+:where(ld-page, ld-list, ld-row, ld-segmented, ld-disclosure, ld-text-field):not([hidden]) { display: block; }
+:where(ld-switch, ld-alert-dialog):not([hidden]) { display: inline-block; }
+:where(ld-menu):not([hidden]) { display: contents; }
+/* These rules set a part's display, which would win over `hidden`. */
+:is(ld-page, ld-list, ld-row, ld-disclosure, ld-text-field, ld-alert-dialog, ld-segmented) [class^="ld-"][hidden]:not([hidden="until-found"]) { display: none; }
+body:has(> ld-page) { margin: 0; }
+ld-page { min-height: 100dvh; }
+ld-page > .ld-page { margin-inline: auto; }
+ld-page > .ld-page > .ld-page-header { margin-bottom: 0; }
+ld-disclosure + ld-disclosure { margin-top: var(--space-2); }
+.ld-stack-lg > ld-disclosure + ld-disclosure { margin-top: var(--space-6); }
+
+/* Before the script runs, or when it can't, a heading or a label still reads. */
+:is(ld-page, ld-list, ld-row, ld-disclosure, ld-alert-dialog):not(:defined)::before { content: attr(heading); font-weight: var(--weight-semibold); }
+:is(ld-switch, ld-segmented, ld-text-field):not(:defined)::before { content: attr(label); }
+
+/* Switch on a native checkbox, which lies over the track and takes the press. It works with this markup alone too, so a
+   page needs no script for it. The colors are the Switch's own, read from the input's state. */
+.ld-switch-box { position: relative; flex: none; display: inline-flex; }
+.ld-row-trailing > ld-switch { vertical-align: top; }
+.ld-switch-input { position: absolute; z-index: 1; inset: min(0px, calc((var(--size-switch-height) - var(--size-hit-min)) / 2)) 0; width: 100%; height: max(100%, var(--size-hit-min)); margin: 0; opacity: 0; cursor: inherit; }
+.ld-switch:has(> .ld-switch-box > .ld-switch-input:disabled) { color: var(--foreground-disabled); cursor: default; }
+.ld-switch-input:checked + .ld-switch-track { background: var(--primary); box-shadow: none; }
+.ld-switch-input:disabled + .ld-switch-track { background: var(--fill-control); }
+.ld-switch-input:focus-visible + .ld-switch-track { outline: var(--stroke-ring) solid var(--ring); outline-offset: var(--stroke-ring-offset); }
+.ld-switch-input:checked + .ld-switch-track > .ld-switch-knob { left: calc(var(--size-switch-width) - var(--size-switch-inset) - var(--ld-switch-knob)); }
+.ld-switch:active .ld-switch-input:enabled + .ld-switch-track > .ld-switch-knob { width: var(--size-switch-height); }
+.ld-switch:active .ld-switch-input:checked:enabled + .ld-switch-track > .ld-switch-knob { left: calc(var(--size-switch-width) - var(--size-switch-inset) - var(--size-switch-height)); }
+
+/* AlertDialog on `<dialog>`, whose backdrop is the scrim. */
+dialog.ld-dialog { border: 0; margin: auto; width: calc(100% - 2 * var(--space-4)); max-height: calc(100% - 2 * var(--space-4)); overflow-y: auto; }
+dialog.ld-dialog::backdrop { background: var(--scrim); transition: opacity var(--ld-dur) var(--ld-ease); }
+@starting-style {
+  dialog.ld-dialog[open] { opacity: 0; transform: scale(var(--scale-pressed)); }
+  dialog.ld-dialog[open]::backdrop { opacity: 0; }
+}
+
+/* Menu on `popover`, whose items are buttons. */
+.ld-menu[popover] { position: fixed; inset: auto; margin: 0; border: 0; max-height: calc(100dvh - 2 * var(--space-4)); overflow-y: auto; transform-origin: top right; }
+@starting-style {
+  .ld-menu:popover-open { opacity: 0; transform: scale(var(--scale-pressed)); }
+}
+button.ld-menu-item { appearance: none; border: 0; margin: 0; width: 100%; background: none; color: inherit; font-family: inherit; text-align: start; }
+button.ld-menu-item[data-highlighted] { background: var(--accent); color: var(--accent-foreground); }
+button.ld-menu-item-critical { color: var(--destructive); }
+button.ld-menu-item-critical[data-highlighted] { color: var(--ld-destructive-on-tint); }
+button.ld-menu-item:disabled { color: var(--muted-foreground); }
+
+@media (forced-colors: active) {
+  .ld-switch-input:checked + .ld-switch-track { background: Highlight; outline-color: Highlight; }
+  .ld-switch-input:checked + .ld-switch-track > .ld-switch-knob { background: HighlightText; }
+  .ld-switch-input:disabled + .ld-switch-track { outline-color: GrayText; }
+  .ld-switch-input:disabled + .ld-switch-track > .ld-switch-knob { background: GrayText; }
+  .ld-switch-input:checked:disabled + .ld-switch-track { background: GrayText; }
+  .ld-switch-input:checked:disabled + .ld-switch-track > .ld-switch-knob { background: Canvas; }
+  .ld-switch-input:focus-visible + .ld-switch-track { outline: var(--stroke-ring) solid Highlight; outline-offset: var(--stroke-ring-offset); }
+  .ld-switch:has(> .ld-switch-box > .ld-switch-input:disabled) { color: GrayText; }
+  button.ld-menu-item[data-highlighted] { background: Highlight; color: HighlightText; }
+  button.ld-menu-item:disabled { color: GrayText; }
+}
