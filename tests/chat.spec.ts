@@ -260,11 +260,12 @@ test.describe('Chat', () => {
     await ask(page, 'hello');
     await done(page);
     await chat(page).getByRole('button', { name: /^Copy “Hi!/ }).click();
+    await page.waitForTimeout(300);
+    expect(await chat(page).getByRole('button', { name: /^Copied/ }).count()).toBe(0);
     await ask(page, 'thanks');
     await done(page);
     await chat(page).getByRole('button', { name: /^Copy “You’re/ }).click();
     await expect(chat(page).getByRole('button', { name: /^Copied “You’re/ })).toBeVisible();
-    await expect(chat(page).getByRole('button', { name: /^Copied “Hi!/ })).toHaveCount(0);
   });
 
   test('Stop leaves the draft unsent', async ({ page }) => {
