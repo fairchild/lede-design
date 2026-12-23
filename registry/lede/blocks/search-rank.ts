@@ -1,6 +1,3 @@
-// How CommandPalette and CommandSearch order what they find: `rankItems` matches words in the browser at once, and
-// `fuseRanks` blends that order with the order another search gives, such as one on a server that goes by meaning.
-
 /** The text `rankItems` reads from an item. */
 export interface Searchable {
   /** The item's name. A match here counts most. */
@@ -13,133 +10,183 @@ export interface Searchable {
   description?: string;
 }
 
+export type TextRange = [start: number, end: number];
+
 /** An item that matched. */
 export interface Ranked<T> {
   item: T;
   /** From just above 0 to 1 for a title that is the query. */
   score: number;
   /** The parts of `title` that matched, as `[start, end)` pairs in order. */
-  ranges: Array<[number, number]>;
+  ranges: TextRange[];
 }
 
-/** A word: letters and digits, with the marks that follow them, as Hindi and Thai write their vowels. */
+interface Word { text: string; start: number }
+interface FoldedText { words: Word[]; originalPlaces: number[] }
+interface WeightedField extends FoldedText { weight: number }
+interface FoldedItem { title: FoldedText; fields: WeightedField[] }
+interface WordMatch { score: number; range?: TextRange }
+interface Pass { allowSlips: boolean; needsEveryWord: boolean; minimumCloseness: number }
+
 const WORD = /[\p{L}\p{N}][\p{L}\p{N}\p{M}]*/gu;
+const LATIN_ACCENTS = /[\u0300-\u036f]/g;
+const FILLER_WORDS = new Set(
+  'a an and are as at be by can could do does for from have how i in is it its me my of on or please should that the there this to use was what when where which who why will with would you your'.split(' '),
+);
 
-/** Text as it's compared, and where each of its characters sits in the original. No `at` means the places are the same. */
-interface Fold { text: string; at?: number[] }
+const CONTRACTIONS = /\p{L}+n[’']t(?!\p{L})|(?<=\p{L})[’'](?:s|d|m|ll|re|ve)(?!\p{L})/giu;
 
-/** Lowercase, and without accents whether they're part of a letter or follow it, as in a file's name on a Mac. */
-function fold(text: string): Fold {
-  // Most text is plain letters, which need none of the work below.
-  if (/^[\x00-\x7f]*$/.test(text)) return { text: text.toLowerCase() };
-  let out = '';
-  const at: number[] = [];
-  for (let i = 0; i < text.length; i += 1) {
-    const plain = text[i].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-    if (plain === '') continue;
-    // A letter that isn't one character without its marks, such as a Korean syllable, stays as it is.
-    out += plain.length === 1 ? plain : text[i];
-    at.push(i);
-  }
-  return { text: out, at };
+const FIELD_WEIGHTS = { title: 1, keywords: 0.8, group: 0.6, description: 0.5 };
+const CLOSENESS = { whole: 1, start: 0.85, inside: 0.55, slip: 0.45, slipAtStart: 0.35 };
+const WORDS_SHARE = 0.8;
+const TITLE_SHARE = 0.2;
+
+const PASSES: Pass[] = [
+  { allowSlips: false, needsEveryWord: true, minimumCloseness: CLOSENESS.inside },
+  { allowSlips: true, needsEveryWord: true, minimumCloseness: CLOSENESS.slipAtStart },
+  { allowSlips: false, needsEveryWord: false, minimumCloseness: CLOSENESS.start },
+];
+
+function foldLetter(letter: string): string {
+  const plain = letter.normalize('NFD').replace(LATIN_ACCENTS, '').toLowerCase();
+  return plain.length > 1 ? letter : plain;
 }
 
-/** The words of a folded text. */
-const wordsOf = (text: string): string[] => text.match(WORD) ?? [];
-
-/** Whether `a` becomes `b` with one letter added, dropped, changed or swapped with its neighbor. */
-function oneSlip(a: string, b: string): boolean {
-  if (Math.abs(a.length - b.length) > 1) return false;
-  let i = 0;
-  while (i < a.length && i < b.length && a[i] === b[i]) i += 1;
-  if (a.length === b.length) return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
-  return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+function foldText(original: string): FoldedText {
+  const originalPlaces: number[] = [];
+  let folded = '';
+  original.split('').forEach((letter, place) => {
+    const plain = foldLetter(letter);
+    if (!plain) return;
+    folded += plain;
+    originalPlaces.push(place);
+  });
+  originalPlaces.push(original.length);
+  const words = Array.from(folded.matchAll(WORD), (found) => ({ text: found[0], start: found.index }));
+  return { words, originalPlaces };
 }
 
-/** The best place `word` matches in `text`, both folded: a whole word, a word's start, inside a word or, with `slips`, one slip away. */
-function matchWord(word: string, text: string, slips: boolean): { score: number; range: [number, number] } | null {
-  if (!slips && !text.includes(word)) return null;
-  let best: { score: number; range: [number, number] } | null = null;
-  const offer = (score: number, start: number, end: number) => { if (!best || score > best.score) best = { score, range: [start, end] }; };
-  for (const found of text.matchAll(WORD)) {
-    const [w] = found;
-    const at = found.index;
-    if (w === word) offer(1, at, at + w.length);
-    else if (w.startsWith(word)) offer(0.85, at, at + word.length);
-    // One letter is inside almost every word, so it matches only where a word starts.
-    else if (word.length > 1 && w.includes(word)) offer(0.55, at + w.indexOf(word), at + w.indexOf(word) + word.length);
-    else if (slips && word.length > 3 && w[0] === word[0]) {
-      if (oneSlip(word, w)) offer(0.45, at, at + w.length);
-      // A slip in a word that's still being typed.
-      else if (word.length > 4 && w.length > word.length && oneSlip(word, w.slice(0, word.length))) offer(0.35, at, at + word.length);
-    }
+const foldedItems = new WeakMap<Searchable, FoldedItem>();
+
+function foldItem(item: Searchable): FoldedItem {
+  const known = foldedItems.get(item);
+  if (known) return known;
+  const title = foldText(item.title);
+  const fields = [
+    { ...title, weight: FIELD_WEIGHTS.title },
+    { ...foldText((item.keywords ?? []).join(' · ')), weight: FIELD_WEIGHTS.keywords },
+    { ...foldText(item.group ?? ''), weight: FIELD_WEIGHTS.group },
+    { ...foldText(item.description ?? ''), weight: FIELD_WEIGHTS.description },
+  ];
+  const folded = { title, fields };
+  foldedItems.set(item, folded);
+  return folded;
+}
+
+function isOneSlipAway(typed: string, word: string): boolean {
+  if (Math.abs(typed.length - word.length) > 1) return false;
+  const [shorter, longer] = typed.length <= word.length ? [typed, word] : [word, typed];
+  let split = 0;
+  while (split < shorter.length && shorter[split] === longer[split]) split += 1;
+  if (shorter.length < longer.length) return shorter.slice(split) === longer.slice(split + 1);
+  const neighborsSwapped = shorter[split] === longer[split + 1] && shorter[split + 1] === longer[split];
+  return shorter.slice(split + 1) === longer.slice(split + 1) || (neighborsSwapped && shorter.slice(split + 2) === longer.slice(split + 2));
+}
+
+function slipCloseness(typed: string, word: string): number {
+  if (typed.length < 4 || typed[0] !== word[0]) return 0;
+  if (isOneSlipAway(typed, word)) return CLOSENESS.slip;
+  return typed.length > 4 && isOneSlipAway(typed, word.slice(0, typed.length)) ? CLOSENESS.slipAtStart : 0;
+}
+
+function closenessOf(typed: string, word: string, allowSlips: boolean): number {
+  if (word === typed) return CLOSENESS.whole;
+  if (word.startsWith(typed)) return CLOSENESS.start;
+  if (typed.length > 1 && word.includes(typed)) return CLOSENESS.inside;
+  return allowSlips ? slipCloseness(typed, word) : 0;
+}
+
+function originalRange({ originalPlaces }: FoldedText, word: Word, typed: string): TextRange {
+  const inside = word.text.indexOf(typed);
+  const start = word.start + Math.max(inside, 0);
+  const length = inside < 0 ? word.text.length : typed.length;
+  return [originalPlaces[start], originalPlaces[start + length]];
+}
+
+function matchText(text: FoldedText, typed: string, pass: Pass): WordMatch {
+  let best: WordMatch = { score: 0 };
+  for (const word of text.words) {
+    const score = closenessOf(typed, word.text, pass.allowSlips);
+    if (score >= pass.minimumCloseness && score > best.score) best = { score, range: originalRange(text, word, typed) };
   }
   return best;
 }
 
-function merge(ranges: Array<[number, number]>): Array<[number, number]> {
-  const out: Array<[number, number]> = [];
-  for (const [start, end] of [...ranges].sort((a, b) => a[0] - b[0])) {
-    const last = out.at(-1);
-    if (last && start <= last[1]) last[1] = Math.max(last[1], end);
-    else out.push([start, end]);
-  }
-  return out;
+function matchItem({ title, fields }: FoldedItem, typed: string, pass: Pass): WordMatch {
+  const score = Math.max(...fields.map((field) => matchText(field, typed, pass).score * field.weight));
+  return { score, range: matchText(title, typed, pass).range };
 }
 
-/** Where a place in the folded text is in the original. */
-const placeOf = ({ at }: Fold, original: string, place: number) => (at ? at[place] ?? original.length : place);
-
-/** An item's searched text, folded once and kept while the item lives, since every letter typed reads it again. */
-interface Folded { title: Fold; fields: Array<[text: string, weight: number]> }
-const kept = new WeakMap<Searchable, Folded>();
-function folded(item: Searchable): Folded {
-  let own = kept.get(item);
-  if (!own) {
-    own = {
-      title: fold(item.title),
-      fields: [[fold((item.keywords ?? []).join(' · ')).text, 0.8], [fold(item.group ?? '').text, 0.6], [fold(item.description ?? '').text, 0.5]],
-    };
-    kept.set(item, own);
+function mergeRanges(ranges: TextRange[]): TextRange[] {
+  const merged: TextRange[] = [];
+  for (const [start, end] of [...ranges].sort((a, b) => a[0] - b[0])) {
+    const last = merged.at(-1);
+    if (last && start <= last[1]) last[1] = Math.max(last[1], end);
+    else merged.push([start, end]);
   }
-  return own;
+  return merged;
+}
+
+const phraseOf = (text: FoldedText) => text.words.map((word) => word.text).join(' ');
+
+function titleCloseness(title: FoldedText, query: FoldedText): number {
+  const titlePhrase = phraseOf(title);
+  const queryPhrase = phraseOf(query);
+  if (titlePhrase === queryPhrase) return 1;
+  return titlePhrase.startsWith(queryPhrase) ? 0.5 : 0;
+}
+
+const wordsOf = (text: string) => foldText(text).words.map((word) => word.text);
+
+function wordsThatMatter(query: string): string[] {
+  const all = wordsOf(query);
+  const telling = wordsOf(query.replace(CONTRACTIONS, ' ')).filter((word) => !FILLER_WORDS.has(word));
+  return telling.length ? telling : all;
+}
+
+function rankInPass<T extends Searchable>(items: readonly T[], query: string, pass: Pass): Array<Ranked<T>> {
+  const foldedQuery = foldText(query);
+  const typedWords = wordsThatMatter(query).filter((word) => pass.needsEveryWord || word.length > 1);
+  const ranked: Array<Ranked<T>> = [];
+  for (const item of items) {
+    const folded = foldItem(item);
+    const matches = typedWords.map((typed) => matchItem(folded, typed, pass));
+    const matched = matches.filter((match) => match.score > 0);
+    if (matched.length < (pass.needsEveryWord ? typedWords.length : 1)) continue;
+    const average = matched.reduce((sum, match) => sum + match.score, 0) / typedWords.length;
+    ranked.push({
+      item,
+      score: average * WORDS_SHARE + titleCloseness(folded.title, foldedQuery) * TITLE_SHARE,
+      ranges: mergeRanges(matched.flatMap((match) => (match.range ? [match.range] : []))),
+    });
+  }
+  return ranked.sort((a, b) => b.score - a.score);
 }
 
 /**
- * The items that match every word of `query`, best first. A word matches a whole word, the start of one or part of one.
- * When nothing does, a word of four letters or more also matches with one slip after its first letter. The title counts most, then
- * keywords, group and description, and items that match equally keep the order they came in. An empty query matches
- * nothing.
+ * The items that match `query`, best first. Filler words, such as “how do I”, are left out. Every other word has to
+ * match a whole word, the start of one or part of one. When nothing does, a word of four letters or more also matches
+ * with one slip after its first letter, and when that finds nothing either, items that match some of the words do,
+ * unless `everyWord` is set. The title counts most, then keywords, group and description, and items that match equally
+ * keep the order they came in.
  */
-export function rankItems<T extends Searchable>(items: readonly T[], query: string): Array<Ranked<T>> {
-  const words = wordsOf(fold(query).text);
-  if (!words.length) return [];
-  const exact = rank(items, words, false);
-  return exact.length ? exact : rank(items, words, true);
-}
-
-function rank<T extends Searchable>(items: readonly T[], words: string[], slips: boolean): Array<Ranked<T>> {
-  const phrase = words.join(' ');
-  const out: Array<Ranked<T>> = [];
-  for (const item of items) {
-    const { title, fields } = folded(item);
-    const ranges: Array<[number, number]> = [];
-    let sum = 0;
-    const all = words.every((word) => {
-      const inTitle = matchWord(word, title.text, slips);
-      if (inTitle) ranges.push(inTitle.range);
-      const best = Math.max(inTitle?.score ?? 0, ...fields.map(([text, weight]) => (matchWord(word, text, slips)?.score ?? 0) * weight));
-      sum += best;
-      return best > 0;
-    });
-    if (!all) continue;
-    const plain = wordsOf(title.text).join(' ');
-    // A title that is the query, or starts with it, comes before one that only holds its words.
-    const whole = plain === phrase ? 1 : plain.startsWith(phrase) ? 0.5 : 0;
-    out.push({ item, score: (sum / words.length) * 0.8 + whole * 0.2, ranges: merge(ranges).map(([start, end]) => [placeOf(title, item.title, start), placeOf(title, item.title, end)]) });
+export function rankItems<T extends Searchable>(items: readonly T[], query: string, { everyWord = false } = {}): Array<Ranked<T>> {
+  if (!wordsOf(query).length) return [];
+  for (const pass of PASSES.filter(({ needsEveryWord }) => needsEveryWord || !everyWord)) {
+    const ranked = rankInPass(items, query, pass);
+    if (ranked.length) return ranked;
   }
-  // `sort` is stable, so equal scores keep their order.
-  return out.sort((a, b) => b.score - a.score);
+  return [];
 }
 
 /**
@@ -149,6 +196,8 @@ function rank<T extends Searchable>(items: readonly T[], words: string[], slips:
  */
 export function fuseRanks(lists: ReadonlyArray<readonly string[]>, k = 60): string[] {
   const sums = new Map<string, number>();
-  for (const list of lists) [...new Set(list)].forEach((id, place) => sums.set(id, (sums.get(id) ?? 0) + 1 / (k + place + 1)));
+  for (const list of lists) {
+    [...new Set(list)].forEach((id, place) => sums.set(id, (sums.get(id) ?? 0) + 1 / (k + place + 1)));
+  }
   return [...sums].sort((a, b) => b[1] - a[1]).map(([id]) => id);
 }

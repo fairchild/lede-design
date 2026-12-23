@@ -826,6 +826,26 @@
           "target": "components/lede/blocks/command-palette.tsx"
         },
         {
+          "path": "registry/lede/blocks/command-search.tsx",
+          "type": "registry:component",
+          "target": "components/lede/blocks/command-search.tsx"
+        },
+        {
+          "path": "registry/lede/blocks/command-results.tsx",
+          "type": "registry:component",
+          "target": "components/lede/blocks/command-results.tsx"
+        },
+        {
+          "path": "registry/lede/blocks/use-command-results.ts",
+          "type": "registry:component",
+          "target": "components/lede/blocks/use-command-results.ts"
+        },
+        {
+          "path": "registry/lede/blocks/use-command-shortcut.ts",
+          "type": "registry:component",
+          "target": "components/lede/blocks/use-command-shortcut.ts"
+        },
+        {
           "path": "registry/lede/blocks/search-rank.ts",
           "type": "registry:component",
           "target": "components/lede/blocks/search-rank.ts"
