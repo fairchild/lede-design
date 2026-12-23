@@ -5,6 +5,7 @@ import { SegmentedControl } from '@lede/segmented-control';
 import { Switch } from '@lede/switch';
 import type { AppearancePrefs } from '@lede/flows/settings';
 import { IconBook, IconSwatch, IconBlocks, IconLayers, IconLayout, IconGitHub } from '@/icons';
+import { DocsSearch, DocsSearchButton } from '@/docs-search';
 import { BrandMark } from '@/brand-mark';
 import { useAppearance } from '@/theme';
 import { version } from '../../../package.json';
@@ -55,9 +56,12 @@ export function DocsLayout() {
   const { pathname } = useLocation();
   const current = NAV.find((n) => n.href !== '/' && pathname.startsWith(n.href))?.value ?? 'overview';
   return (
-    <AppShell brand={<span className="docs-brand"><BrandMark className="docs-mark" />Lede</span>} nav={NAV} current={current} navLabel="Documentation" sidebarFooter={<DocsFooter />}>
-      <Outlet />
-      <footer className="docs-page-foot"><DocsFooter /></footer>
-    </AppShell>
+    <DocsSearch>
+      <AppShell sidebarHeader={<DocsSearchButton />} brand={<span className="docs-brand"><BrandMark className="docs-mark" />Lede</span>} nav={NAV} current={current} navLabel="Documentation" sidebarFooter={<DocsFooter />}>
+        <div className="docs-search-top"><DocsSearchButton /></div>
+        <Outlet />
+        <footer className="docs-page-foot"><DocsFooter /></footer>
+      </AppShell>
+    </DocsSearch>
   );
 }

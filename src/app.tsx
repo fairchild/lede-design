@@ -20,6 +20,7 @@ import { AgentActions } from '@/pages/docs/AgentActions';
 import { AgentActionsDemo } from '@/pages/docs/AgentActionsDemo';
 import { DataTablePage } from '@/pages/docs/DataTablePage';
 import { ChatPage } from '@/pages/docs/ChatPage';
+import { CommandPalettePage } from '@/pages/docs/CommandPalettePage';
 import { DataTableItemPage } from '@/pages/docs/DataTableItemPage';
 import { SidebarExample } from '@/pages/layouts/SidebarExample';
 import { WorkbenchExample } from '@/pages/layouts/WorkbenchExample';
@@ -132,6 +133,7 @@ const routes = () => createBrowserRouter(
             { path: 'blocks', element: <Blocks />, handle: { markdown: true, title: 'Blocks' } },
             { path: 'blocks/data-table', element: <DataTablePage />, handle: { markdown: true, title: 'Data table' } },
             { path: 'blocks/chat', element: <ChatPage />, handle: { markdown: true, title: 'Chat' } },
+            { path: 'blocks/command-palette', element: <CommandPalettePage />, handle: { markdown: true, title: 'Search and commands' } },
             { path: 'blocks/data-table/items/:id', element: <DataTableItemPage />, handle: { title: 'Work item' } },
             { path: 'layouts', element: <Layouts />, handle: { markdown: true, title: 'Layouts' } },
             { path: 'choose', element: <Choose />, handle: { markdown: true, title: 'Choose a part' } },
@@ -156,6 +158,7 @@ const routes = () => createBrowserRouter(
               { path: 'fixtures/pass-through', lazy: load(() => import('@/pages/fixtures/PassThroughFixtures'), 'PassThroughFixtures'), handle: { title: 'Pass-through fixtures' } },
               { path: 'fixtures/primitives', lazy: load(() => import('@/pages/fixtures/PrimitivesFixtures'), 'PrimitivesFixtures'), handle: { title: 'Primitives fixtures' } },
               { path: 'fixtures/agent-changes', lazy: load(() => import('@/pages/fixtures/AgentChangesFixtures'), 'AgentChangesFixtures'), handle: { title: 'Agent changes fixtures' } },
+              { path: 'fixtures/command-palette', lazy: load(() => import('@/pages/fixtures/CommandPaletteFixtures'), 'CommandPaletteFixtures'), handle: { title: 'Command palette fixtures' } },
               { path: 'fixtures/theme-nesting', lazy: load(() => import('@/pages/fixtures/ThemeNestingFixtures'), 'ThemeNestingFixtures'), handle: { title: 'Theme nesting fixtures' } },
             ] : []),
           ],

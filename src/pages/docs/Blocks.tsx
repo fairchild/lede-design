@@ -17,6 +17,7 @@ import { useAppearance } from '@/theme';
 import { Usage } from './Usage';
 import { Live } from './twin';
 import { ChatPreview } from './ChatPage';
+import { CommandDemo } from './CommandPalettePage';
 
 function Block({ id, item, title, summary, children }: { id: string; item: string | string[]; title: string; summary: React.ReactNode; children?: React.ReactNode }) {
   return (
@@ -110,6 +111,10 @@ export function Blocks() {
           <Button variant="tinted" href="/blocks/chat">Chat guide and live demo</Button>
           <Button variant="tinted" href="/blocks/chat/demo">Open the full demo</Button>
         </div>
+      </Block>
+      <Block id="b-command" item="command-palette" title="CommandPalette & CommandSearch" summary="One search over pages, records and commands, as a modal that ⌘K opens or a field in the page. Words match as they’re typed, and results from a second search, such as one by meaning, blend in.">
+        <Live><CommandDemo /></Live>
+        <Button variant="tinted" href="/blocks/command-palette">Search and commands guide</Button>
       </Block>
       <Block id="b-empty" item="empty-state" title="EmptyState" summary={<>A quiet <code>{'<section>'}</code> for a place with nothing in it: a heading, one sentence and at most one action.</>}>
         <Live><div className="docs-demo" style={{ display: 'block' }}>

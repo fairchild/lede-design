@@ -4,6 +4,16 @@
 
 ### Added
 
+- **CommandPalette and CommandSearch** (experimental, `@lede/command-palette`): one search over pages, records and
+  commands, in a modal that ⌘K or Ctrl K opens, or in a field in the page. Words in `items` match as they're typed, and
+  `search` asks a second search, such as one by meaning on your server. The two orders blend by rank, and the
+  highlighted result stays where it is when the second one answers. Results with `href` are links and those with
+  `onSelect` are commands. `CommandButton` is a trigger that shows the keys, and `rankItems` and `fuseRanks` do the
+  ranking alone, on a server too. `/blocks/command-palette` has a live demo and the code. Three new tokens size it:
+  `layout-command-max-width`, `layout-command-max-height` and `layout-command-inset`.
+- **AppShell takes `sidebarHeader`**, content between the brand and the nav on wide screens, such as a CommandButton.
+- **The docs have search.** ⌘K or Ctrl K, or the Search button on every page, finds a page, a part by what it's for, or
+  a command such as "Use dark mode".
 - **An agent's own icon** ([#184](https://github.com/fairchild/lede-design/issues/184)): AgentChanges and AgentMark
   take `icon` in place of the spark, for a product with more than one agent, and InboxFlow's notice takes `icon` for a
   mark before its text, such as `<AgentGlyph />` when an agent archived the messages. Each is hidden from assistive

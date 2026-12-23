@@ -46,7 +46,8 @@ html, body { margin: 0; background: var(--background-grouped); color: var(--fore
 @container style(--ld-contrast: high) {
   [data-theme$="-hc"] .docs-page-foot { border-top: 1px solid var(--input); }
 }
-@media (width >= 56.25em) { .docs-page-foot { display: none; } }
+@media (width >= 56.25em) { .docs-page-foot, .docs-search-top { display: none; } }
+.docs-search-top { margin-bottom: var(--space-4); }
 
 .docs-section { margin: 0 0 var(--space-8); }
 .docs-section > h2 { margin: 0 0 var(--space-1); overflow-wrap: break-word; }
@@ -93,6 +94,7 @@ html, body { margin: 0; background: var(--background-grouped); color: var(--fore
 /* The Chat guide's live chat: Chat fills its parent, so the demo gives it a window's worth of height. */
 .docs-chat-demo { height: min(44rem, 80dvh); border-radius: var(--radius-xl); background: var(--background-grouped); box-shadow: inset 0 0 0 1px var(--border); }
 .docs-chat-preview { height: min(28rem, 70dvh); }
+.docs-command-demo { max-width: var(--layout-command-max-width); }
 .docs-buttons { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 /* The full demo: a header over the chat, which fills the rest of the window and scrolls inside itself. */
 .docs-chat-full { display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); height: 100dvh; }
