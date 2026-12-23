@@ -2,10 +2,10 @@ import { PageHeader } from '@lede/blocks/page-header';
 import { Button } from '@lede/button';
 import { CHAT_PREVIEW } from '@/data/chat-script';
 import { CodeExample } from './CodeExample';
-import demoPage from './ChatFullDemo.tsx?raw';
+import PAGE_CODE from './ChatFullDemo.tsx?raw';
 import { ScriptedChat } from './ScriptedChat';
-import scriptedChat from './ScriptedChat.tsx?raw';
-import useScriptedChat from '@/data/use-scripted-chat.ts?raw';
+import WIRING_CODE from './ScriptedChat.tsx?raw';
+import STAND_IN_CODE from '@/data/use-scripted-chat.ts?raw';
 import { Live, ReferenceLinks } from './twin';
 
 /* The Chat guide: a live chat that answers from a script, then how to wire it to the AI SDK. The Blocks page links here. */
@@ -114,9 +114,9 @@ export function ChatPage() {
           <li><strong>“Lose the connection”</strong> fails partway, and Try again answers in full.</li>
         </ol>
         <p className="docs-intro">It takes three files. Put <code>useChat()</code> in place of <code>useScriptedChat()</code> in the second and the rest stays as it is.</p>
-        <CodeExample label="The page: ChatFullDemo.tsx" language="tsx" code={demoPage} />
-        <CodeExample label="The wiring: ScriptedChat.tsx" language="tsx" code={scriptedChat} />
-        <CodeExample label="The stand-in for useChat(): use-scripted-chat.ts" language="tsx" code={useScriptedChat} />
+        <CodeExample label="The page: ChatFullDemo.tsx" language="tsx" code={PAGE_CODE} />
+        <CodeExample label="The wiring: ScriptedChat.tsx" language="tsx" code={WIRING_CODE} />
+        <CodeExample label="The stand-in for useChat(): use-scripted-chat.ts" language="tsx" code={STAND_IN_CODE} />
         <p className="docs-intro">What it says is data, in <code>src/data/chat-script.ts</code>: each reply is the words it answers to and its steps, a thought, some text or a tool call. A tool call with <code>deniedText</code> asks first. Add <code>?speed=0</code> to the address for instant replies, as the tests do.</p>
       </section>
     </div>
