@@ -13,11 +13,20 @@ test.describe('ranking', () => {
     ];
     expect(titles(items, 'inbox')).toEqual(['Inbox', 'Inbox rules', 'Clear my inbox', 'Mail', 'Notes']);
   });
-  test('every word has to match, in any field and any order', () => {
+  test('every word has to match, in any field and any order, when one item can', () => {
     const items = [{ title: 'Q4 budget', group: 'Message' }, { title: 'Budget plan', group: 'File' }];
     expect(titles(items, 'message budget')).toEqual(['Q4 budget']);
-    expect(titles(items, 'budget zebra')).toEqual([]);
     expect(titles(items, '  ')).toEqual([]);
+  });
+  test('a question finds what its telling words name, and filler words match nothing', () => {
+    const items = [{ title: 'Billing', description: 'How to do it' }, { title: 'AccentPicker', description: 'Pick an accent color' }, { title: 'Color', keywords: ['paint'] }];
+    expect(titles(items, 'how do I change the accent color?')).toEqual(['AccentPicker', 'Color']);
+    expect(titles(items, 'zebra')).toEqual([]);
+    expect(titles(items, 'how to')).toEqual(['Billing']);
+  });
+  test('words that match only inside another word don’t count once some words are missing', () => {
+    expect(titles([{ title: 'Update' }], 'date picker')).toEqual([]);
+    expect(titles([{ title: 'Update' }], 'date')).toEqual(['Update']);
   });
   test('a slip matches only when nothing matches without one', () => {
     expect(titles([{ title: 'Switch' }, { title: 'Swim' }], 'swich')).toEqual(['Switch']);
@@ -89,6 +98,44 @@ test.describe('the palette', () => {
     await expect(palette(page)).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Open the palette' })).toBeFocused();
     await expect(page).toHaveURL(new RegExp(`${FIXTURE}$`));
+  });
+
+  test('letters typed as soon as its keys are pressed all land in the field', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'A keyboard path.');
+    await page.goto(FIXTURE);
+    await page.getByRole('button', { name: 'Ask first' }).focus();
+    // Read in the key's own task, before a frame passes, since the next letter can come that soon.
+    const focused = await page.evaluate(async (command) => {
+      document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', code: 'KeyJ', [command]: true, bubbles: true, cancelable: true }));
+      for (let turn = 0; turn < 5; turn += 1) await Promise.resolve();
+      return document.activeElement?.getAttribute('aria-label');
+    }, (await mod(page)) === 'Meta' ? 'metaKey' : 'ctrlKey');
+    expect(focused).toBe('Venue palette');
+  });
+
+  test('going back closes it, and focus stays with the page', async ({ page }) => {
+    await page.goto('/blocks');
+    await page.getByRole('link', { name: 'Search and commands guide' }).click();
+    await page.getByRole('button', { name: 'Search docs', exact: true }).filter({ visible: true }).click();
+    await page.getByRole('combobox', { name: 'Search the docs' }).fill('chat');
+    await page.goBack();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page).toHaveURL(/\/blocks$/);
+    await expect(page.getByRole('link', { name: 'Search and commands guide' })).toBeFocused();
+  });
+
+  test('it keeps one size as results come and go, and shows its keys only when they do something', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'The hints are for a keyboard.');
+    await page.goto(FIXTURE);
+    await page.getByRole('button', { name: 'Open the palette' }).click();
+    const height = async () => (await palette(page).boundingBox())!.height;
+    const before = await height();
+    await expect(page.locator('.ld-cmd-keys')).toBeVisible();
+    await palette(page).getByRole('combobox').fill('beta');
+    expect(await height()).toBe(before);
+    await palette(page).getByRole('combobox').fill('qqq');
+    await expect(page.locator('.ld-cmd-keys')).toHaveCount(0);
+    expect(await height()).toBe(before);
   });
 
   test('a second search blends in, and the highlighted result keeps its place', async ({ page, isMobile }) => {
@@ -221,6 +268,25 @@ test.describe('looks', () => {
 });
 
 test.describe('the docs’ search', () => {
+  const WORDS: Array<[query: string, first: string]> = [
+    ['how do I install this', 'Install'], ['npm', 'Install'], ['tabs', 'SegmentedControl'], ['modal', 'AlertDialog'], ['dropdown', 'ListGroup & ListRow'],
+    ['accordion', 'Disclosure'], ['badge', 'StatusText'], ['chat demo', 'Chat demo, full screen'], ['how do I change the accent color', 'AccentPicker'], ['a11y', 'Accessibility'],
+  ];
+  test('people’s own words find the part, and a miss offers where to go next', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Search docs', exact: true }).filter({ visible: true }).click();
+    const field = page.getByRole('combobox', { name: 'Search the docs' });
+    for (const [query, first] of WORDS) {
+      await field.fill(query);
+      await expect(highlighted(page), query).toHaveText(first);
+    }
+    await field.fill('toast');
+    expect(await shown(page)).toEqual(['Browse every part by what it’s for', 'Ask for it on GitHub']);
+    await expect(page.locator('.ld-cmd-status')).toHaveText('No results for “toast”');
+    await field.press('Enter');
+    await expect(page).toHaveURL(/\/choose$/);
+  });
+
   test('a result that names a section lands on its heading, on another page and on the same one', async ({ page }) => {
     await page.goto('/');
     const find = async (query: string) => {

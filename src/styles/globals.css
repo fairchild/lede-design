@@ -50,7 +50,7 @@ html, body { margin: 0; background: var(--background-grouped); color: var(--fore
 .docs-search-top { margin-bottom: var(--space-4); }
 
 .docs-section { margin: 0 0 var(--space-8); }
-.docs-section > h2 { margin: 0 0 var(--space-1); overflow-wrap: break-word; }
+.docs-section > h2 { scroll-margin-top: var(--space-4); margin: 0 0 var(--space-1); overflow-wrap: break-word; }
 /* Overview's index of the site: each place's link, then one line on what it holds, in two columns where they fit. */
 .docs-index { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3) var(--space-6); grid-template-columns: repeat(auto-fill, minmax(min(var(--layout-summary-wide-min-width), 100%), 1fr)); font-size: var(--text-subheadline-size); line-height: var(--text-subheadline-line-height); color: var(--muted-foreground); }
 .docs-index > li { min-width: 0; overflow-wrap: anywhere; }
