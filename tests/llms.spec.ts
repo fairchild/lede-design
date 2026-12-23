@@ -118,7 +118,8 @@ test('Overview’s agent prompt pins this release, names every README install st
   const checks = [
     `Set up Lede ${version}`,
     `'@lede=${SITE}/r/v${version}/{name}.json'`,
-    'Client rendering only.',
+    'A server can\'t see the person\'s theme.',
+    'Some parts need a client file.',
     'Install from the registry URL.',
     `UI uses Lede ${version}.`,
     ...steps,

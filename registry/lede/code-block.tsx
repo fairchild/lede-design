@@ -1,3 +1,5 @@
+'use client';
+
 import * as React from 'react';
 import { cn } from './cn';
 import { CHECK_ICON, COPY_ICON, COPY_RESET_MS, copyName, copyStatus, copyText, type CopyResult } from './code-copy';

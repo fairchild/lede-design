@@ -25,6 +25,10 @@
   stay in view, and it's a sheet at the bottom of a narrow screen. `@lede/notice` is one line in the page with an action
   such as Undo. `@lede/toast` shows messages above the page with `useToast`, and one with an action stays until it's
   closed. Two new tokens: `layout-sheet-max-width` and `z-toast`.
+- **Lede works in Next.js.** Every registry file that runs in the browser starts with `'use client'`, so the App Router
+  builds it from a server component. `ThemeScript`, first inside ThemeProvider, gives a dark or high contrast system its
+  theme before the page first paints. The README has the setup, and `integrations/next` is an app that CI builds and
+  tests.
 - **The agent skill asks for what's missing.** When Lede has no part for a screen, the agent builds it from what's
   there, then offers once to request it, and files nothing without a yes.
 - **AppShell takes `sidebarHeader`**, content between the brand and the nav on wide screens, such as a CommandButton.

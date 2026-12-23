@@ -269,6 +269,16 @@ const GROUPS: Group[] = [
     id: 'footprint', title: 'Footprint',
     decisions: [
       {
+        title: 'Runs on a server and in the browser',
+        summary: <>Lede renders in Next.js as well as in a browser-only app. A file that runs in the browser says so with <code>'use client'</code>, and <code>ThemeScript</code> sets the theme before the first paint.</>,
+        why: 'A server can’t see whether the person’s system is dark. Without a script the page would start light and turn dark once React runs.',
+        cost: <>The script is inline, so a strict Content Security Policy has to pass its <code>nonce</code>. A server component can’t read a part such as <code>Table.Root</code>, so those go in a client file.</>,
+        heldBy: [
+          <><Path to="scripts/check-registry.mjs" /> fails a registry file that calls a hook, sets an event handler or builds on Base UI without <code>'use client'</code> on its first line.</>,
+          <><Path to="integrations/next/tests/next.spec.ts" /> loads a built Next app with its scripts held back, in a light, dark and high contrast system, and fails on a wrong theme or any console error.</>,
+        ],
+      },
+      {
         title: 'Few dependencies',
         summary: `The registry installs ${PACKAGES.length} packages besides React, and every component arrives as source in your project.`,
         why: 'Source in your project can be read and changed like your own code. Each package is one more to keep up to date.',

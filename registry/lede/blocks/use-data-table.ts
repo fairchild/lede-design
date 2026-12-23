@@ -1,3 +1,5 @@
+'use client';
+
 import * as React from 'react';
 import { createSortedRowModel, rowSortingFeature, tableFeatures, useTable } from '@tanstack/react-table';
 import { announce } from '@react-aria/live-announcer';

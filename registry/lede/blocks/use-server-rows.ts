@@ -1,3 +1,5 @@
+'use client';
+
 import * as React from 'react';
 import type { Paging, TableState, Total } from './use-data-table';
 import { ServerRowsStore, type ServerRowsConfig } from './server-rows-store';

@@ -21,4 +21,5 @@ export const EXAMPLE_APPS: ExampleApp[] = [
     folder: 'flow-tools',
     summary: <>An experiment that offers a flow’s callbacks to an AI agent as tools, through WebMCP or the AI SDK, and measures them against browser tools.</>,
   },
+  { folder: 'next', summary: 'A Next.js App Router app with Lede: a page rendered on the server, one that runs in the browser, and the right theme before the page first paints.' },
 ];

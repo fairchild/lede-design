@@ -1,3 +1,5 @@
+'use client';
+
 import * as React from 'react';
 import { ListGroup, ListRow } from '../list';
 import { StatusText } from '../status-text';

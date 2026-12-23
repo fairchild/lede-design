@@ -3,7 +3,7 @@ import { installGuide, readmeBlocks, type Block } from './readme-install';
 const SITE = 'https://lede.cloudcompute.com';
 const SKILL = 'https://raw.githubusercontent.com/fairchild/lede-design/main/.claude/skills/lede-design-system/SKILL.md';
 /** The README's Limits that stop an install, found by their bold lead. */
-const BLOCKING = [/^\*\*Client rendering only\.\*\*/, /^\*\*Install from the registry URL\.\*\*/];
+const BLOCKING = [/^\*\*A server can't see the person's theme\.\*\*/, /^\*\*Some parts need a client file\.\*\*/, /^\*\*Install from the registry URL\.\*\*/];
 
 /** README Markdown as plain text: no backticks, bold or link targets. */
 const plain = (text: string) => text.replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/`([^`]+)`/g, '$1');
@@ -30,6 +30,6 @@ export function agentPrompt(readme: string, version: string) {
     ...limits,
     '4. Add a note to AGENTS.md, or CLAUDE.md if the project has one, that says:',
     `   "UI uses Lede ${version}. Before building or changing a screen, read ${SITE}/llms.txt and follow the lede-design-system skill: ${SKILL}"`,
-    '5. If a step fails, or the project renders on the server, stop and tell me what happened instead of working around it.',
+    '5. If a step fails, stop and tell me what happened instead of working around it.',
   ].join('\n');
 }

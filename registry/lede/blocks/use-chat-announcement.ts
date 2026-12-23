@@ -1,3 +1,5 @@
+'use client';
+
 import * as React from 'react';
 import { firstSentence, toolQuestion, waitsForAnswer, type ChatMessageData } from './chat-messages';
 import type { ChatLabels } from './chat-labels';

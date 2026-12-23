@@ -1,3 +1,5 @@
+'use client';
+
 import * as React from 'react';
 import { CodeBlock } from '../code-block';
 import { cn } from '../cn';

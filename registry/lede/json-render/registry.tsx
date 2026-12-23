@@ -1,3 +1,5 @@
+'use client';
+
 import * as React from 'react';
 import { defineRegistry, useActions, useBoundProp, useRepeatScope, useStateStore, type ComponentRegistry } from '@json-render/react';
 import { resolveActionParam, type ActionBinding, type Spec } from '@json-render/core';

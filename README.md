@@ -43,10 +43,10 @@ icons or assets.*
 
 ## Use it in a shadcn project
 
-You need Node 22.12 or later and a client-rendered React 19 project, such as a Vite app, with Tailwind v4, the `@/*`
+You need Node 22.12 or later and a React 19 project, such as a Vite or Next.js app, with Tailwind v4, the `@/*`
 path alias and a `components.json`. `npx shadcn@latest init` creates that file, or write the shorter one in
 [components.json](README.md#componentsjson) by hand. [Start from a new Vite app](#start-from-a-new-vite-app) sets up all of them
-in an app made with create-vite. Lede's CSS runs in Chrome and Edge 111, Safari 18 and Firefox 151 or later.
+in an app made with create-vite, and [Use it in a Next.js app](#use-it-in-a-nextjs-app) covers the rest of Next's setup. Lede's CSS runs in Chrome and Edge 111, Safari 18 and Firefox 151 or later.
 [Limits](#limits) covers server rendering and older browsers.
 
 1. Add the registry and the items you want. Keep `@lede/theme-provider` in the list: step 4 needs it, and most items
@@ -195,6 +195,37 @@ export default function App() {
 }
 ```
 
+### Use it in a Next.js app
+
+The steps above work in an App Router app made by `create-next-app` with Tailwind, and the CSS file is
+`app/globals.css`. Set `"rsc": true` in `components.json`, so the CLI keeps the `'use client'` line that Lede's files
+start with. Two things differ in `app/layout.tsx`. `ThemeScript` sets a dark or high contrast theme before the page
+first paints, and the link adapter goes in a client file with its provider, because a server component can't pass one.
+
+```tsx
+<ThemeProvider surface="grouped" className="min-h-dvh">
+  <ThemeScript />
+  <RouterLinks>{children}</RouterLinks>
+</ThemeProvider>
+```
+
+```tsx
+'use client';
+
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+import { LinkProvider, type LinkComponent } from '@/components/lede/link';
+
+const RouterLink: LinkComponent = ({ href, ref, ...props }) =>
+  /^(https?:|mailto:|tel:|#)/.test(href) ? <a ref={ref} href={href} {...props} /> : <Link ref={ref} href={href} {...props} />;
+
+export function RouterLinks({ children }: { children: ReactNode }) {
+  return <LinkProvider component={RouterLink}>{children}</LinkProvider>;
+}
+```
+
+[integrations/next](integrations/next/) is a small app set up this way, which CI builds and tests on every pull request.
+
 ## components.json
 
 Lede's items name each file's place in your project, so the CLI reads only a few fields of `components.json`. This
@@ -240,8 +271,11 @@ as `flex gap-2` or `mx-auto max-w-xl p-4`.
 
 ## Limits
 
-- **Client rendering only.** Registry files have no `'use client'`, so Next's App Router fails at build. Inside a
-  `'use client'` file it builds, but `scheme="auto"` doesn't follow a dark OS after hydration.
+- **A server can't see the person's theme.** In Next.js or another app rendered on a server, put `ThemeScript` first
+  inside `ThemeProvider`, or a dark system sees a flash of light before React starts. Server rendering is tested with
+  Next's App Router alone.
+- **Some parts need a client file.** A server component can't pass a function or read a part such as `Table.Root`, so
+  a table, a flow or anything with a callback goes in a file of yours that starts with `'use client'`.
 - **`body` stays white.** Without `surface="grouped"` and `min-h-dvh` on `ThemeProvider`, a dark theme puts light text
   on white.
 - **Install from the registry URL.** The CLI's `owner/repo/item#tag` addresses don't work for Lede: `lede-theme` needs

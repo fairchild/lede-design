@@ -1,4 +1,4 @@
-export { ThemeProvider, ThemeScope, presets, pickOnColor } from './theme-provider';
+export { ThemeProvider, ThemeScope, ThemeScript, presets, pickOnColor } from './theme-provider';
 export type { ThemeProviderProps, Preset } from './theme-provider';
 export { Button, buttonClass } from './button';
 export type { ButtonProps } from './button';
