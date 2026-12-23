@@ -44,6 +44,12 @@
    "on": ["@glass"]
   },
   {
+   "why": "TrendChart's wash under its line. The line and the rules draw the plot, and the wash carries nothing of its own.",
+   "role": "exempt",
+   "colors": ["primary 10%"],
+   "on": ["card"]
+  },
+  {
    "why": "A hovered or pressed .ld-bar-tool, and the critical one.",
    "role": "text",
    "colors": ["foreground", "ld-destructive-on-tint"],

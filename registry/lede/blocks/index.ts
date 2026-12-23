@@ -20,6 +20,8 @@ export { EmptyState } from './empty-state';
 export type { EmptyStateProps } from './empty-state';
 export { SelectionBar, formatCount, selectionBarLabels } from './selection-bar';
 export type { SelectionBarProps, SelectionBarLabels, SelectionAction, Noun } from './selection-bar';
+export { TrendChart, trendTicks, trendChartLabels } from './trend-chart';
+export type { TrendChartProps, TrendPoint, TrendChartLabels } from './trend-chart';
 export { FilterBar, filterRows, filterBarLabels } from './filter-bar';
 export type { FilterBarProps, Filter, FilterOption, FilterBarLabels } from './filter-bar';
 export { DataTable } from './data-table';

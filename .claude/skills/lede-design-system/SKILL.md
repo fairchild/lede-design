@@ -20,8 +20,8 @@ Lede is a content-first design system inspired by Apple's Human Interface Guidel
 Read the repo's current `README.md` or `CONTRIBUTING.md` before building. Token names and component APIs change, so don't work from memory.
 
 ## Choose the layer
-1. A **flow**, if one fits: `DailyBriefFlow`, `InboxFlow`, `SettingsFlow` / `AppearanceFlow`, `OnboardingFlow`, `ProfileFlow`.
-2. Otherwise compose **blocks**: `AppShell`, `WorkbenchShell`, `Page` / `Stack`, `PageHeader`, `SummaryCard`, `StatusList`, `AgentChanges`, `AgentMark`, `AgentPlan`, `AgentQuestions`, `Chat`, `CommandPalette`, `CommandSearch`, `MasterDetail`, `FormSection`, `StepIndicator`, `EmptyState`, `SelectionBar`, `AccentPicker`, `DataTable` (with `useServerRows` for server-side rows), `FilterBar`.
+1. A **flow**, if one fits: `DailyBriefFlow`, `InboxFlow`, `SettingsFlow` / `AppearanceFlow`, `OnboardingFlow`, `ProfileFlow`, `SignInFlow`.
+2. Otherwise compose **blocks**: `AppShell`, `WorkbenchShell`, `Page` / `Stack`, `PageHeader`, `SummaryCard`, `StatusList`, `AgentChanges`, `AgentMark`, `AgentPlan`, `AgentQuestions`, `Chat`, `CommandPalette`, `CommandSearch`, `MasterDetail`, `FormSection`, `StepIndicator`, `EmptyState`, `SelectionBar`, `AccentPicker`, `DataTable` (with `useServerRows` for server-side rows), `FilterBar`, `TrendChart`.
 3. Build from **primitives**: `Button`, `SegmentedControl`, `Switch`, `TextField`, `Select`, `RadioGroup`, `SearchField`, `Card`, `ListGroup` / `ListRow`, `StatusText`, `CodeBlock`, `Checkbox`, `Table` (table parts, with an optional collapsible caption), `Disclosure`, `AlertDialog`, `Dialog` (with `DialogClose`), `Notice`, `ToastProvider` (with `useToast`), `Avatar`, `GlassBar` / `GlassToolbar`, `ThemeProvider`, `ThemeScope`, `LinkProvider`.
 
 Flows are router-agnostic: data, hrefs and callbacks go in, and they do no fetching. Add a new pattern only when no existing one fits, and document why.

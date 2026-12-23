@@ -395,6 +395,17 @@ button.ld-back { background: none; border: 0; font-family: inherit; font-weight:
 .ld-profile-error, .ld-flow-error { margin: 0 0 var(--space-4); padding: 0 var(--space-4); font-size: var(--text-subheadline-size); line-height: var(--text-subheadline-line-height); color: var(--destructive); overflow-wrap: anywhere; }
 .ld-profile-details .ld-row-subtitle { white-space: normal; }
 
+/* SignInFlow — one narrow column: other accounts, then the form */
+.ld-sign-in { max-width: var(--layout-dialog-max-width); margin-inline: auto; }
+.ld-sign-in-providers { display: grid; gap: var(--space-2); margin-bottom: var(--space-4); }
+.ld-sign-in-password { display: grid; gap: var(--space-1); }
+.ld-sign-in-password > .ld-checkbox-field { margin-inline-start: calc((var(--size-icon) - var(--ld-table-hit)) / 2); }
+.ld-sign-in-error { margin: 0; font-size: var(--text-subheadline-size); line-height: var(--text-subheadline-line-height); color: var(--destructive); overflow-wrap: anywhere; }
+.ld-sign-in-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2) var(--space-4); margin: var(--space-4) 0 0; padding: 0 var(--space-4); font-size: var(--text-subheadline-size); line-height: var(--text-subheadline-line-height); }
+.ld-sign-in-links > a { display: inline-flex; align-items: center; min-height: var(--size-hit-min); color: var(--ld-primary-on-tint); }
+.ld-sign-in-links > a:focus-visible { outline: var(--stroke-ring) solid var(--ring); outline-offset: var(--stroke-ring-offset); border-radius: var(--radius-xs); }
+.ld-sign-in-again { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); }
+
 /* AgentChanges — what an agent did or proposes, summary first. A dashed edge means not yet made, a solid one made. The
    state also reads in words, so the edge never carries it alone. */
 .ld-agent {
@@ -626,6 +637,36 @@ span.ld-chat-chevron { width: calc(var(--size-chevron) / 2); }
 
 /* DataTable */
 .ld-dt { display: grid; gap: var(--space-3); min-width: 0; font-family: var(--font-sans); }
+/* TrendChart — one measure over time. Every word is HTML over the plot, so text scales and wraps as it does elsewhere. */
+.ld-trend { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--card); color: var(--card-foreground); font-family: var(--font-sans); box-shadow: var(--edge-surface); }
+@container style(--ld-contrast: high) {
+  [data-theme$="-hc"] .ld-trend { box-shadow: 0 0 0 1px var(--input); }
+}
+.ld-trend-title { margin: 0; font-size: var(--text-subheadline-size); line-height: var(--text-subheadline-line-height); font-weight: var(--weight-semibold); color: var(--muted-foreground); }
+.ld-trend-summary { margin: 0; font-size: var(--text-title-3-size); line-height: var(--text-title-3-line-height); font-weight: var(--weight-semibold); overflow-wrap: break-word; }
+.ld-trend-body { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-2); row-gap: var(--space-1); padding-top: var(--space-6); font-size: var(--text-footnote-size); line-height: var(--text-footnote-line-height); color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.ld-trend-scale { display: flex; flex-direction: column; justify-content: space-between; text-align: end; margin-block: calc(var(--text-footnote-line-height) / -2); }
+.ld-trend-plot { position: relative; height: var(--size-chart); cursor: crosshair; touch-action: pan-y; border-radius: var(--radius-xs); }
+.ld-trend-plot:has(.ld-trend-read:focus-visible) { outline: var(--stroke-ring) solid var(--ring); outline-offset: var(--stroke-ring-offset); }
+.ld-trend-rule { position: absolute; inset-inline: 0; border-top: 1px solid var(--border); }
+.ld-trend-rule[data-zero] { border-top-color: var(--muted-foreground); }
+.ld-trend-column { position: absolute; max-width: var(--space-6); transform: translateX(-50%); background: var(--primary); border-radius: var(--radius-xs) var(--radius-xs) 0 0; }
+.ld-trend-column[data-below] { border-radius: 0 0 var(--radius-xs) var(--radius-xs); }
+.ld-trend-plot:has(.ld-trend-column[data-chosen]) .ld-trend-column:not([data-chosen]) { opacity: var(--opacity-resting); }
+.ld-trend-line { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ld-trend-line polyline { fill: none; stroke: var(--primary); stroke-width: var(--stroke-ring); stroke-linecap: round; stroke-linejoin: round; }
+.ld-trend-line polygon { fill: color-mix(in srgb, var(--primary) 10%, transparent); }
+.ld-trend-hair { position: absolute; inset-block: 0; border-left: 1px solid var(--muted-foreground); }
+.ld-trend-dot { position: absolute; width: var(--size-status-dot); height: var(--size-status-dot); transform: translate(-50%, -50%); border-radius: 999px; background: var(--primary); box-shadow: 0 0 0 var(--stroke-ring-offset) var(--card); }
+.ld-trend-end, .ld-trend-tip { position: absolute; width: max-content; max-width: 100%; margin-bottom: var(--space-2); transform: translateX(var(--ld-trend-lean)); color: var(--card-foreground); pointer-events: none; }
+.ld-trend-end { font-weight: var(--weight-semibold); }
+.ld-trend-tip { z-index: 1; padding: var(--space-1) var(--space-2); border-radius: var(--radius-xs); background: var(--popover); color: var(--popover-foreground); box-shadow: 0 0 0 1px var(--input); }
+.ld-trend-read { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; touch-action: inherit; }
+.ld-trend > .ld-trend-numbers { margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--space-3)); }
+.ld-trend-span { grid-column: 2; display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: var(--space-2); overflow-wrap: anywhere; }
+.ld-trend-span > * { max-width: 100%; }
+.ld-trend-span > :last-child { margin-inline-start: auto; }
+
 /* FilterBar — a search field and a menu per filter, over a table */
 .ld-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-family: var(--font-sans); }
 .ld-filters > .ld-search { flex: 1 1 var(--size-menu-min-width); min-width: 0; max-width: var(--layout-dialog-max-width); }
@@ -768,6 +809,11 @@ span.ld-chat-chevron { width: calc(var(--size-chevron) / 2); }
   }
 
   .ld-summary-card, .ld-form-body, .ld-message, .ld-inbox-notice, .ld-agent-made, .ld-dt-notice, .ld-dt-empty, .ld-dt-select { border: 1px solid CanvasText; }
+  .ld-trend { border: 1px solid CanvasText; }
+  .ld-trend-column, .ld-trend-dot { forced-color-adjust: none; background: CanvasText; box-shadow: none; }
+  .ld-trend-column[data-chosen] { background: Highlight; }
+  .ld-trend-line polyline { stroke: CanvasText; }
+  .ld-trend-line polygon { display: none; }
   .ld-dt-error { border: var(--stroke-ring) solid CanvasText; }
   .ld-dt-card-selected .ld-row { border-inline-start: var(--stroke-marker) solid Highlight; padding-inline-start: calc(var(--space-4) - var(--stroke-marker)); }
 

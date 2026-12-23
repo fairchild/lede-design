@@ -38,6 +38,12 @@
   by, over DataTable. What's chosen is `view.filter`, so a server gets it with the sort, and `filterRows` applies it to
   rows the page already has. A filter's button says what it holds, and the number of rows found is read to screen
   readers.
+- **SignInFlow** (experimental, `@lede/sign-in`): a screen for signing in with a password, a code sent by email or another
+  account, in any mix. Password managers and a phone's code suggestion fill it, and a failure keeps the email and is read
+  aloud. Daybook's is at `/app/sign-in`.
+- **TrendChart** (experimental, `@lede/trend-chart`): one measure over time, as a line or columns from zero, under its
+  takeaway. The plot reads a point at a time by pointer, touch or arrow keys, and a table holds every number. The left
+  bar layout's overview uses it. A new token, `size-chart`, is the plot's height.
 - **An upgrade that keeps your edits.** `npx lede-design@<version> upgrade` moves the Lede files in a project to that
   release. It merges Lede's changes into each file you edited, marks the lines you both changed, and prints what to
   change in your own code since the release you were on. `/r/upgrading.md` has the steps and every release's notes.

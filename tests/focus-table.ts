@@ -349,6 +349,12 @@ export const ARRIVALS: Arrival[] = [
     escape: { url: /\/app\/settings$/, target: link(/^Hana Sato/, main) },
   },
 
+  {
+    route: '/app/sign-in', arrival: h1('Sign in to Daybook'),
+    via: { from: '/app/settings', link: link('See the sign-in screen'), back: link('See the sign-in screen') },
+    tabs: [button('Continue with a passkey'), field('Email'), field('Password')],
+  },
+
   // Onboarding: the cursor goes where typing is next on a keyboard, and to the h1 on touch (spec §5).
   {
     route: '/app/welcome', arrival: { desktop: field('Name'), phone: h1('Create your account') },

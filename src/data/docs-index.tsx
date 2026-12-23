@@ -35,6 +35,8 @@ const PART_ALIASES: Record<string, string[]> = {
   'code-block': ['syntax', 'snippet', 'terminal', 'pre', 'copy code'],
   'command-palette': ['guide', 'cmd k', 'ctrl k', 'spotlight', 'launcher', 'combobox', 'autocomplete', 'typeahead', 'hybrid search', 'shortcut'],
   'daily-brief': ['dashboard', 'home'],
+  'trend-chart': ['graph', 'line chart', 'bar chart', 'sparkline', 'data visualization'],
+  'sign-in': ['login', 'log in', 'authentication', 'password', 'one-time code'],
   'filter-bar': ['faceted filter', 'facets', 'narrow a table', 'filter menu'],
   'data-table': ['datagrid', 'data grid', 'sorting', 'filter', 'pagination', 'multi select'],
   disclosure: ['accordion', 'collapse', 'collapsible', 'expand', 'details'],
