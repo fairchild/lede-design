@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
-import { parseMarkdown } from '../registry/lede/blocks/chat-markdown';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { finishMarkdown, parseMarkdown } from '../registry/lede/blocks/chat-markdown-blocks';
 
 // Chat on its guide page, answering from the script in src/data/chat-script.ts: replies stream Markdown, reasoning and
 // tool steps, a step waits for Allow or Deny, a reply fails once, and the composer's keys, focus and scrolling hold.
@@ -54,7 +54,7 @@ test.describe('Chat', () => {
 
   test('a reply that fails says why and answers on Try again', async ({ page }) => {
     await page.goto('/blocks/chat?speed=0');
-    await chat(page).getByRole('button', { name: 'Fail once' }).click();
+    await chat(page).getByRole('button', { name: 'Lose the connection' }).click();
     await expect(status(page)).toHaveAttribute('data-status', 'error');
     await expect(chat(page)).toContainText('The reply failed: The connection dropped partway through the reply.');
     await expect(said(page)).toHaveText('The reply failed: The connection dropped partway through the reply.');
@@ -63,6 +63,7 @@ test.describe('Chat', () => {
     await expect(chat(page).getByRole('button', { name: 'Try again' })).toHaveCount(0);
     await expect(conversation(page)).toContainText('Try again answers it in full.');
     await expect(field(page)).toBeFocused();
+    await expect(conversation(page).getByText('This reply failed.')).toHaveCount(0);
   });
 
   test('Enter sends, Shift+Enter starts a line, and Enter while an input method composes does neither', async ({ page, isMobile }) => {
@@ -142,7 +143,7 @@ test.describe('Chat', () => {
     await expect(chat(page).getByRole('button', { name: /^(Allow|Deny) / })).toHaveCount(0);
     const first = conversation(page).getByRole('article', { name: 'Daybook' }).first();
     await expect(first.getByRole('button', { name: /^Archive messages.*Not answered$/ })).toBeVisible();
-    await expect(first.getByRole('button', { name: /^Copy/ })).toBeVisible();
+    await expect(conversation(page).getByRole('article', { name: 'Daybook' }).last().getByRole('button', { name: /^Copy/ })).toBeVisible();
   });
 
   test('Edit puts a message back in the composer, and sending replaces it and what followed', async ({ page }) => {
@@ -178,6 +179,108 @@ test.describe('Chat', () => {
     await expect(field(page)).toBeFocused();
   });
 
+  test('nothing moves as a reply ends or stops', async ({ page }) => {
+    await page.goto('/blocks/chat/demo');
+    await page.getByRole('textbox', { name: 'Message' }).fill('hello');
+    await page.getByRole('textbox', { name: 'Message' }).press('Enter');
+    const reply = page.locator('.ld-chat-msg[data-message-id][data-role="assistant"] .ld-chat-md');
+    await expect(reply).toBeVisible();
+    const places = () => page.locator('.ld-chat-messages').evaluate((list) => [...list.querySelectorAll('.ld-chat-bubble, .ld-chat-md, .ld-chat-suggestions')].map((el) => Math.round(el.getBoundingClientRect().top)));
+    const before = await places();
+    await page.getByRole('button', { name: 'Stop' }).click();
+    await expect(page.locator('.ld-chat')).toHaveAttribute('data-status', 'ready');
+    const after = await places();
+    expect(after.slice(0, 2)).toEqual(before.slice(0, 2));
+    await page.getByRole('textbox', { name: 'Message' }).fill('hello');
+    await page.getByRole('textbox', { name: 'Message' }).press('Enter');
+    await expect(page.locator('.ld-chat')).toHaveAttribute('data-status', 'streaming');
+    await expect(page.getByText('Where should we start?')).toBeVisible();
+    const lastWord = await places();
+    await expect(page.locator('.ld-chat')).toHaveAttribute('data-status', 'ready');
+    expect(await places()).toEqual(lastWord);
+  });
+
+  test('the view follows a long reply to its end, past the reasoning that closes', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.goto('/blocks/chat/demo');
+    await page.getByRole('textbox', { name: 'Message' }).fill('How’s my week?');
+    await page.getByRole('textbox', { name: 'Message' }).press('Enter');
+    await expect(page.locator('.ld-chat')).toHaveAttribute('data-status', 'streaming');
+    await expect(page.locator('.ld-chat')).toHaveAttribute('data-status', 'ready', { timeout: 20_000 });
+    await expect(page.getByText('Grace asked to move')).toBeInViewport();
+    await expect(page.getByRole('button', { name: 'Jump to latest' })).toHaveCount(0);
+  });
+
+  test('a step that asks fits a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.goto('/blocks/chat/demo?speed=0');
+    await page.getByRole('textbox', { name: 'Message' }).fill('Move my 1:1 to Friday');
+    await page.getByRole('textbox', { name: 'Message' }).press('Enter');
+    const right = async (target: Locator) => { const box = (await target.boundingBox())!; return box.x + box.width; };
+    expect(await right(page.getByRole('button', { name: /^Deny / }))).toBeLessThanOrEqual(390);
+    expect(await right(page.locator('.ld-chat-step').last())).toBeLessThanOrEqual(390);
+  });
+
+  test('editing sets the draft aside, and Escape or Send brings it back', async ({ page }) => {
+    await page.goto('/blocks/chat?speed=0');
+    await ask(page, 'thanks');
+    await done(page);
+    await field(page).fill('half a thought');
+    await chat(page).getByRole('button', { name: /^Edit/ }).click();
+    await expect(field(page)).toHaveValue('thanks');
+    await field(page).press('Escape');
+    await expect(field(page)).toHaveValue('half a thought');
+    await chat(page).getByRole('button', { name: /^Edit/ }).click();
+    await ask(page, 'hello');
+    await done(page);
+    await expect(field(page)).toHaveValue('half a thought');
+    await expect(conversation(page).getByRole('article')).toHaveCount(2);
+  });
+
+  test('Escape in the conversation stops the reply, and a canceled message comes back to the composer', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'keyboard');
+    await page.goto('/blocks/chat');
+    await ask(page, 'How do I install the chat?');
+    await ask(page, 'thanks');
+    await field(page).press('Escape');
+    await expect(field(page)).toHaveValue('thanks');
+    await conversation(page).focus();
+    await page.keyboard.press('Escape');
+    await done(page);
+    await expect(conversation(page)).toContainText('You stopped this reply.');
+    await expect(conversation(page)).toBeFocused();
+    await expect(page).toHaveURL(/\/blocks\/chat$/);
+  });
+
+  test('Stop leaves the draft unsent', async ({ page }) => {
+    await page.goto('/blocks/chat');
+    await ask(page, 'How do I install the chat?');
+    await field(page).fill('and Friday?');
+    await chat(page).getByRole('button', { name: 'Stop' }).click();
+    await done(page);
+    await expect(field(page)).toHaveValue('and Friday?');
+    await expect(conversation(page).getByRole('article', { name: 'You' })).toHaveCount(1);
+  });
+
+  test('files can be pasted and taken off, focus stays in the field, and a sent file’s name passes axe', async ({ page }) => {
+    await page.goto('/blocks/chat?speed=0');
+    const paste = (name: string) => field(page).evaluate((el, fileName) => {
+      const clipboardData = new DataTransfer();
+      clipboardData.items.add(new File(['x'], fileName, { type: 'application/pdf' }));
+      el.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+    }, name);
+    await paste('wrong.pdf');
+    await chat(page).getByRole('button', { name: 'Remove wrong.pdf' }).click();
+    await expect(field(page)).toBeFocused();
+    await paste('plan.pdf');
+    await ask(page, 'here it is');
+    await done(page);
+    await expect(conversation(page).getByRole('article').last()).toContainText('I got plan.pdf.');
+    await expect(conversation(page).getByRole('link', { name: 'plan.pdf' })).toBeVisible();
+    const results = await new AxeBuilder({ page }).include('.docs-chat-demo').analyze();
+    expect(results.violations.map((v) => v.id)).toEqual([]);
+  });
+
   test('a conversation with every part passes axe', async ({ page }) => {
     await page.goto('/blocks/chat?speed=0');
     await chat(page).getByRole('button', { name: 'How’s my week?' }).click();
@@ -194,11 +297,10 @@ test.describe('Chat full demo', () => {
   test('the chat fills the window under its header, the page itself never scrolls, and suggestions stay after a reply', async ({ page }) => {
     await page.goto('/blocks/chat/demo?speed=0');
     const demo = page.locator('.docs-chat-full');
-    await expect(page.getByRole('heading', { level: 1, name: 'Chat demo' })).toBeFocused();
     await demo.getByRole('button', { name: 'How’s my week?' }).click();
     await expect(demo.locator('.ld-chat')).toHaveAttribute('data-status', 'ready', { timeout: 20_000 });
     await expect(demo.getByRole('region', { name: 'Conversation' }).getByRole('article', { name: 'Daybook' }).getByRole('table')).toContainText('Venue walkthrough');
-    await expect(demo.getByRole('button', { name: 'Archive my old newsletters' })).toBeVisible();
+    await expect(demo.getByRole('list', { name: 'Suggestions' }).getByRole('button').first()).toHaveText('Move my 1:1 to Friday');
     const fit = await page.evaluate(() => {
       const foot = document.querySelector('.docs-chat-full .ld-chat-foot')!.getBoundingClientRect();
       return { pageScrolls: document.documentElement.scrollHeight > innerHeight + 1, gap: Math.round(innerHeight - foot.bottom) };
@@ -235,5 +337,15 @@ test.describe('ChatMarkdown', () => {
     expect(parseMarkdown('## Using C#')[0]).toMatchObject({ kind: 'heading', text: 'Using C#' });
     expect(parseMarkdown('## Title ##')[0]).toMatchObject({ kind: 'heading', text: 'Title' });
     expect(parseMarkdown('3. three\n4. four')[0]).toMatchObject({ kind: 'list', ordered: true, start: 3 });
+  });
+
+  test('text still arriving never shows a mark it hasn’t closed', () => {
+    const arriving = [
+      ['You have **4 mee', 'You have **4 mee**'], ['You have **', 'You have'], ['run `npm i', 'run `npm i`'], ['an *odd', 'an *odd*'],
+      ['See the [Chat gui', 'See the Chat gui'], ['See the [Chat guide](/blo', 'See the Chat guide'], ['Days:\n\n| Day | Mee', 'Days:\n\n'],
+      ['one\n\n-', 'one\n\n'], ['- a\n- **b', '- a\n- **b**'], ['5 * 3 is', '5 * 3 is'], ['`a * b` and', '`a * b` and'],
+    ];
+    for (const [source, shown] of arriving) expect(finishMarkdown(source), source).toBe(shown);
+    for (const code of ['```ts\nconst a = `**', '```ts\nx\n```', '```']) expect(finishMarkdown(code)).toBe(code);
   });
 });

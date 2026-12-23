@@ -23,6 +23,16 @@
 
 ### Changed
 
+- **Chat feels steadier.** Nothing moves when a reply ends, stops or closes its reasoning, and the view keeps following
+  a long reply on a phone. Markdown still arriving shows finished, with bold and code closed and a table held until its
+  columns are known (`ChatMarkdown` takes `streaming`). Editing a message sets the draft aside and brings it back, and a
+  canceled message returns to the composer. Escape in the conversation stops a reply, files can be pasted, and after a
+  tap the on-screen keyboard stays down. `ChatMessage`'s `actions` keeps its room when the list is empty. Copy stays on
+  earlier replies while a new one streams, and shows only on a message with text.
+- **The chat demo tells one story**: your week, a 1:1 to move with your say-so, old newsletters, an install guide and a
+  reply that loses its connection, with suggestions that follow the last answer. It opens in the composer, or on its
+  title on a touch screen. The Chat guide says how it's built. `@lede/chat` installs as small files, and its imports
+  stay on `blocks/chat`.
 - **Daybook's Work page shows 25 rows a page, not 50** ([#183](https://github.com/fairchild/lede-design/issues/183)).
   At 50 rows a browser agent's snapshot of the page passed 30,000 characters, more than some agents read in one go; at
   25 it is about half that. Only the demo changes: `DataTable`'s own page size is the app's choice, as before. The
@@ -35,6 +45,12 @@
   text.
 - **`useDataTable`'s `noun` option**, deprecated in 0.9.0 and due out in 0.10.0. The hook never read it. `DataTable`
   still takes `noun`.
+
+### Fixed
+
+- **Chat on a phone**: a tool call that asks no longer runs past the window's edge. A file's name in the person's bubble
+  has the contrast its text needs, “This reply failed.” leaves once a retry succeeds, Stop no longer sends a draft, and
+  taking a file off keeps focus in the composer.
 
 ## 0.10.0
 

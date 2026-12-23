@@ -30,7 +30,7 @@ function random(seed: number) {
   };
 }
 
-const QUESTIONS = ['How’s my week?', 'How do I install the chat?', 'Archive my old newsletters', 'Fail once', 'What can you do?', 'thanks!'];
+const QUESTIONS = ['How’s my week?', 'How do I install the chat?', 'Archive my old newsletters', 'Lose the connection', 'What can you do?', 'thanks!'];
 
 const demo = (page: Page) => page.locator('.docs-chat-demo');
 const chat = (page: Page) => demo(page).locator('.ld-chat');
