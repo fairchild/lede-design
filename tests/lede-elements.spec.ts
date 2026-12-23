@@ -34,12 +34,14 @@ const rest = (page: Page) => page.evaluate(async () => {
     await frame();
   } while (document.getAnimations().length);
 });
-/** Shows a theme and a look, with their transitions done. `<ld-page>` keeps a theme that something else sets. */
+/** Shows a theme and a look, with its fonts in and its transitions done. A font that arrived later would resize the text
+ *  between one side's measurement and the other's. `<ld-page>` keeps a theme that something else sets. */
 async function show(page: Page, theme: string, look: string | null) {
   await page.evaluate(([t, l]) => {
     document.documentElement.dataset.theme = t!;
     if (l) document.documentElement.dataset.look = l; else delete document.documentElement.dataset.look;
   }, [theme, look]);
+  await page.evaluate(() => Promise.allSettled([...document.fonts].map((face) => face.load())));
   await rest(page);
 }
 async function violations(page: Page) {
