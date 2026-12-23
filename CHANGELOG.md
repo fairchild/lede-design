@@ -51,6 +51,7 @@
 - **Chat on a phone**: a tool call that asks no longer runs past the window's edge. A file's name in the person's bubble
   has the contrast its text needs, “This reply failed.” leaves once a retry succeeds, Stop no longer sends a draft, and
   taking a file off keeps focus in the composer.
+- **Chat's Copy says “Copied” only when it copied**, where it said so even when the browser refused.
 
 ## 0.10.0
 

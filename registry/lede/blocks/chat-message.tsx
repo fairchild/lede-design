@@ -13,7 +13,7 @@ import { ChatReasoning, ChatSteps } from './chat-steps';
 export interface ChatMessageAction {
   /** A verb, such as “Copy”. The button's name adds what it acts on. */
   label: string;
-  /** Shown in place of `label` for a moment after a press, such as “Copied”. */
+  /** Shown in place of `label` for a moment once `onSelect` succeeds, such as “Copied”. */
   done?: string;
   onSelect: () => unknown;
 }
@@ -99,9 +99,13 @@ function MessageActions({ actions, target }: { actions: ChatMessageAction[]; tar
     return () => clearTimeout(timer);
   }, [doneLabel]);
 
-  const press = (action: ChatMessageAction) => {
-    void action.onSelect();
-    if (action.done) setDoneLabel(action.label);
+  const press = async (action: ChatMessageAction) => {
+    try {
+      await action.onSelect();
+      setDoneLabel(action.done && action.label);
+    } catch {
+      setDoneLabel(undefined);
+    }
   };
   return (
     <div className="ld-chat-actions">

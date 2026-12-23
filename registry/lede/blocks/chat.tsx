@@ -158,7 +158,7 @@ export function Chat(props: ChatProps) {
     const isMine = message.role === 'user';
     const available: Array<ChatMessageAction & { isOffered: boolean }> = [
       { label: labels.edit, isOffered: isMine && !!onSend && !!text && !isReplying, onSelect: () => startEdit(message) },
-      { label: labels.copy, done: labels.copied, isOffered: !isMine && !!text, onSelect: () => navigator.clipboard?.writeText(text) },
+      { label: labels.copy, done: labels.copied, isOffered: !isMine && !!text, onSelect: () => navigator.clipboard.writeText(text) },
       { label: labels.retry, isOffered: message === reply && !!onRetry && !isReplying, onSelect: () => retry(message.id) },
     ];
     return available.filter((action) => action.isOffered);

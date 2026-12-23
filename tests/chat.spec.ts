@@ -252,6 +252,21 @@ test.describe('Chat', () => {
     await expect(page).toHaveURL(/\/blocks\/chat$/);
   });
 
+  test('Copy says Copied only once the words are on the clipboard', async ({ page }) => {
+    await page.addInitScript(() => {
+      navigator.clipboard.writeText = async (text) => { if (!text.startsWith('You’re welcome')) throw new Error('refused'); };
+    });
+    await page.goto('/blocks/chat?speed=0');
+    await ask(page, 'hello');
+    await done(page);
+    await chat(page).getByRole('button', { name: /^Copy “Hi!/ }).click();
+    await ask(page, 'thanks');
+    await done(page);
+    await chat(page).getByRole('button', { name: /^Copy “You’re/ }).click();
+    await expect(chat(page).getByRole('button', { name: /^Copied “You’re/ })).toBeVisible();
+    await expect(chat(page).getByRole('button', { name: /^Copied “Hi!/ })).toHaveCount(0);
+  });
+
   test('Stop leaves the draft unsent', async ({ page }) => {
     await page.goto('/blocks/chat');
     await ask(page, 'How do I install the chat?');
