@@ -98,7 +98,7 @@ html, body { margin: 0; background: var(--background-grouped); color: var(--fore
 .docs-buttons { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 /* The full demo: a header over the chat, which fills the rest of the window and scrolls inside itself. */
 .docs-chat-full { display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); height: 100dvh; }
-.docs-chat-full > .ld-page-header { display: flex; align-items: baseline; gap: var(--space-4); margin: 0; padding: var(--space-3) var(--space-4); border-bottom: var(--stroke-hairline) solid var(--border); }
+.docs-chat-full > .ld-page-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-4); margin: 0; padding: var(--space-3) var(--space-4); border-bottom: var(--stroke-hairline) solid var(--border); }
 .docs-chat-full .ld-page-title { font-size: var(--text-headline-size); line-height: var(--text-headline-line-height); }
 .docs-chat-full .ld-chat-empty { align-content: center; min-height: 100%; }
 .docs-chat-full .ld-chat-content:has(> .ld-chat-empty) { height: 100%; }
