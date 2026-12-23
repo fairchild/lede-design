@@ -434,7 +434,7 @@ class Switch extends LedeElement {
   protected render() {
     const input = this.querySelector('input');
     this.own = !!input;
-    if (input) this.label.textContent = input.closest('label')?.textContent?.trim() || this.text('label');
+    if (input) show(this.label, input.closest('label')?.textContent?.trim() || this.text('label'));
     this.input = input ?? el('input');
     if (!input) forward(this, this.input, ['label', 'class', 'id', 'style', 'slot', 'hidden']);
     this.input.type = 'checkbox';
