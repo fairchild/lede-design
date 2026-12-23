@@ -52,6 +52,7 @@ test('fails a relative import its item doesn\'t install, and the site\'s aliases
 test('fails a package its item and their registryDependencies don\'t list, and takes React and a listed package', () => {
   const { status, output } = gate((dir, json) => {
     write(dir, 'registry/lede/x.tsx', [
+      "'use client';\n",
       "import { motion } from 'motion/react';",
       "import { z } from 'zod';",
       "import type { Row } from '@tanstack/react-table';",
@@ -70,6 +71,21 @@ test('fails a package its item and their registryDependencies don\'t list, and t
   expect(output).toContain('x: registry/lede/x.tsx imports @tanstack/react-table, but @tanstack/react-table isn');
   expect(output).toContain('x: registry/lede/x.tsx imports @tanstack/table-core, but @tanstack/table-core isn');
   expect(output).toContain('5 problem(s)');
+});
+
+test('fails a file that runs in the browser without \'use client\' on its first line, and takes one that doesn\'t need it', () => {
+  const needs = ["import * as React from 'react';\nexport const useX = () => React.useState(0);", "export const X = () => <button onClick={() => {}} />;", "import { createContext } from 'react';\nexport const X = createContext(0);"];
+  const { status, output } = gate((dir, json) => {
+    needs.forEach((text, i) => {
+      write(dir, `registry/lede/x${i}.tsx`, text);
+      listed(json, `registry/lede/x${i}.tsx`, `components/lede/x${i}.tsx`);
+    });
+    write(dir, 'registry/lede/plain.tsx', 'export const Plain = () => <p>Plain</p>;');
+    listed(json, 'registry/lede/plain.tsx', 'components/lede/plain.tsx');
+  });
+  expect(status).toBe(1);
+  for (const i of needs.keys()) expect(output).toContain(`x: registry/lede/x${i}.tsx runs in the browser, so its first line has to be 'use client';`);
+  expect(output).toContain('3 problem(s)');
 });
 
 test('takes a package a registryDependency lists, transitively', () => {

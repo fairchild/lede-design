@@ -1,3 +1,5 @@
+'use client';
+
 import * as React from 'react';
 import { Dialog as Base } from '@base-ui/react/dialog';
 import { Button } from './button';

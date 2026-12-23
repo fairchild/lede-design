@@ -1,3 +1,5 @@
+'use client';
+
 import * as React from 'react';
 import { fuseRanks, rankItems, type Searchable, type TextRange } from './search-rank';
 

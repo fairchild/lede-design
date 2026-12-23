@@ -1,3 +1,5 @@
+'use client';
+
 import * as React from 'react';
 import { latestQuestion, type ChatMessageData } from './chat-messages';
 

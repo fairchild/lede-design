@@ -1,3 +1,5 @@
+'use client';
+
 import * as React from 'react';
 
 const OPEN_MODAL = '[role="alertdialog"], [role="dialog"]:is([data-open], [data-state="open"]), [aria-modal="true"]:not([data-closed], [data-state="closed"]), dialog:modal';

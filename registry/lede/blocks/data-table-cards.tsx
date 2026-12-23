@@ -1,3 +1,5 @@
+'use client';
+
 import * as React from 'react';
 import type { TableLabel } from '../table';
 import { Checkbox } from '../checkbox';

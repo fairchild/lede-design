@@ -4,6 +4,7 @@
 // dependency. Paths resolve from each file's `target`, the place it lands in a project. The repo-only aliases `@/` and
 // `@lede/` go through the same walk, where they can't resolve. A dynamic import with a computed path can't be resolved,
 // so it fails. Each target belongs to one file, and every file under registry/ but the `index.ts` barrels is in an item.
+// A file that runs in the browser starts with 'use client', which `next build` needs and Vite ignores.
 import { readdirSync, readFileSync } from 'node:fs';
 import { posix } from 'node:path';
 import ts from 'typescript';
@@ -48,6 +49,27 @@ const importsOf = (path) => {
   return found;
 };
 
+/**
+ * Whether a file runs only in the browser's half of a server-rendered app: it calls a hook or `createContext`, sets an
+ * event handler or builds on Base UI. Next's App Router needs `'use client'` at the top of each such file.
+ */
+const needsClient = (path) => {
+  if (!/\.tsx?$/.test(path)) return false;
+  let needs = false;
+  const visit = (node) => {
+    if (ts.isImportDeclaration(node) && /^@base-ui\//.test(node.moduleSpecifier.text) && !node.importClause?.isTypeOnly) needs = true;
+    if (ts.isCallExpression(node)) {
+      const called = ts.isPropertyAccessExpression(node.expression) ? node.expression.name.text : node.expression.text ?? '';
+      if (/^(use[A-Z]|createContext$)/.test(called)) needs = true;
+    }
+    if (ts.isJsxAttribute(node) && /^on[A-Z]/.test(node.name.text)) needs = true;
+    ts.forEachChild(node, visit);
+  };
+  visit(ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, false, path.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS));
+  return needs;
+};
+const saysClient = (path) => /^'use client';\n/.test(readFileSync(path, 'utf8'));
+
 const owners = new Map();
 for (const item of items) {
   if (!item.files?.length) problems.push(`${item.name}: lists no files`);
@@ -63,6 +85,7 @@ for (const item of items) {
       problems.push(`${item.name}: ${file.path} has no target`);
       continue;
     }
+    if (needsClient(file.path) && !saysClient(file.path)) problems.push(`${item.name}: ${file.path} runs in the browser, so its first line has to be 'use client';`);
     for (const specifier of importsOf(file.path)) {
       checked += 1;
       if (specifier === null) {

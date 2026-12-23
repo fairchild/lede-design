@@ -1,3 +1,5 @@
+'use client';
+
 import * as React from 'react';
 import { GlassBar } from '../glass-bar';
 import { useLinkComponent } from '../link';
