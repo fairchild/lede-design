@@ -31,6 +31,7 @@ import { InboxPage } from '@/pages/app/InboxPage';
 import { SettingsPage } from '@/pages/app/SettingsPage';
 import { AppearancePage } from '@/pages/app/AppearancePage';
 import { ProfilePage } from '@/pages/app/ProfilePage';
+import { SignInPage } from '@/pages/app/SignInPage';
 import { WelcomePage } from '@/pages/app/WelcomePage';
 import { WorkPage, WorkItemPage, server } from '@/pages/app/WorkPage';
 import { AppNotFound, NotFound } from '@/pages/NotFound';
@@ -196,6 +197,7 @@ const routes = () => createBrowserRouter(
         }] : []),
         // Each step's h1, so the tab names the step.
         { path: 'app/welcome/:step?', element: <WelcomePage />, handle: { title: ({ step = '' }: Params) => WELCOME_TITLES[step] ?? 'Welcome' } },
+        { path: 'app/sign-in', element: <SignInPage />, handle: { title: 'Sign in' } },
         { path: '*', element: <NotFound />, handle: { title: 'Page not found', notFound: true } },
       ],
     },

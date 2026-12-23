@@ -2,12 +2,12 @@ import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 
 // The README writes the release into its registry URLs by hand: step 1's command, the components.json example and the
-// GitHub mirror. Each has to name this release, so a version bump that misses one fails here.
+// GitHub mirror. `upgrading.md` is left out: it covers every release. Each of the rest has to name this release, so a version bump that misses one fails here.
 const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
 
 test('every registry URL in the README pins this release', () => {
   const readme = readFileSync('README.md', 'utf8');
-  const urls = readme.match(/https:\/\/lede\.cloudcompute\.com\/r\/[^\s'"`]+/g) ?? [];
+  const urls = readme.match(/https:\/\/lede\.cloudcompute\.com\/r\/(?!upgrading\.md)[^\s'"`]+/g) ?? [];
   expect(urls.length).toBeGreaterThanOrEqual(2);
   for (const url of urls) expect(url).toBe(`https://lede.cloudcompute.com/r/v${version}/{name}.json`);
   const mirrors = readme.match(/https:\/\/raw\.githubusercontent\.com\/fairchild\/lede-design\/registry\/[^\s'"`]+/g) ?? [];

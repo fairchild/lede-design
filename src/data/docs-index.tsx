@@ -24,6 +24,7 @@ const PAGES: CommandItem[] = [
 const PART_ALIASES: Record<string, string[]> = {
   'accent-picker': ['color picker', 'brand color', 'swatches'],
   'agent-changes': ['diff', 'approve', 'proposal', 'ai'],
+  'agent-plan': ['task list', 'todo', 'steps', 'clarifying questions', 'ask user', 'human in the loop', 'progress'],
   'alert-dialog': ['popup', 'confirm', 'confirmation', 'delete'],
   'app-shell': ['sidebar', 'navbar', 'navigation', 'bottom nav', 'layout'],
   avatar: ['profile picture', 'user image'],
@@ -34,6 +35,9 @@ const PART_ALIASES: Record<string, string[]> = {
   'code-block': ['syntax', 'snippet', 'terminal', 'pre', 'copy code'],
   'command-palette': ['guide', 'cmd k', 'ctrl k', 'spotlight', 'launcher', 'combobox', 'autocomplete', 'typeahead', 'hybrid search', 'shortcut'],
   'daily-brief': ['dashboard', 'home'],
+  'trend-chart': ['graph', 'line chart', 'bar chart', 'sparkline', 'data visualization'],
+  'sign-in': ['login', 'log in', 'authentication', 'password', 'one-time code'],
+  'filter-bar': ['faceted filter', 'facets', 'narrow a table', 'filter menu'],
   'data-table': ['datagrid', 'data grid', 'sorting', 'filter', 'pagination', 'multi select'],
   disclosure: ['accordion', 'collapse', 'collapsible', 'expand', 'details'],
   'empty-state': ['no data', 'no results', 'placeholder', 'blank'],

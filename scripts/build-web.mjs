@@ -10,6 +10,8 @@
 //   lede-elements.js        everyday controls as custom elements, with no React: elements/lede-elements.ts, whose CSS
 //                           ends lede.css
 //   artifacts.md            the short guide to a page of those elements, for a Claude artifact
+//   upgrading.md            how a project moves to this release, and what each release asks of its code: the CHANGELOG's
+//                           `### Upgrading` sections
 //   html.md                 how to build a page with them, Lede's rules and each component's markup, in one file
 //
 // It also writes dist-npm/, the same files as the npm package `lede-design`, which a release publishes so a page can
@@ -27,6 +29,7 @@ const OUT = 'public/r';
 const NPM = 'dist-npm';
 const NPM_README = 'scripts/design-system/npm-readme.md';
 const TEMPLATE = 'scripts/design-system/html.md';
+const UPGRADING = 'scripts/upgrade/upgrading.md';
 const ARTIFACTS = 'scripts/design-system/artifacts.md';
 const read = (path) => readFileSync(path, 'utf8');
 const fail = (message) => {
@@ -163,6 +166,13 @@ files['artifacts.md'] = fill(read(ARTIFACTS), {
   LOOKS: lookNames,
 });
 
+const notes = read('CHANGELOG.md').split(/^(?=## )/m).slice(1).flatMap((release) => {
+  const steps = /^### Upgrading\n\n([\s\S]*?)(?=^### |(?![\s\S]))/m.exec(release)?.[1].trim();
+  return steps ? [`#${release.split('\n', 1)[0]}\n\n${steps}`] : [];
+});
+if (!notes.length) fail('CHANGELOG.md has no "### Upgrading" section');
+files['upgrading.md'] = fill(read(UPGRADING), { VERSION: version, NOTES: notes.join('\n\n') });
+
 for (const [name, text] of Object.entries(files)) writeFileSync(join(OUT, name), text);
 
 // ---- dist-npm: the npm package, the same files with a package.json, a README and the license -------------------------
@@ -171,6 +181,7 @@ rmSync(NPM, { recursive: true, force: true });
 mkdirSync(NPM);
 for (const [name, text] of Object.entries(files)) writeFileSync(join(NPM, name), text);
 copyFileSync('LICENSE', join(NPM, 'LICENSE'));
+copyFileSync('scripts/upgrade/upgrade.mjs', join(NPM, 'upgrade.mjs'));
 writeFileSync(join(NPM, 'README.md'), fill(read(NPM_README), { VERSION: version, BASE, CDN, LOOKS: looks.map((look) => `\`lede-${look}.css\``).join(', ') }));
 const npmPackage = {
   name: 'lede-design',
@@ -182,7 +193,10 @@ const npmPackage = {
   // Trusted publishing checks that this is the repository the release workflow runs in.
   repository: pkg.repository,
   keywords: ['design-system', 'css', 'html', 'no-build', 'claude-artifacts', 'accessibility'],
-  files: [...Object.keys(files), 'README.md', 'LICENSE'].sort(),
+  files: [...Object.keys(files), 'README.md', 'LICENSE', 'upgrade.mjs'].sort(),
+  // `npx lede-design@<version> upgrade`, for a React app that has Lede's source.
+  bin: { 'lede-design': 'upgrade.mjs' },
+  engines: { node: '>=22.12' },
   style: 'lede.css',
   // What a CDN serves for the bare package URL.
   jsdelivr: 'lede.js',

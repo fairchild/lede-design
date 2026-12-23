@@ -107,8 +107,13 @@ in an app made with create-vite, and [Use it in a Next.js app](#use-it-in-a-next
 An agent can browse and install from the same registry through shadcn's own MCP server: once `components.json` names
 `@lede`, run `npx shadcn@latest mcp init` in the project and ask it for what `@lede` has.
 
-To move to a later release, read the [CHANGELOG](CHANGELOG.md), change the version in the registry URL in
-`components.json` and run the same `add` with `-o`. That overwrites your copies, including any edits you made to them.
+To move to a later release, commit your work and run this with the version you want. It keeps the edits you made to
+Lede's files, says where one needs you, and prints what to change in your own code. `--dry-run` shows it first, and
+[upgrading.md](https://lede.cloudcompute.com/r/upgrading.md) has the steps and each release's notes.
+
+```bash
+npx lede-design@<version> upgrade
+```
 
 ### Start from a new Vite app
 

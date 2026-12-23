@@ -60,6 +60,7 @@ These two links are readable only inside Claude, such as a claude.ai chat or Cla
 
 - [Repository](https://github.com/fairchild/lede-design): the source on GitHub
 - [CHANGELOG](https://raw.githubusercontent.com/fairchild/lede-design/main/CHANGELOG.md): what each release changed
+- [upgrading.md](https://lede.cloudcompute.com/r/upgrading.md): moving a project to a later release with the edits to its copy kept, and what each release asks of your code
 - [CONTRIBUTING](https://raw.githubusercontent.com/fairchild/lede-design/main/CONTRIBUTING.md): the layers, the rules and the writing rules
 
 ## Optional

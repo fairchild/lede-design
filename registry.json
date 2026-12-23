@@ -887,6 +887,45 @@
       ]
     },
     {
+      "name": "agent-plan",
+      "type": "registry:block",
+      "title": "AgentPlan, AgentQuestions",
+      "description": "What an agent means to do and how far it is, as a list of steps under a one-line count, and the questions it needs answered first, in one form with room for an answer it didn't offer.",
+      "meta": {
+        "stability": "experimental"
+      },
+      "registryDependencies": [
+        "@lede/lede-theme",
+        "@lede/lede-utils",
+        "@lede/agent-changes",
+        "@lede/button",
+        "@lede/checkbox",
+        "@lede/radio-group",
+        "@lede/status-text",
+        "@lede/text-field"
+      ],
+      "files": [
+        {
+          "path": "registry/lede/blocks/agent-plan.tsx",
+          "type": "registry:component",
+          "target": "components/lede/blocks/agent-plan.tsx"
+        },
+        {
+          "path": "registry/lede/blocks/agent-questions.tsx",
+          "type": "registry:component",
+          "target": "components/lede/blocks/agent-questions.tsx"
+        },
+        {
+          "path": "registry/lede/blocks/agent-frame.tsx",
+          "type": "registry:component",
+          "target": "components/lede/blocks/agent-frame.tsx"
+        }
+      ],
+      "categories": [
+        "blocks"
+      ]
+    },
+    {
       "name": "chat",
       "type": "registry:block",
       "title": "Chat",
@@ -1149,6 +1188,63 @@
       ]
     },
     {
+      "name": "filter-bar",
+      "type": "registry:block",
+      "title": "FilterBar",
+      "description": "A search field and a menu of checkboxes for each thing a table narrows by. It reads and writes DataTable's `view.filter`, and `filterRows` applies it for a table that has all its rows.",
+      "meta": {
+        "stability": "experimental"
+      },
+      "dependencies": [
+        "@base-ui/react@^1.9.0",
+        "@react-aria/live-announcer@^3.5.1"
+      ],
+      "registryDependencies": [
+        "@lede/lede-theme",
+        "@lede/lede-utils",
+        "@lede/button",
+        "@lede/data-table",
+        "@lede/search-field",
+        "@lede/selection-bar",
+        "@lede/theme-provider"
+      ],
+      "files": [
+        {
+          "path": "registry/lede/blocks/filter-bar.tsx",
+          "type": "registry:component",
+          "target": "components/lede/blocks/filter-bar.tsx"
+        }
+      ],
+      "categories": [
+        "blocks"
+      ]
+    },
+    {
+      "name": "trend-chart",
+      "type": "registry:block",
+      "title": "TrendChart",
+      "description": "One measure over time, as a line or columns from zero, under its takeaway. The plot reads a point at a time by pointer or arrow keys, and a table holds every number.",
+      "meta": {
+        "stability": "experimental"
+      },
+      "registryDependencies": [
+        "@lede/lede-theme",
+        "@lede/lede-utils",
+        "@lede/disclosure",
+        "@lede/table"
+      ],
+      "files": [
+        {
+          "path": "registry/lede/blocks/trend-chart.tsx",
+          "type": "registry:component",
+          "target": "components/lede/blocks/trend-chart.tsx"
+        }
+      ],
+      "categories": [
+        "blocks"
+      ]
+    },
+    {
       "name": "use-server-rows",
       "type": "registry:block",
       "title": "useServerRows",
@@ -1357,6 +1453,36 @@
           "path": "registry/lede/flows/profile.tsx",
           "type": "registry:component",
           "target": "components/lede/flows/profile.tsx"
+        }
+      ],
+      "categories": [
+        "flows"
+      ]
+    },
+    {
+      "name": "sign-in",
+      "type": "registry:block",
+      "title": "SignInFlow",
+      "description": "A hero flow for signing in with a password, a code sent by email or another account, in any mix. Fields fill from password managers, and a failure keeps the email and says what went wrong.",
+      "meta": {
+        "stability": "experimental"
+      },
+      "dependencies": [
+        "@react-aria/live-announcer@^3.5.1"
+      ],
+      "registryDependencies": [
+        "@lede/lede-theme",
+        "@lede/lede-utils",
+        "@lede/button",
+        "@lede/checkbox",
+        "@lede/page-header",
+        "@lede/text-field"
+      ],
+      "files": [
+        {
+          "path": "registry/lede/flows/sign-in.tsx",
+          "type": "registry:component",
+          "target": "components/lede/flows/sign-in.tsx"
         }
       ],
       "categories": [

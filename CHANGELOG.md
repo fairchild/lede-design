@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Upgrading
+
+- Call `catalog.prompt({ mode: 'standalone' })` or `catalog.prompt({ mode: 'inline' })` where you called json-render's
+  `prompt()`.
+- Take `noun` out of `useDataTable`'s options. `DataTable` still needs it.
+
 ### Added
 
 - **Custom elements for pages with no build step** (experimental): `lede-elements.js` adds `<ld-page>`, `<ld-list>`,
@@ -25,6 +31,22 @@
   stay in view, and it's a sheet at the bottom of a narrow screen. `@lede/notice` is one line in the page with an action
   such as Undo. `@lede/toast` shows messages above the page with `useToast`, and one with an action stays until it's
   closed. Two new tokens: `layout-sheet-max-width` and `z-toast`.
+- **AgentPlan and AgentQuestions** (experimental, `@lede/agent-plan`). AgentPlan lists what an agent means to do and how
+  far it is, with a one-line count that's read as it changes. AgentQuestions asks what the agent needs to know in one
+  form, with nothing chosen for the person and room for an answer it didn't offer, then shows what was asked and said.
+- **FilterBar** (experimental, `@lede/filter-bar`). A search field and a menu of checkboxes for each thing a table narrows
+  by, over DataTable. What's chosen is `view.filter`, so a server gets it with the sort, and `filterRows` applies it to
+  rows the page already has. A filter's button says what it holds, and the number of rows found is read to screen
+  readers.
+- **SignInFlow** (experimental, `@lede/sign-in`): a screen for signing in with a password, a code sent by email or another
+  account, in any mix. Password managers and a phone's code suggestion fill it, and a failure keeps the email and is read
+  aloud. Daybook's is at `/app/sign-in`.
+- **TrendChart** (experimental, `@lede/trend-chart`): one measure over time, as a line or columns from zero, under its
+  takeaway. The plot reads a point at a time by pointer, touch or arrow keys, and a table holds every number. The left
+  bar layout's overview uses it. A new token, `size-chart`, is the plot's height.
+- **An upgrade that keeps your edits.** `npx lede-design@<version> upgrade` moves the Lede files in a project to that
+  release. It merges Lede's changes into each file you edited, marks the lines you both changed, and prints what to
+  change in your own code since the release you were on. `/r/upgrading.md` has the steps and every release's notes.
 - **Lede works in Next.js.** Every registry file that runs in the browser starts with `'use client'`, so the App Router
   builds it from a server component. `ThemeScript`, first inside ThemeProvider, gives a dark or high contrast system its
   theme before the page first paints. The README has the setup, and `integrations/next` is an app that CI builds and
@@ -149,6 +171,12 @@ the site. The registry for this release is `https://lede.cloudcompute.com/r/v0.9
 Agent actions (AgentChanges and AgentMark), Lede with no build step on npm and jsDelivr, flow callbacks as agent tools,
 a screen benchmark, and the 0.9.0 review fixes across tables, shells, flows and the registry host. The registry for this
 release is `https://lede.cloudcompute.com/r/v0.9.0/{name}.json`.
+
+### Upgrading
+
+- Pass `mode` to json-render's `catalog.prompt()`: `'inline'` for a chat, `'standalone'` for a spec alone. A call with no
+  options used to mean `'standalone'`, and no longer type-checks.
+- Read the catalog's members from `catalog` itself. `{ ...catalog }` is empty now.
 
 ### Added
 
@@ -348,6 +376,11 @@ and on production after the deploy. The registry for this release is
 Looks ship: a whole visual style over the same components, set with <ThemeProvider look>. Skeuomorphic, Neo-brutalist
 and Broadsheet come as @lede/look-* registry items and pass the same contrast, forced-colours and focus gates as Lede.
 The registry for this release is `https://lede.cloudcompute.com/r/v0.8.0/{name}.json`.
+
+### Upgrading
+
+- Rename any `--look-*` token you set or read. The table under [0.8.0 › Changed](https://github.com/fairchild/lede-design/blob/main/CHANGELOG.md#080) has each new
+  name.
 
 ### Added
 
@@ -741,6 +774,10 @@ The docs site has an Integrations page, linked from Overview. The registry for t
 
 SpecView lets a model's reply be a Lede screen, and `Table.Row` drops the `linked` prop deprecated in 0.4.0. The
 registry for this release is `https://lede.cloudcompute.com/r/v0.5.0/{name}.json`.
+
+### Upgrading
+
+- Delete `linked` from each `Table.Row`. A row that holds a `Table.RowLink` is linked on its own.
 
 ### Added
 

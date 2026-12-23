@@ -2,6 +2,10 @@ import * as React from 'react';
 import { PageHeader } from '@lede/blocks/page-header';
 import { SummaryCard } from '@lede/blocks/summary-card';
 import { StatusList } from '@lede/blocks/status-list';
+import { TrendChart } from '@lede/blocks/trend-chart';
+import { WORKSPACE_FINISHED, WORKSPACE_FINISHED_SUMMARY } from '@/data/workspace';
+import { FilterDemo } from './FilterDemo';
+import { PlanDemo } from './PlanDemo';
 import { ArchivedDemo } from './AgentActions';
 import { Page, Stack } from '@lede/blocks/page';
 import { ListGroup, ListRow } from '@lede/list';
@@ -29,6 +33,9 @@ function Block({ id, item, title, summary, children }: { id: string; item: strin
     </section>
   );
 }
+
+const SIGNED_IN = [['January', 1210], ['February', 1180], ['March', 1340], ['April', 1420], ['May', 1390], ['June', 1510], ['July', 1480], ['August', 1620], ['September', 2240], ['October', 2310]]
+  .map(([label, value]) => ({ label: label as string, value: value as number }));
 
 export function Blocks() {
   const [accent, setAccent] = React.useState<Preset | undefined>(useAppearance().prefs.accent);
@@ -105,6 +112,9 @@ export function Blocks() {
         <Live><div className="docs-demo-col"><ArchivedDemo /></div></Live>
         <Button variant="tinted" href="/agent-actions">Agent actions: every state and how to write it</Button>
       </Block>
+      <Block id="b-plan" item="agent-plan" title="AgentPlan & AgentQuestions" summary="What an agent means to do and how far it is, one step to a row, and the questions it needs answered first. Nothing is chosen for the person, and there’s room for an answer the agent didn’t offer.">
+        <Live><div className="docs-demo-col"><PlanDemo /></div></Live>
+      </Block>
       <Block id="b-chat" item="chat" title="Chat" summary="A conversation with an assistant and the composer under it, on the AI SDK’s useChat() or any source of the same messages. Replies show Markdown, reasoning, tool calls and approvals as they stream.">
         <Live><ChatPreview /></Live>
         <div className="docs-buttons">
@@ -126,6 +136,15 @@ export function Blocks() {
       </Block>
       <Block id="b-server-rows" item="use-server-rows" title="useServerRows" summary={<>A hook that fetches a server-mode DataTable’s rows page by page for its <code>view</code>, caches them and counts the total. Spread what it returns onto the DataTable.</>}>
         <Button variant="tinted" href="/blocks/data-table#dt-server">Server-mode guide and code</Button>
+      </Block>
+      <Block id="b-filter" item="filter-bar" title="FilterBar" summary={<>A search field and a menu of checkboxes for each thing a table narrows by. What’s chosen is DataTable’s <code>view.filter</code>, so it goes to a server with the sort, and <code>filterRows</code> applies it to rows you already have. The number of rows found is read to screen readers.</>}>
+        <Live><div className="docs-demo-col"><FilterDemo /></div></Live>
+      </Block>
+      <Block id="b-trend" item="trend-chart" title="TrendChart" summary="One measure over time, as a line or columns that start from zero, under its takeaway. Point at the plot or use the arrow keys to read a point at a time, and open the table for every number.">
+        <Live><div className="docs-demo-col">
+          <TrendChart title="People signed in" summary="Up by over a third at the September launch" points={SIGNED_IN} columns={{ label: 'Month', value: 'People' }} />
+          <TrendChart title="Projects finished each week" summary={WORKSPACE_FINISHED_SUMMARY} kind="columns" points={WORKSPACE_FINISHED} columns={{ label: 'Week of', value: 'Projects' }} />
+        </div></Live>
       </Block>
       <Block id="b-md" item={['master-detail', 'selection-bar']} title="MasterDetail & SelectionBar" summary="MasterDetail shows a list and its detail as two named regions, side by side on wide screens and one at a time on narrow ones. SelectionBar’s bulk actions appear on glass once something is selected.">
         <Button variant="tinted" href="/app/inbox/m1">See them in the demo inbox</Button>
