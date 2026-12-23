@@ -22,7 +22,7 @@ Read the repo's current `README.md` or `CONTRIBUTING.md` before building. Token 
 ## Choose the layer
 1. A **flow**, if one fits: `DailyBriefFlow`, `InboxFlow`, `SettingsFlow` / `AppearanceFlow`, `OnboardingFlow`, `ProfileFlow`.
 2. Otherwise compose **blocks**: `AppShell`, `WorkbenchShell`, `Page` / `Stack`, `PageHeader`, `SummaryCard`, `StatusList`, `AgentChanges`, `AgentMark`, `Chat`, `CommandPalette`, `CommandSearch`, `MasterDetail`, `FormSection`, `StepIndicator`, `EmptyState`, `SelectionBar`, `AccentPicker`, `DataTable` (with `useServerRows` for server-side rows).
-3. Build from **primitives**: `Button`, `SegmentedControl`, `Switch`, `TextField`, `SearchField`, `Card`, `ListGroup` / `ListRow`, `StatusText`, `CodeBlock`, `Checkbox`, `Table` (table parts, with an optional collapsible caption), `Disclosure`, `AlertDialog`, `Avatar`, `GlassBar` / `GlassToolbar`, `ThemeProvider`, `ThemeScope`, `LinkProvider`.
+3. Build from **primitives**: `Button`, `SegmentedControl`, `Switch`, `TextField`, `Select`, `RadioGroup`, `SearchField`, `Card`, `ListGroup` / `ListRow`, `StatusText`, `CodeBlock`, `Checkbox`, `Table` (table parts, with an optional collapsible caption), `Disclosure`, `AlertDialog`, `Dialog` (with `DialogClose`), `Notice`, `ToastProvider` (with `useToast`), `Avatar`, `GlassBar` / `GlassToolbar`, `ThemeProvider`, `ThemeScope`, `LinkProvider`.
 
 Flows are router-agnostic: data, hrefs and callbacks go in, and they do no fetching. Add a new pattern only when no existing one fits, and document why.
 
@@ -64,5 +64,13 @@ A Lede bug is Lede not doing what its docs say: a component that renders or beha
 3. **Offer once to report it.** At the end, in the report, say what the bug is and ask whether to report it to Lede. If an issue already exists, link it and offer to add what you found to it. Don't ask again if the person says no, and don't let the offer hold up the work.
 4. **Write a minimal reproduction.** Follow the repo's bug template (`.github/ISSUE_TEMPLATE/bug.md`): what happens, the steps, what you expected, and where (the Lede version from the registry URL, browser, theme). The reproduction is the smallest code that shows the bug using only Lede, with none of the project's own code, names, data or URLs, because the repository is public.
 5. **Show it, then file it only on a yes.** Show the person the full title and body. File it (`gh issue create --repo fairchild/lede-design`) only when they agree to that text, then give them the link. If you can't file it, give them the text and https://github.com/fairchild/lede-design/issues/new to paste it into.
+
+## When Lede has no part for it
+Lede's registry doesn't cover everything. When a screen needs a part it lacks, or one it has can't do what the screen needs, that's worth telling Lede, because the maintainers can't see what people build around.
+
+1. **Check that it's missing.** Look through https://lede.cloudcompute.com/llms.txt for every item of the release the project uses, and https://lede.cloudcompute.com/choose for the part that fits each need. Names differ between libraries: a "badge" is `StatusText`, "tabs" is `SegmentedControl`.
+2. **Build it from what's there and finish the task.** Use a stock shadcn component, which takes Lede's colors, radii and fonts, or semantic HTML with Lede's tokens. Keep it in the project's own folder, never in `components/lede/`, so an update to Lede doesn't touch it.
+3. **Look for an existing request**, open or closed, in github.com/fairchild/lede-design.
+4. **Offer once, in the report at the end.** Name the part, say what you used in its place and ask whether to request it. Follow `.github/ISSUE_TEMPLATE/feature.md`: what's being built, where Lede falls short and what you tried, in general terms with none of the project's code, names, data or URLs. Show the full title and body, and file it only on a yes to that text, as for a bug. Several missing parts go in one offer.
 
 Never file an issue, comment or reaction without the person's yes. Report a security problem privately, at https://github.com/fairchild/lede-design/security/advisories/new.

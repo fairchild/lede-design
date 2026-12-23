@@ -326,7 +326,7 @@ test.describe('looks', () => {
 
 test.describe('the docs’ search', () => {
   const WORDS: Array<[query: string, first: string]> = [
-    ['how do I install this', 'Install'], ['npm', 'Install'], ['tabs', 'SegmentedControl'], ['modal', 'AlertDialog'], ['dropdown', 'ListGroup & ListRow'],
+    ['how do I install this', 'Install'], ['npm', 'Install'], ['tabs', 'SegmentedControl'], ['modal', 'Dialog'], ['snackbar', 'ToastProvider'], ['radio button', 'RadioGroup'], ['dropdown', 'ListGroup & ListRow'],
     ['accordion', 'Disclosure'], ['badge', 'StatusText'], ['chat demo', 'Chat demo, full screen'], ['how do I change the accent color', 'AccentPicker'], ['a11y', 'Accessibility'],
   ];
   test('people’s own words find the part, and a miss offers where to go next', async ({ page }) => {
@@ -337,9 +337,9 @@ test.describe('the docs’ search', () => {
       await field.fill(query);
       await expect(highlighted(page), query).toHaveText(first);
     }
-    await field.fill('toast');
+    await field.fill('carousel');
     expect(await shown(page)).toEqual(['Browse every part by what it’s for', 'Ask for it on GitHub']);
-    await expect(page.locator('.ld-cmd-status')).toHaveText('No results for “toast”');
+    await expect(page.locator('.ld-cmd-status')).toHaveText('No results for “carousel”');
     await field.press('Enter');
     await expect(page).toHaveURL(/\/choose$/);
   });

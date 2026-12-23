@@ -19,6 +19,8 @@ import { GlassBar, GlassToolbar } from '../registry/lede/glass-bar';
 import { SegmentedControl } from '../registry/lede/segmented-control';
 import { Switch } from '../registry/lede/switch';
 import { TextField } from '../registry/lede/text-field';
+import { Select } from '../registry/lede/select';
+import { RadioGroup } from '../registry/lede/radio-group';
 import { SearchField } from '../registry/lede/search-field';
 import { ThemeProvider } from '../registry/lede/theme-provider';
 
@@ -396,6 +398,16 @@ const TAKES: Record<string, { sentence: string; component: ComponentType<any>; r
     sentence: 'Switch also takes the attributes of `<span>`, such as `aria-describedby`.',
     component: Switch,
     renders: [{ props: { label: 'Wi-Fi' }, tag: 'span', has: 'role="switch"' }, { props: { 'aria-label': 'Wi-Fi' }, tag: 'span', has: 'role="switch"' }],
+  },
+  Select: {
+    sentence: 'Select also takes the attributes of `<select>`, such as `aria-describedby`.',
+    component: Select,
+    renders: [{ props: { label: 'Region', options: ['Oregon'] }, tag: 'select' }],
+  },
+  RadioGroup: {
+    sentence: 'RadioGroup also takes the attributes of `<fieldset>`, such as `className`.',
+    component: RadioGroup,
+    renders: [{ props: { label: 'Access', options: ['Only you'] }, tag: 'fieldset' }],
   },
   SearchField: {
     sentence: 'SearchField also takes the attributes of `<input>`, such as `aria-describedby`.',

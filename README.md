@@ -104,6 +104,9 @@ in an app made with create-vite. Lede's CSS runs in Chrome and Edge 111, Safari 
      /^(https?:|mailto:|tel:|#)/.test(href) ? <a ref={ref} href={href} {...props} /> : <Link ref={ref} to={href} {...props} />;
    ```
 
+An agent can browse and install from the same registry through shadcn's own MCP server: once `components.json` names
+`@lede`, run `npx shadcn@latest mcp init` in the project and ask it for what `@lede` has.
+
 To move to a later release, read the [CHANGELOG](CHANGELOG.md), change the version in the registry URL in
 `components.json` and run the same `add` with `-o`. That overwrites your copies, including any edits you made to them.
 
