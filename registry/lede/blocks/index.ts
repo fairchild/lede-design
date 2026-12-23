@@ -20,6 +20,8 @@ export { EmptyState } from './empty-state';
 export type { EmptyStateProps } from './empty-state';
 export { SelectionBar, formatCount, selectionBarLabels } from './selection-bar';
 export type { SelectionBarProps, SelectionBarLabels, SelectionAction, Noun } from './selection-bar';
+export { FilterBar, filterRows, filterBarLabels } from './filter-bar';
+export type { FilterBarProps, Filter, FilterOption, FilterBarLabels } from './filter-bar';
 export { DataTable } from './data-table';
 export type { DataTableProps, BulkAction } from './data-table';
 export { useDataTable, defineColumns, dataTableLabels } from './use-data-table';

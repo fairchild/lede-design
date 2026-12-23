@@ -2,6 +2,7 @@ import * as React from 'react';
 import { PageHeader } from '@lede/blocks/page-header';
 import { SummaryCard } from '@lede/blocks/summary-card';
 import { StatusList } from '@lede/blocks/status-list';
+import { FilterDemo } from './FilterDemo';
 import { PlanDemo } from './PlanDemo';
 import { ArchivedDemo } from './AgentActions';
 import { Page, Stack } from '@lede/blocks/page';
@@ -130,6 +131,9 @@ export function Blocks() {
       </Block>
       <Block id="b-server-rows" item="use-server-rows" title="useServerRows" summary={<>A hook that fetches a server-mode DataTable’s rows page by page for its <code>view</code>, caches them and counts the total. Spread what it returns onto the DataTable.</>}>
         <Button variant="tinted" href="/blocks/data-table#dt-server">Server-mode guide and code</Button>
+      </Block>
+      <Block id="b-filter" item="filter-bar" title="FilterBar" summary={<>A search field and a menu of checkboxes for each thing a table narrows by. What’s chosen is DataTable’s <code>view.filter</code>, so it goes to a server with the sort, and <code>filterRows</code> applies it to rows you already have. The number of rows found is read to screen readers.</>}>
+        <Live><div className="docs-demo-col"><FilterDemo /></div></Live>
       </Block>
       <Block id="b-md" item={['master-detail', 'selection-bar']} title="MasterDetail & SelectionBar" summary="MasterDetail shows a list and its detail as two named regions, side by side on wide screens and one at a time on narrow ones. SelectionBar’s bulk actions appear on glass once something is selected.">
         <Button variant="tinted" href="/app/inbox/m1">See them in the demo inbox</Button>

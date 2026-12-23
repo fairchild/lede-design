@@ -1188,6 +1188,38 @@
       ]
     },
     {
+      "name": "filter-bar",
+      "type": "registry:block",
+      "title": "FilterBar",
+      "description": "A search field and a menu of checkboxes for each thing a table narrows by. It reads and writes DataTable's `view.filter`, and `filterRows` applies it for a table that has all its rows.",
+      "meta": {
+        "stability": "experimental"
+      },
+      "dependencies": [
+        "@base-ui/react@^1.9.0",
+        "@react-aria/live-announcer@^3.5.1"
+      ],
+      "registryDependencies": [
+        "@lede/lede-theme",
+        "@lede/lede-utils",
+        "@lede/button",
+        "@lede/data-table",
+        "@lede/search-field",
+        "@lede/selection-bar",
+        "@lede/theme-provider"
+      ],
+      "files": [
+        {
+          "path": "registry/lede/blocks/filter-bar.tsx",
+          "type": "registry:component",
+          "target": "components/lede/blocks/filter-bar.tsx"
+        }
+      ],
+      "categories": [
+        "blocks"
+      ]
+    },
+    {
       "name": "use-server-rows",
       "type": "registry:block",
       "title": "useServerRows",

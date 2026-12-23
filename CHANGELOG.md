@@ -28,6 +28,10 @@
 - **AgentPlan and AgentQuestions** (experimental, `@lede/agent-plan`). AgentPlan lists what an agent means to do and how
   far it is, with a one-line count that's read as it changes. AgentQuestions asks what the agent needs to know in one
   form, with nothing chosen for the person and room for an answer it didn't offer, then shows what was asked and said.
+- **FilterBar** (experimental, `@lede/filter-bar`). A search field and a menu of checkboxes for each thing a table narrows
+  by, over DataTable. What's chosen is `view.filter`, so a server gets it with the sort, and `filterRows` applies it to
+  rows the page already has. A filter's button says what it holds, and the number of rows found is read to screen
+  readers.
 - **Lede works in Next.js.** Every registry file that runs in the browser starts with `'use client'`, so the App Router
   builds it from a server component. `ThemeScript`, first inside ThemeProvider, gives a dark or high contrast system its
   theme before the page first paints. The README has the setup, and `integrations/next` is an app that CI builds and

@@ -29,6 +29,7 @@ export const CHOICES: Array<{ id: string; title: string; choices: Choice[] }> = 
     choices: [
       { need: 'A short list of things to open or switch, such as settings', item: 'list', title: 'ListGroup & ListRow', href: '/components#c-list', note: 'Each row is a link, a button or plain text, with its actions in a ••• menu.' },
       { need: 'Many rows to sort, select, search or page through', item: 'data-table', title: 'DataTable', href: '/blocks#b-table', note: 'Turns into cards in a narrow container.' },
+      { need: 'Narrowing a table by words, a status or an owner', item: 'filter-bar', title: 'FilterBar', href: '/blocks#b-filter', note: 'It fills DataTable’s view.filter, and a button says what each filter holds.' },
       { need: 'Rows that come from a server, a page at a time', item: 'use-server-rows', title: 'useServerRows', href: '/blocks#b-server-rows', note: 'Fetches and caches the pages a server-mode DataTable shows.' },
       { need: 'A small table that doesn’t change', item: 'table', title: 'Table', href: '/components#c-table', note: 'A native table in parts. DataTable builds on it.' },
       { need: 'A number and what it means, linking to more', item: 'summary-card', title: 'SummaryCard', href: '/blocks#b-summary', note: 'A figure, a one-line takeaway and a status in words.' },

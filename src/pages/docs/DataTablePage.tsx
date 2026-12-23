@@ -18,6 +18,7 @@ import { Live, ReferenceLinks } from './twin';
 import CLIENT_CODE from './samples/data-table.tsx?raw';
 import NARROW_CODE from './examples/data-table-narrow.tsx?raw';
 import { restoreFocus } from '@/focus-restoration';
+import { RouterLink } from '@/router-link';
 
 /**
  * What the reader left when they opened a row. The examples unmount on the way to the item page, and the server-backed
@@ -449,7 +450,7 @@ export function DataTablePage() {
       <Section
         id="dt-search"
         title="Search and filters"
-        summary={<>A filter is part of the view: put a search term or a status in <code>view.filter</code>, and it reaches <code>fetchRows</code> and <code>fetchCount</code>, keys the cache, survives a sort and starts again at the first page. A view holds plain JSON values, so it can go in a URL.</>}
+        summary={<>A filter is part of the view: put a search term or a status in <code>view.filter</code>, and it reaches <code>fetchRows</code> and <code>fetchCount</code>, keys the cache, survives a sort and starts again at the first page. A view holds plain JSON values, so it can go in a URL. <RouterLink href="/blocks#b-filter">FilterBar</RouterLink> is a ready search field with a menu for each filter.</>}
       >
         <Live><SearchExample /></Live>
         <Code label="Code for a search">{SEARCH_CODE}</Code>

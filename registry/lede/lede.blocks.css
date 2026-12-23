@@ -626,6 +626,16 @@ span.ld-chat-chevron { width: calc(var(--size-chevron) / 2); }
 
 /* DataTable */
 .ld-dt { display: grid; gap: var(--space-3); min-width: 0; font-family: var(--font-sans); }
+/* FilterBar — a search field and a menu per filter, over a table */
+.ld-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-family: var(--font-sans); }
+.ld-filters > .ld-search { flex: 1 1 var(--size-menu-min-width); min-width: 0; max-width: var(--layout-dialog-max-width); }
+.ld-filter-text { min-width: 0; overflow-wrap: anywhere; }
+.ld-filter-arrow, .ld-filter-check { flex: none; display: block; width: var(--size-icon-inline); height: var(--size-icon-inline); }
+.ld-filter-arrow { margin-inline-end: calc(-1 * var(--space-1)); }
+.ld-filter-menu { max-height: var(--available-height); overflow-y: auto; }
+.ld-filter-option { gap: var(--space-2); }
+.ld-filter-check[data-unchecked] { visibility: hidden; }
+
 .ld-dt-top { display: grid; gap: var(--space-2); }
 .ld-dt-summary { margin: 0; font-size: var(--text-subheadline-size); line-height: var(--text-subheadline-line-height); color: var(--muted-foreground); outline: none; }
 .ld-dt-summary:focus-visible { outline: var(--stroke-ring) solid var(--ring); outline-offset: var(--stroke-ring-offset); }
