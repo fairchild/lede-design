@@ -272,7 +272,7 @@ export const ARRIVALS: Arrival[] = [
   {
     route: '/integrations', arrival: h1('Integrations'),
     via: { from: '/', link: link('Integrations', main), back: link('Integrations', main) },
-    tabs: [link('html.md', main), link('lede.css', main)],
+    tabs: [link('artifacts.md', main), link('html.md', main), link('lede.css', main)],
     shiftTab: link('Overview', main),
     escape: { url: /:\d+\/$/, target: link('Integrations', main) },
   },

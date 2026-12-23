@@ -76,14 +76,13 @@ test('the HTML section links the no-build files, and the instructions for Claude
   const html = section(page, 'html');
   await expect(html.getByRole('heading', { level: 2, name: 'HTML pages and artifacts' })).toBeVisible();
   const files = `https://cdn.jsdelivr.net/npm/lede-design@${version}`;
-  for (const file of ['html.md', 'lede.css']) {
+  for (const file of ['artifacts.md', 'html.md', 'lede.css']) {
     await expect(html.getByRole('link', { name: file, exact: true })).toHaveAttribute('href', `https://lede.cloudcompute.com/r/${file}`);
     // The build serves the latest release's copy at /r/<file>.
     expect((await request.get(`/r/${file}`)).status(), file).toBe(200);
   }
   const instructions = html.locator('.docs-code-example').filter({ has: page.getByRole('button', { name: 'Instructions for Claude' }) });
   const text = (await instructions.locator('code').textContent())!;
-  expect(text).toContain(`${files}/html.md`);
-  expect(text).toContain(`${files}/lede.css`);
+  for (const file of ['artifacts.md', 'html.md', 'lede.css', 'lede-elements.js']) expect(text).toContain(`${files}/${file}`);
   expect(text, 'no other release').not.toMatch(new RegExp(`lede-design@(?!${version.replaceAll('.', '\\.')}/)`));
 });

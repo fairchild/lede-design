@@ -81,8 +81,10 @@ test('the files a page links with no build step are served with their types, to 
     ['/r/lede-skeuo.css', /^text\/css/, /data-look="skeuo"/],
     ['/r/lede.js', /^text\/javascript/, /window\.Lede/],
     ['/r/lede-copy.js', /^text\/javascript/, /enhanceCodeBlocks/],
+    ['/r/lede-elements.js', /^text\/javascript/, /ld-switch/],
     ['/r/react.js', /^text\/javascript/, /window\.React\b/],
     ['/r/react-dom.js', /^text\/javascript/, /window\.ReactDOM/],
+    ['/r/artifacts.md', /^text\/plain/, /^# Lede in a Claude artifact$/m],
     ['/r/html.md', /^text\/plain/, /^# Lede in an HTML page or artifact$/m],
   ];
   for (const [path, type, body] of files) {

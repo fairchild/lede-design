@@ -78,9 +78,9 @@ export async function generate(load) {
     const lines = items.map(({ item }) => `- [${item.title}](${SITE}/reference/${item.name}.md): \`@lede/${item.name}\`${imports[item.name] ? `, \`${imports[item.name].replace(/\n/g, ' ')}\`` : ''}. ${firstSentence(item.description)}${item.meta.stability === 'experimental' ? ' Experimental.' : ''}`);
     return `## ${title}\n\n${lines.join('\n')}`;
   });
-  // The no-build guide's title and description, from its template's front matter, so a dev server whose public/r
-  // predates the guide still builds these files. Its version line is a placeholder, so only these two are read.
-  const webGuide = parse(/^---\n([\s\S]*?)\n---\n/.exec(read('scripts/design-system/html.md'))[1].split('\n').filter((line) => /^(title|description): /.test(line)).join('\n'));
+  // The no-build guides' titles and descriptions, from their templates' front matter, so a dev server whose public/r
+  // predates a guide still builds these files. The version line is a placeholder, so only these two are read.
+  const webGuide = (name) => parse(/^---\n([\s\S]*?)\n---\n/.exec(read(`scripts/design-system/${name}`))[1].split('\n').filter((line) => /^(title|description): /.test(line)).join('\n'));
   const template = read(TEMPLATE)
     .replaceAll('{{VERSION}}', version)
     // Functions, so a `$` in a description stays a `$`: a replacement string would read `$&` and `$$` as patterns.
@@ -95,8 +95,8 @@ export async function generate(load) {
   files.set('index.md', `${frontMatter({ okf_version: '0.2' })}${[
     section('Docs', [
       ...twins.map((twin) => entry(twin.meta.title, twin.path.slice(1), twin.meta.description)),
-      // The guide the registry build writes beside the items (scripts/build-web.mjs), with front matter of its own.
-      entry(webGuide.title, 'r/html.md', webGuide.description),
+      // The guides the registry build writes beside the items (scripts/build-web.mjs), with front matter of their own.
+      ...['artifacts.md', 'html.md'].map((name) => entry(webGuide(name).title, `r/${name}`, webGuide(name).description)),
     ]),
     ...itemSections('reference/'),
     section('Other indexes', [
