@@ -80,7 +80,7 @@ export async function generate(load) {
   });
   // The no-build guides' titles and descriptions, from their templates' front matter, so a dev server whose public/r
   // predates a guide still builds these files. The version line is a placeholder, so only these two are read.
-  const webGuide = (name) => parse(/^---\n([\s\S]*?)\n---\n/.exec(read(`scripts/design-system/${name}`))[1].split('\n').filter((line) => /^(title|description): /.test(line)).join('\n'));
+  const webGuide = (name) => parse(/^---\n([\s\S]*?)\n---\n/.exec(read(`scripts/${name === 'upgrading.md' ? 'upgrade' : 'design-system'}/${name}`))[1].split('\n').filter((line) => /^(title|description): /.test(line)).join('\n'));
   const template = read(TEMPLATE)
     .replaceAll('{{VERSION}}', version)
     // Functions, so a `$` in a description stays a `$`: a replacement string would read `$&` and `$$` as patterns.
@@ -96,7 +96,7 @@ export async function generate(load) {
     section('Docs', [
       ...twins.map((twin) => entry(twin.meta.title, twin.path.slice(1), twin.meta.description)),
       // The guides the registry build writes beside the items (scripts/build-web.mjs), with front matter of their own.
-      ...['artifacts.md', 'html.md'].map((name) => entry(webGuide(name).title, `r/${name}`, webGuide(name).description)),
+      ...['artifacts.md', 'html.md', 'upgrading.md'].map((name) => entry(webGuide(name).title, `r/${name}`, webGuide(name).description)),
     ]),
     ...itemSections('reference/'),
     section('Other indexes', [

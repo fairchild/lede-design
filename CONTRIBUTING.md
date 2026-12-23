@@ -40,6 +40,10 @@ In [CHANGELOG.md](CHANGELOG.md), add your lines under `## Unreleased` at the top
 release renames it to the version. A breaking change or a rename says what a consumer has to change, and a released
 section stays as it shipped, because it's the record of what that version did.
 
+A change that a project has to answer in its own code, such as a renamed prop or token, also gets a line under
+`### Upgrading` in the same section, worded as what to do. `npx lede-design@<version> upgrade` prints those lines to
+everyone who moves past that release.
+
 [docs/releasing.md](docs/releasing.md) covers a release: the release pull request, the tag and how to check it's
 live.
 

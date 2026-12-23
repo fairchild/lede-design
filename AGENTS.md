@@ -65,7 +65,8 @@ picks what to run.
   files, `tests/`, `integrations/`, `benchmarks/` and `scripts/design-system/`, so none of those diffs reaches the
   site's CSS, and they change with the script's lists. If the site starts to render one of those Markdown files, take
   it out of both. `scripts/design-system/` stays out of the CSS but not out of the script's lists, since the registry
-  build turns its templates into `/r/html.md` and `/r/artifacts.md`. One more, `scripts/llms/`, keeps the Markdown
+  build turns its templates into `/r/html.md` and `/r/artifacts.md`. So does `scripts/upgrade/`, which becomes `/r/upgrading.md` and the npm package's
+  `upgrade` command. One more, `scripts/llms/`, keeps the Markdown
   generator's selector strings out of the CSS; it stays out of the script's lists, since its diffs change the built
   Markdown. So does `elements/`, the custom elements for pages with no build step, which only `lede.css` and
   `lede-elements.js` carry. So does `smoke/`, the deployed-site checks above, which CI doesn't run: a diff there runs

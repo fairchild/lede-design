@@ -11,6 +11,7 @@
 @source not "../../benchmarks";
 @source not "../../scripts/design-system";
 @source not "../../scripts/llms";
+@source not "../../scripts/upgrade";
 @source not "../../tests";
 /* The smoke tests for a deployed site, which read it as a visitor does and add nothing to its CSS. */
 @source not "../../smoke";
