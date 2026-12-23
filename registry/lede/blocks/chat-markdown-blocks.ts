@@ -108,13 +108,10 @@ function readParagraph(lines: string[], at: number): Reading {
   return { block: { kind: 'paragraph', text: lines.slice(at, next).join('\n') }, next };
 }
 
-/**
- * Reads Markdown as a model writes it, line by line, into blocks. It reads text that is still arriving: an open code
- * fence runs to the end, and a table or list that has only begun shows what it has so far.
- */
-export function parseMarkdown(source: string): MarkdownBlock[] {
-  const lines = source.replace(/\r\n?/g, '\n').split('\n');
-  const blocks: MarkdownBlock[] = [];
+interface PlacedBlock { block: MarkdownBlock; at: number }
+
+function readBlocks(lines: string[]): PlacedBlock[] {
+  const placed: PlacedBlock[] = [];
   let at = 0;
   while (at < lines.length) {
     if (!lines[at].trim()) {
@@ -122,39 +119,69 @@ export function parseMarkdown(source: string): MarkdownBlock[] {
       continue;
     }
     const { block, next } = readSpecialBlock(lines, at) ?? readParagraph(lines, at);
-    blocks.push(block);
+    placed.push({ block, at });
     at = next;
   }
-  return blocks;
+  return placed;
 }
 
-const UNFINISHED_LINE_START = /(^|\n)[ \t]*(?:[-*+]|\d{1,9}[.)]?|#{1,6})[ \t]*$/;
-const UNFINISHED_LINK = /\[([^\]]*)(?:\]|\]\([^)]*)?$/;
-const TRAILING_MARKS = /[*_`~]+$/;
-const CLOSED_CODE = /(`+)[^`]+\1/g;
-const OPEN_ITALIC = /(?<![\w*])\*(?![\s*])[^*]*$/;
+const linesOf = (source: string) => source.replace(/\r\n?/g, '\n').split('\n');
 
-const countOf = (mark: string, text: string) => text.split(mark).length - 1;
+/**
+ * Reads Markdown as a model writes it, line by line, into blocks. It reads text that is still arriving: an open code
+ * fence runs to the end, and a table or list that has only begun shows what it has so far.
+ */
+export const parseMarkdown = (source: string): MarkdownBlock[] => readBlocks(linesOf(source)).map(({ block }) => block);
 
-function markToClose(text: string) {
-  const outsideCode = text.replace(CLOSED_CODE, '');
-  if (outsideCode.includes('`')) return '`';
-  if (countOf('**', outsideCode) % 2) return '**';
-  return OPEN_ITALIC.test(outsideCode.replaceAll('**', '')) ? '*' : '';
+const MARK = /`+|\*\*|__|~~|[*_~]/g;
+const LINE_START = /^[ \t]*(?:[-*+]|\d{1,9}[.)]?|#{1,6})[ \t]*$/;
+const LINK_START = /\[([^\]]*)(?:\]|\]\([^)]*)?$/;
+const DIVIDER_START = /^[\s|:-]*$/;
+
+const isCodeMark = (mark = '') => mark.startsWith('`');
+
+function canOpen(mark: string, before: string, after: string) {
+  if (mark === '~' || /\s/.test(after)) return false;
+  return mark.length > 1 || isCodeMark(mark) || /\W/.test(before);
 }
 
-function finishText(arriving: string) {
-  const [head, divider] = arriving.split('\n');
-  const mayBecomeTable = head.trimStart().startsWith('|') && !isTableDivider(divider);
-  if (mayBecomeTable) return '';
-  const settled = arriving.replace(UNFINISHED_LINE_START, '$1').replace(UNFINISHED_LINK, '$1').trimEnd().replace(TRAILING_MARKS, '').trimEnd();
-  return settled + markToClose(settled);
+function readMarks(line: string) {
+  const open: string[] = [];
+  let end = line.length;
+  for (const { 0: mark, index } of line.matchAll(MARK)) {
+    const [before = ' ', after = ' '] = [line[index - 1], line[index + mark.length]];
+    const isInsideCode = isCodeMark(open.at(-1));
+    const closes = isInsideCode ? open.at(-1) === mark : open.includes(mark) && !/\s/.test(before);
+    const opens = !isInsideCode && canOpen(mark, before, after);
+    const isLast = index + mark.length === line.length;
+    if (closes) open.length = open.indexOf(mark);
+    else if (opens) open.push(mark);
+    else if (isLast) end = index;
+  }
+  return { open, settled: line.slice(0, end) };
 }
 
-/** Markdown that is still arriving, with its last paragraph's open marks closed and what can't be drawn yet held back. */
+function finishLine(line: string) {
+  if (LINE_START.test(line)) return '';
+  const isInsideCode = readMarks(line).open.some(isCodeMark);
+  const { open, settled } = readMarks(isInsideCode ? line : line.replace(LINK_START, '$1'));
+  return open.length ? settled.trimEnd() + open.reverse().join('') : settled;
+}
+
+const startsTable = (line = '') => line.trimStart().startsWith('|');
+
+function linesHeldForTable(paragraph: string[]) {
+  const [previous, last] = [paragraph.at(-2), paragraph.at(-1)!];
+  if (startsTable(previous) && DIVIDER_START.test(last)) return 2;
+  return startsTable(last) && !startsTable(previous) ? 1 : 0;
+}
+
+/** Markdown that is still arriving, with the marks its last line has open closed, and what can’t be drawn yet held back. */
 export function finishMarkdown(source: string) {
-  const endsInCode = parseMarkdown(source).at(-1)?.kind === 'code';
-  if (endsInCode) return source;
-  const paragraphs = source.split('\n\n');
-  return [...paragraphs.slice(0, -1), finishText(paragraphs.at(-1)!)].join('\n\n');
+  const lines = linesOf(source);
+  const last = readBlocks(lines).at(-1);
+  if (!last || last.block.kind === 'code') return source;
+  const heldForTable = last.block.kind === 'paragraph' ? linesHeldForTable(lines.slice(last.at)) : 0;
+  if (heldForTable) return lines.slice(0, -heldForTable).join('\n');
+  return [...lines.slice(0, -1), finishLine(lines.at(-1)!)].join('\n');
 }

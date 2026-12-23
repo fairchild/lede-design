@@ -281,6 +281,30 @@ test.describe('Chat', () => {
     expect(results.violations.map((v) => v.id)).toEqual([]);
   });
 
+  test('files stay with their draft through an edit, and come back with a canceled message', async ({ page }) => {
+    await page.goto('/blocks/chat?speed=0');
+    const attach = () => chat(page).locator('input[type="file"]').setInputFiles({ name: 'plan.pdf', mimeType: 'application/pdf', buffer: Buffer.from('x') });
+    const attached = chat(page).getByRole('button', { name: 'Remove plan.pdf' });
+    await ask(page, 'thanks');
+    await done(page);
+    await attach();
+    await chat(page).getByRole('button', { name: /^Edit/ }).click();
+    await expect(attached).toHaveCount(0);
+    await ask(page, 'hello');
+    await done(page);
+    await expect(attached).toBeVisible();
+    await expect(conversation(page).getByRole('link', { name: 'plan.pdf' })).toHaveCount(0);
+
+    await page.goto('/blocks/chat');
+    await ask(page, 'How do I install the chat?');
+    await attach();
+    await ask(page, 'here it is');
+    await expect(attached).toHaveCount(0);
+    await field(page).press('Escape');
+    await expect(field(page)).toHaveValue('here it is');
+    await expect(attached).toBeVisible();
+  });
+
   test('a conversation with every part passes axe', async ({ page }) => {
     await page.goto('/blocks/chat?speed=0');
     await chat(page).getByRole('button', { name: 'How’s my week?' }).click();
@@ -341,9 +365,10 @@ test.describe('ChatMarkdown', () => {
 
   test('text still arriving never shows a mark it hasn’t closed', () => {
     const arriving = [
-      ['You have **4 mee', 'You have **4 mee**'], ['You have **', 'You have'], ['run `npm i', 'run `npm i`'], ['an *odd', 'an *odd*'],
-      ['See the [Chat gui', 'See the Chat gui'], ['See the [Chat guide](/blo', 'See the Chat guide'], ['Days:\n\n| Day | Mee', 'Days:\n\n'],
-      ['one\n\n-', 'one\n\n'], ['- a\n- **b', '- a\n- **b**'], ['5 * 3 is', '5 * 3 is'], ['`a * b` and', '`a * b` and'],
+      ['You have **4 mee', 'You have **4 mee**'], ['You have **', 'You have '], ['run `npm i', 'run `npm i`'], ['an *odd', 'an *odd*'],
+      ['See the [Chat gui', 'See the Chat gui'], ['See the [Chat guide](/blo', 'See the Chat guide'], ['Days:\n\n| Day | Mee', 'Days:\n'],
+      ['one\n\n-', 'one\n\n'], ['- a\n- **b', '- a\n- **b**'], ['5 * 3 is', '5 * 3 is'], ['**Use `foo', '**Use `foo`**'], ['This is _done_', 'This is _done_'], ['~~old~~', '~~old~~'], ['~~old~', '~~old~~'],
+      ['Your week:\n| Day | Mee', 'Your week:'], ['Your week:\n| Day |\n|', 'Your week:'], ['|x| is a size.\nIt is', '|x| is a size.\nIt is'], ['```js\na\n\nb\n```\nThen run', '```js\na\n\nb\n```\nThen run'], ['`list[0', '`list[0`'], ['`a * b` and', '`a * b` and'],
     ];
     for (const [source, shown] of arriving) expect(finishMarkdown(source), source).toBe(shown);
     for (const code of ['```ts\nconst a = `**', '```ts\nx\n```', '```']) expect(finishMarkdown(code)).toBe(code);

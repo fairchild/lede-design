@@ -4,12 +4,12 @@ import type { ChatLabels } from './chat-labels';
 interface HeldMessage { text: string; files?: FileList; waitsForPress: boolean }
 interface HeldMessageOptions {
   isReplying: boolean;
-  draft: string;
+  isDraftEmpty: boolean;
   labels: ChatLabels;
   send: (text: string, files?: FileList) => void;
 }
 
-export function useHeldMessage({ isReplying, draft, labels, send }: HeldMessageOptions) {
+export function useHeldMessage({ isReplying, isDraftEmpty, labels, send }: HeldMessageOptions) {
   const [held, setHeld] = React.useState<HeldMessage>();
   const [note, setNote] = React.useState('');
 
@@ -21,7 +21,7 @@ export function useHeldMessage({ isReplying, draft, labels, send }: HeldMessageO
   const cancel = () => {
     setHeld(undefined);
     setNote(held ? labels.canceled(held.text) : '');
-    return held?.text;
+    return held;
   };
 
   const settleAfterSend = (sentText: string, replacesHeld: boolean) => {
@@ -34,7 +34,7 @@ export function useHeldMessage({ isReplying, draft, labels, send }: HeldMessageO
   const release = () => {
     if (!held) return setNote('');
     if (held.waitsForPress) return;
-    if (!draft.trim()) return send(held.text, held.files);
+    if (isDraftEmpty) return send(held.text, held.files);
     setHeld({ ...held, waitsForPress: true });
     setNote(labels.ready(held.text));
   };

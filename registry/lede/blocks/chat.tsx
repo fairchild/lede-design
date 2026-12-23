@@ -71,7 +71,8 @@ export function Chat(props: ChatProps) {
   const composer = React.useRef<HTMLTextAreaElement>(null);
   const [sendCount, setSendCount] = React.useState(0);
   const { viewport, spacer, isAway, jumpToLatest } = useChatScroll(messages, isReplying, sendCount);
-  const { text: draft, setText: setDraft, editingId, startEdit, endEdit } = useChatDraft(props, composer);
+  const draft = useChatDraft(props, composer);
+  const { editingId, startEdit, endEdit } = draft;
   const { endings, reply, mark, forget, failedId, failureReason } = useReplyOutcome(props);
   const { said, failure } = useChatAnnouncement({
     isReplying, hasFailed: !!failedId, failureReason, wasStopped: !!last && endings[last.id] === 'stopped', reply, assistant, labels,
@@ -91,7 +92,7 @@ export function Chat(props: ChatProps) {
     else deliver({ text, ...(files && { files }) }, replacesHeld);
   };
 
-  const { held, note, hold, cancel, settleAfterSend } = useHeldMessage({ isReplying, draft, labels, send: sendNew });
+  const { held, note, hold, cancel, settleAfterSend } = useHeldMessage({ isReplying, isDraftEmpty: draft.isEmpty, labels, send: sendNew });
   useSendOnce(ask, (text) => sendNew(text, undefined, true));
 
   const sendFromComposer = (typed: string, files?: FileList) => {
@@ -129,8 +130,8 @@ export function Chat(props: ChatProps) {
   };
 
   const cancelHeld = () => {
-    const text = cancel();
-    if (text && !draft) setDraft(text);
+    const canceled = cancel();
+    if (canceled && draft.isEmpty) draft.setDraft({ text: canceled.text, files: Array.from(canceled.files ?? []) });
     composer.current?.focus();
   };
 
@@ -219,8 +220,10 @@ export function Chat(props: ChatProps) {
         {onSend ? (
           <ChatComposer
             ref={composer}
-            value={draft}
-            onValueChange={setDraft}
+            value={draft.text}
+            onValueChange={draft.setText}
+            files={draft.files}
+            onFilesChange={draft.setFiles}
             busy={isReplying}
             editing={!!editingId}
             onCancelEdit={cancelEdit}

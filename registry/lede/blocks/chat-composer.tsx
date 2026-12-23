@@ -20,6 +20,9 @@ export interface ChatComposerProps {
   onCancelEdit?: () => void;
   /** Whether it takes files, and which: `true`, or an `accept` list. Default `false`. */
   attachments?: boolean | string;
+  /** The files on the message, to hold them yourself. Pair it with `onFilesChange`. */
+  files?: File[];
+  onFilesChange?: (files: File[]) => void;
   placeholder?: string;
   /**
    * Whether text sent while a reply streams goes to `onSend`, for it to hold until the reply ends, with a Send beside
@@ -44,26 +47,19 @@ function toFileList(files: File[]) {
   return transfer.files;
 }
 
-function useAttachedFiles(takesFiles: boolean) {
-  const [files, setFiles] = React.useState<File[]>([]);
-  const add = (added: FileList) => setFiles((before) => [...before, ...Array.from(added)]);
-
-  const takeFrom = (event: React.SyntheticEvent, transfer: DataTransfer) => {
-    const hasOnlyFiles = transfer.files.length > 0 && !transfer.types.includes('text/plain');
-    if (!takesFiles || !hasOnlyFiles) return;
-    event.preventDefault();
-    add(transfer.files);
-  };
-
+function fileTarget(add: (files: FileList) => void) {
   return {
-    files,
-    add,
-    remove: (removed: File) => setFiles((before) => before.filter((file) => file !== removed)),
-    clear: () => setFiles([]),
-    dropTarget: {
-      onDragOver: (event: React.DragEvent) => { if (takesFiles) event.preventDefault(); },
-      onDrop: (event: React.DragEvent) => takeFrom(event, event.dataTransfer),
-      onPaste: (event: React.ClipboardEvent) => takeFrom(event, event.clipboardData),
+    onDragOver: (event: React.DragEvent) => event.preventDefault(),
+    onDrop: (event: React.DragEvent) => {
+      event.preventDefault();
+      add(event.dataTransfer.files);
+    },
+    onPaste: (event: React.ClipboardEvent) => {
+      const { files, types } = event.clipboardData;
+      const hasOnlyFiles = files.length > 0 && !types.includes('text/plain');
+      if (!hasOnlyFiles) return;
+      event.preventDefault();
+      add(files);
     },
   };
 }
@@ -107,21 +103,34 @@ export function ChatComposer(props: ChatComposerProps) {
   const id = React.useId();
   const field = React.useRef<HTMLTextAreaElement>(null);
   React.useImperativeHandle(ref, () => field.current!);
-  const { files, add, remove, clear, dropTarget } = useAttachedFiles(!!attachments);
+  const [ownFiles, setOwnFiles] = React.useState<File[]>([]);
+  const files = props.files ?? ownFiles;
+  const setFiles = (next: File[]) => {
+    setOwnFiles(next);
+    props.onFilesChange?.(next);
+  };
+  const add = (added: FileList) => setFiles([...files, ...Array.from(added)]);
   const hasContent = value.trim() !== '' || files.length > 0;
   const canSend = hasContent && (!busy || holdWhileBusy);
 
   const send = () => {
     if (!canSend) return;
-    onValueChange('');
-    const wasKept = onSend(value, toFileList(files)) === false;
-    if (wasKept) return onValueChange(value);
-    clear();
+    const fill = (text: string, attached: File[]) => {
+      onValueChange(text);
+      setFiles(attached);
+    };
+    let wasSent = false;
+    fill('', []);
+    try {
+      wasSent = onSend(value, toFileList(files)) !== false;
+    } finally {
+      if (!wasSent) fill(value, files);
+    }
     field.current?.focus();
   };
 
   const removeFile = (file: File) => {
-    remove(file);
+    setFiles(files.filter((attached) => attached !== file));
     field.current?.focus();
   };
 
@@ -144,7 +153,7 @@ export function ChatComposer(props: ChatComposerProps) {
   };
 
   return (
-    <form className="ld-chat-composer" onSubmit={submit} onKeyDown={backOut} {...dropTarget}>
+    <form className="ld-chat-composer" onSubmit={submit} onKeyDown={backOut} {...(attachments ? fileTarget(add) : {})}>
       {editing ? (
         <div className="ld-chat-editing">
           <p>{labels.editing}</p>
