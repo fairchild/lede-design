@@ -38,3 +38,7 @@ export type {
 } from './chat';
 export { ChatMarkdown, parseMarkdown } from './chat-markdown';
 export type { ChatMarkdownProps, MarkdownBlock } from './chat-markdown';
+export { CommandPalette, CommandSearch, CommandButton, commandLabels } from './command-palette';
+export type { CommandPaletteProps, CommandSearchProps, CommandButtonProps, CommandItem, CommandLabels } from './command-palette';
+export { rankItems, fuseRanks } from './search-rank';
+export type { Searchable, Ranked } from './search-rank';

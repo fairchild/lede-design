@@ -804,6 +804,38 @@
       ]
     },
     {
+      "name": "command-palette",
+      "type": "registry:block",
+      "title": "CommandPalette, CommandSearch",
+      "description": "Search over pages, records and commands in one ranked list, as a modal that \u2318K opens or a field in the page. Words match as they're typed, and results from a second search, such as one by meaning on your server, blend in.",
+      "meta": {
+        "stability": "experimental"
+      },
+      "registryDependencies": [
+        "@lede/lede-theme",
+        "@lede/lede-utils",
+        "@lede/theme-provider"
+      ],
+      "dependencies": [
+        "@base-ui/react@^1.9.0"
+      ],
+      "files": [
+        {
+          "path": "registry/lede/blocks/command-palette.tsx",
+          "type": "registry:component",
+          "target": "components/lede/blocks/command-palette.tsx"
+        },
+        {
+          "path": "registry/lede/blocks/search-rank.ts",
+          "type": "registry:component",
+          "target": "components/lede/blocks/search-rank.ts"
+        }
+      ],
+      "categories": [
+        "blocks"
+      ]
+    },
+    {
       "name": "status-list",
       "type": "registry:block",
       "title": "StatusList",

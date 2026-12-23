@@ -154,7 +154,7 @@ export interface Arrival {
 }
 
 /** Routes in `tests/routes.ts` that the spec leaves out: fixture pages follow the blocks they host. */
-export const UNTABLED = new Set(['/fixtures/data-table', '/fixtures/segmented-control', '/fixtures/agent-changes', '/fixtures/list-row', '/fixtures/page-header', '/fixtures/inbox/m6']);
+export const UNTABLED = new Set(['/fixtures/data-table', '/fixtures/segmented-control', '/fixtures/agent-changes', '/fixtures/command-palette', '/fixtures/list-row', '/fixtures/page-header', '/fixtures/inbox/m6']);
 
 /** Gets an onboarding draft to `step` (1 Preferences, 2 Review, 3 Done), using the pointer: the arrival is the test. */
 const onboardTo = (step: 1 | 2 | 3) => async (page: Page) => {
@@ -210,6 +210,12 @@ export const ARRIVALS: Arrival[] = [
     via: { from: '/blocks/chat', link: link('Open the full demo', main), back: link('Open the full demo', main) },
     tabs: [{ role: 'region', name: 'Conversation' }],
     shiftTab: link('Chat', main),
+  },
+  {
+    route: '/blocks/command-palette', arrival: h1('Search and commands'),
+    via: { from: '/blocks', link: link('Search and commands guide'), back: link('Search and commands guide') },
+    shiftTab: link('Blocks', main),
+    escape: { url: /\/blocks$/, target: link('Search and commands guide') },
   },
   {
     route: '/blocks/data-table#dt-server', arrival: h2('Server mode'),
@@ -417,6 +423,21 @@ export interface Action {
   viewport?: Each<{ width: number; height: number }>;
   pending?: Partial<Record<Part, Each<Pending | undefined>>>;
 }
+
+const PALETTE: Target = { role: 'dialog', name: 'Venue palette' };
+const PALETTE_FIELD: Target = { role: 'combobox', name: 'Venue palette', in: PALETTE };
+const VENUE_FIELD: Target = { role: 'combobox', name: 'Find a venue' };
+const COUNT: Target = { role: 'option', name: /Count one/, in: PALETTE };
+const paletteOpen = async (d: Driver) => {
+  await d.page.goto('/fixtures/command-palette');
+  await d.press(button('Open the palette'));
+  await locate(d.page, PALETTE_FIELD).waitFor();
+};
+const typeAndEnter = async (page: Page, text: string) => {
+  await page.keyboard.type(text);
+  await page.locator('.ld-cmd-item[data-highlighted]').filter({ hasText: /count one/i }).waitFor();
+  await page.keyboard.press('Enter');
+};
 
 const inbox = async ({ page }: Driver) => { await page.goto('/app/inbox'); };
 /** The Inbox fixture, whose Undo renders its restore a moment after the press. */
@@ -1442,6 +1463,32 @@ export const ACTIONS: Action[] = [
     setup: async (d) => { await d.page.goto('/fixtures/page-header'); await d.press(button('Open the detail')); await d.press(button('Delete the venue')); },
     act: (d) => d.press(button('Cancel', { role: 'alertdialog', name: 'Delete Harbor Hall?' })),
     target: button('Delete the venue'),
+  },
+  {
+    screen: 'Everywhere', action: 'CommandPalette opens from its trigger',
+    setup: async ({ page }) => { await page.goto('/fixtures/command-palette'); },
+    act: (d) => d.press(button('Open the palette')),
+    target: PALETTE_FIELD,
+  },
+  {
+    screen: 'Everywhere', action: 'CommandPalette Close',
+    setup: paletteOpen,
+    act: (d) => d.press(button('Close', PALETTE)),
+    target: button('Open the palette'),
+  },
+  {
+    screen: 'Everywhere', action: 'CommandPalette runs a command that moves no focus',
+    setup: paletteOpen,
+    act: (d) => (d.device === 'phone' ? locate(d.page, COUNT).tap() : typeAndEnter(d.page, 'count')),
+    done: ({ page }) => page.getByText('Counted 1', { exact: true }).waitFor(),
+    target: button('Open the palette'),
+  },
+  {
+    screen: 'Everywhere', action: 'CommandSearch runs a command that moves no focus', only: 'desktop',
+    setup: async ({ page }) => { await page.goto('/fixtures/command-palette'); await locate(page, VENUE_FIELD).focus(); },
+    act: ({ page }) => typeAndEnter(page, 'count'),
+    done: ({ page }) => page.getByText('Counted 1', { exact: true }).waitFor(),
+    target: VENUE_FIELD,
   },
   {
     screen: 'Data table', action: 'Layout switch, table to cards', only: 'desktop',

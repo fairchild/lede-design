@@ -180,6 +180,7 @@ const ARGS = {
     ],
     onArchive: () => {},
   },
+  'command-palette': { onInvite: () => {} },
   inbox: {
     initial: [
       { id: 'm1', from: 'Ari Chen', subject: 'Q4 budget', preview: 'Finance needs the revised numbers by Thursday.', date: '9:41 AM', datetime: '2026-11-12T09:41', unread: true, body: ['Finance needs the revised numbers by Thursday.'] },
