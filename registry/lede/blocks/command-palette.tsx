@@ -65,7 +65,7 @@ export function CommandPalette(props: CommandPaletteProps) {
   const results = useCommandResults(props, query);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const popupRef = React.useRef<HTMLDivElement>(null);
-  const openerRef = React.useRef<HTMLElement | null>(null);
+  const openerRef = React.useRef<HTMLElement | null>(undefined);
 
   useCommandShortcut(shortcut, open, () => setOpen(!open));
   useCloseOnHistoryChange(open, () => setOpen(false));
@@ -86,14 +86,16 @@ export function CommandPalette(props: CommandPaletteProps) {
   };
 
   const rememberOpener = (event: React.FocusEvent) => {
-    if (!popupRef.current?.contains(event.relatedTarget)) openerRef.current = event.relatedTarget as HTMLElement | null;
+    if (openerRef.current === undefined) openerRef.current = event.relatedTarget as HTMLElement | null;
   };
 
   const focusOnClose = () => {
+    const opener = openerRef.current;
+    openerRef.current = undefined;
     const focused = document.activeElement;
     const focusMovedOn = focused && focused !== document.body && !popupRef.current?.contains(focused);
     if (focusMovedOn) return false;
-    return openerRef.current?.isConnected ? openerRef.current : true;
+    return opener?.isConnected ? opener : true;
   };
 
   return (

@@ -23,6 +23,8 @@ test.describe('ranking', () => {
     expect(titles(items, 'how do I change the accent color?')).toEqual(['AccentPicker', 'Color']);
     expect(titles(items, 'zebra')).toEqual([]);
     expect(titles(items, 'how to')).toEqual(['Billing']);
+    expect(titles([{ title: 'Demo' }, { title: 'SegmentedControl', keywords: ['tabs'] }], 'I’d like tabs')).toEqual(['SegmentedControl']);
+    expect(titles([{ title: 'Billing plan' }, { title: 'Budget' }], 'plan b zebra')).toEqual(['Billing plan']);
   });
   test('words that match only inside another word don’t count once some words are missing', () => {
     expect(titles([{ title: 'Update' }], 'date picker')).toEqual([]);
@@ -170,6 +172,56 @@ test.describe('the palette', () => {
     await expect(page.getByText('Counted 1', { exact: true })).toBeVisible();
     await expect(field).toHaveValue('');
     await expect(highlighted(page)).toHaveText('Harbor alpha');
+  });
+
+  test('a double Enter on a command leaves it closed', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'A keyboard path.');
+    await page.goto(FIXTURE);
+    await page.getByRole('button', { name: 'Open the palette' }).click();
+    await palette(page).getByRole('combobox').pressSequentially('count');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(60);
+    await page.keyboard.press('Enter');
+    await expect(palette(page)).toHaveCount(0);
+    await expect(page.getByText('Counted 1', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Open the palette' })).toBeFocused();
+  });
+
+  test('focus returns to where it was after Tab has gone round the palette', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'A keyboard path.');
+    await page.goto(FIXTURE);
+    const ask = page.getByRole('button', { name: 'Ask first' });
+    await ask.focus();
+    await page.keyboard.press(`${await mod(page)}+j`);
+    const field = palette(page).getByRole('combobox');
+    await expect(field).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(palette(page).getByRole('button', { name: 'Close' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(field).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(palette(page)).toHaveCount(0);
+    await expect(ask).toBeFocused();
+  });
+
+  test('a second search’s answer comes before items that match only some of the words', async ({ page }) => {
+    await page.goto('/blocks/command-palette');
+    const field = page.getByRole('combobox', { name: 'Search Daybook' });
+    await field.fill('trip plan');
+    await expect(page.locator('.ld-cmd-status')).toHaveText('2 results');
+    await expect(page.getByRole('option').first()).toContainText('Team offsite in March');
+  });
+
+  test('a failure isn’t shown again while the same words are searched again', async ({ page }) => {
+    await page.goto(FIXTURE);
+    await page.getByRole('button', { name: 'Open the palette' }).click();
+    const field = palette(page).getByRole('combobox');
+    const status = palette(page).locator('.ld-cmd-status');
+    await field.fill('gamma');
+    await expect(status).toContainText('failed');
+    await field.fill('gamm');
+    await field.fill('gamma');
+    await expect(status).toHaveText('Searching…');
   });
 
   test('a second search that fails leaves the matches and says so', async ({ page }) => {

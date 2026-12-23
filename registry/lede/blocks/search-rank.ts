@@ -31,7 +31,7 @@ interface Pass { allowSlips: boolean; needsEveryWord: boolean; minimumCloseness:
 const WORD = /[\p{L}\p{N}][\p{L}\p{N}\p{M}]*/gu;
 const LATIN_ACCENTS = /[\u0300-\u036f]/g;
 const FILLER_WORDS = new Set(
-  'a an and are as at be by can could do does for from have how i in is it its me my of on or please should that the there this to use was what when where which who why will with would you your'.split(' '),
+  'a an and are as at be by can could do does for from have how i in is it its me my of on or please should that the there this to use was what when where which who why will with would you your like need want s t d m ll re ve don doesn isn aren won'.split(' '),
 );
 
 const FIELD_WEIGHTS = { title: 1, keywords: 0.8, group: 0.6, description: 0.5 };
@@ -151,7 +151,7 @@ function wordsThatMatter({ words }: FoldedText): string[] {
 }
 
 function rankInPass<T extends Searchable>(items: readonly T[], query: FoldedText, pass: Pass): Array<Ranked<T>> {
-  const typedWords = wordsThatMatter(query);
+  const typedWords = wordsThatMatter(query).filter((word) => pass.needsEveryWord || word.length > 1);
   const ranked: Array<Ranked<T>> = [];
   for (const item of items) {
     const folded = foldItem(item);
@@ -171,13 +171,14 @@ function rankInPass<T extends Searchable>(items: readonly T[], query: FoldedText
 /**
  * The items that match `query`, best first. Filler words, such as “how do I”, are left out. Every other word has to
  * match a whole word, the start of one or part of one. When nothing does, a word of four letters or more also matches
- * with one slip after its first letter, and when that finds nothing either, items that match some of the words do. The
- * title counts most, then keywords, group and description, and items that match equally keep the order they came in.
+ * with one slip after its first letter, and when that finds nothing either, items that match some of the words do,
+ * unless `everyWord` is set. The title counts most, then keywords, group and description, and items that match equally
+ * keep the order they came in.
  */
-export function rankItems<T extends Searchable>(items: readonly T[], query: string): Array<Ranked<T>> {
+export function rankItems<T extends Searchable>(items: readonly T[], query: string, { everyWord = false } = {}): Array<Ranked<T>> {
   const folded = foldText(query);
   if (!folded.words.length) return [];
-  for (const pass of PASSES) {
+  for (const pass of PASSES.filter(({ needsEveryWord }) => needsEveryWord || !everyWord)) {
     const ranked = rankInPass(items, folded, pass);
     if (ranked.length) return ranked;
   }

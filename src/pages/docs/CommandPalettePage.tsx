@@ -64,7 +64,7 @@ export function CommandPalettePage() {
       <section aria-labelledby="cmd-rank" className="docs-section">
         <h2 id="cmd-rank" className="text-title-3">How results are ordered</h2>
         <ul className="docs-intro">
-          <li><strong>Words</strong> match <code>items</code> on every letter. Each word of the query has to match: a whole word counts most, then the start of one, then part of one. Filler words in English, such as “how do I”, are left out. When nothing matches, a word of four letters or more with one typing slip after its first letter does, and then items that match some of the words do. The title counts most, then <code>keywords</code>, <code>group</code> and <code>description</code>.</li>
+          <li><strong>Words</strong> match <code>items</code> on every letter. Each word of the query has to match: a whole word counts most, then the start of one, then part of one. Filler words in English, such as “how do I”, are left out. When nothing matches, a word of four letters or more with one typing slip after its first letter does, and then items that match some of the words do, unless the second search found something. The title counts most, then <code>keywords</code>, <code>group</code> and <code>description</code>.</li>
           <li><strong>The second search</strong> runs once typing pauses, and returns its own order. Search by meaning, full text on a server or both fit here.</li>
           <li><strong>The blend</strong> uses each result’s place in the two lists, so their scores don’t have to compare. A result in both rises above one that a single list puts first.</li>
           <li><strong>The highlighted result stays put</strong> when the second search answers, so Enter opens what was highlighted as it was pressed.</li>

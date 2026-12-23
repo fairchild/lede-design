@@ -60,6 +60,7 @@ function useSecondSearch(query: string, { search, searchDelay = 150 }: CommandSo
     return () => {
       clearTimeout(timer);
       abort.abort();
+      setAnswer(null);
     };
   }, [query, isWanted, searchDelay]);
 
@@ -86,9 +87,9 @@ function keepInPlace(ids: string[], highlighted: HighlightedPlace | null): strin
   return [...others.slice(0, highlighted.index), highlighted.id, ...others.slice(highlighted.index)];
 }
 
-function blendedRows(items: readonly CommandItem[], query: string, answer: SecondAnswer | null): CommandRow[] {
-  const matches = rankItems(items, query);
+function blendedRows(items: readonly CommandItem[], query: string, answer: SecondAnswer | null, searching: boolean): CommandRow[] {
   const found = answer?.items ?? [];
+  const matches = rankItems(items, query, { everyWord: searching || found.length > 0 });
   const rows = new Map<string, CommandRow>(found.map((item) => [item.id, { ...item, ranges: rankItems([item], query)[0]?.ranges ?? [] }]));
   for (const own of items) if (rows.has(own.id)) rows.set(own.id, { ...own, ranges: rows.get(own.id)!.ranges });
   for (const { item, ranges } of matches) rows.set(item.id, { ...item, ranges });
@@ -100,7 +101,7 @@ export function useCommandResults(source: CommandSource, typed: string) {
   const { items, limit = 20, fallback } = source;
   const query = typed.trim();
   const { answer, searching, highlight } = useSecondSearch(query, source);
-  const rows = React.useMemo(() => (query ? blendedRows(items, query, answer).slice(0, limit) : []), [items, query, answer, limit]);
+  const rows = React.useMemo(() => (query ? blendedRows(items, query, answer, searching).slice(0, limit) : []), [items, query, answer, searching, limit]);
   const groups = React.useMemo(() => {
     if (!query) return suggestedGroups(items);
     if (rows.length) return [{ items: rows }];
