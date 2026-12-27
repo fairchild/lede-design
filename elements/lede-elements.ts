@@ -298,6 +298,8 @@ class Menu extends LedeElement {
   private menu = el('div', { class: 'ld-menu', id: uid('menu'), role: 'menu', popover: 'auto', tabindex: -1 });
   private typed = '';
   private typing = 0;
+  /** Where the trigger was when the menu was placed beside it. */
+  private placedBy?: DOMRect;
 
   protected render(kids: ChildNode[]) {
     this.trigger.setAttribute('aria-controls', this.menu.id);
@@ -330,6 +332,7 @@ class Menu extends LedeElement {
     this.trigger.focus({ preventScroll: true });
     this.menu.showPopover();
     const box = this.trigger.getBoundingClientRect();
+    this.placedBy = box;
     const { offsetWidth: width, offsetHeight: height } = this.menu;
     const gap = 6;
     const page = document.documentElement;
@@ -388,9 +391,14 @@ class Menu extends LedeElement {
       menu.hidePopover();
       trigger.focus({ preventScroll: true });
     }, { capture: true, signal });
-    // It's placed once, when it opens, so it closes when what it points at moves.
-    const close = (event: Event) => { if (!(event.target instanceof Node && menu.contains(event.target)) && menu.matches(':popover-open')) menu.hidePopover(); };
-    addEventListener('scroll', close, { capture: true, passive: true, signal });
+    // It's placed once, when it opens, so it closes when what it points at moves. Safari reports the scroll that brought
+    // the trigger into view after the menu has opened, and by then the trigger is still where the menu was placed.
+    const close = () => { if (menu.matches(':popover-open')) menu.hidePopover(); };
+    const scrolled = () => {
+      const { left, top } = trigger.getBoundingClientRect();
+      if (left !== this.placedBy?.left || top !== this.placedBy.top) close();
+    };
+    addEventListener('scroll', scrolled, { capture: true, passive: true, signal });
     addEventListener('resize', close, { signal });
     return () => { end.abort(); clearTimeout(this.typing); };
   }
