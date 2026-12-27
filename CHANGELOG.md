@@ -93,6 +93,9 @@
   has the contrast its text needs, “This reply failed.” leaves once a retry succeeds, Stop no longer sends a draft, and
   taking a file off keeps focus in the composer.
 - **Chat's Copy says “Copied” only when it copied**, where it said so even when the browser refused.
+- **Corners are round on pages with no build step.** `lede.css` in 0.9.0 and 0.10.0 had three closing braces too many,
+  so a browser dropped the rule after them, the one that sets `--radius-xl` to `--radius-xs`, and buttons, fields and
+  cards had square corners. Apps that install Lede from the registry weren't affected.
 
 ## 0.10.0
 
