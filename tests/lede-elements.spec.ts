@@ -428,6 +428,21 @@ test('an inline handler runs once, plain disclosures keep their line, and a menu
   expect(Math.round(gap)).toBe(24);
 });
 
+test('a menu stays open through a scroll that leaves its trigger in place, and closes when the trigger moves', async ({ page }) => {
+  await open(page, shell('<ld-page heading="Menu"><ld-menu label="Page actions"><button>Print</button></ld-menu><p style="height: 200vh">Long</p></ld-page>'));
+  const trigger = page.getByRole('button', { name: 'Page actions' });
+  const menu = page.getByRole('menu');
+  await trigger.press('Enter');
+  // Safari's late report of the scroll that brought the trigger into view.
+  await page.evaluate(() => document.dispatchEvent(new Event('scroll')));
+  await rest(page);
+  await expect(menu).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Print' })).toBeFocused();
+  await page.evaluate(() => window.scrollBy(0, 40));
+  await expect(menu).toBeHidden();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+});
+
 test('the page takes the reader’s theme and contrast, and then the one a viewer sets', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await open(page, shell('<ld-page heading="Theme"></ld-page>'));
