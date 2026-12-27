@@ -76,6 +76,25 @@ test('the page example with copied markup passes axe in every theme and look', a
   expect(errors).toEqual([]);
 });
 
+test('lede.css reaches the browser whole, so corners are rounded', async ({ page }) => {
+  // One closing brace too many and a browser drops the rule after it, with no error anywhere.
+  for (const file of ['lede.css', ...LOOKS.map((look) => `lede-${look}.css`)]) {
+    const css = readFileSync(`public/r/${file}`, 'utf8').replace(/\/\*[\s\S]*?\*\/|"[^"\n]*"|'[^'\n]*'/g, '');
+    let depth = 0;
+    for (const [brace] of css.matchAll(/[{}]/g)) {
+      depth += brace === '{' ? 1 : -1;
+      if (depth < 0) break;
+    }
+    expect(depth, `${file}: every brace has its pair`).toBe(0);
+  }
+  await open(page, HTML[0].replace('<!-- Lede components here: copy each one\'s HTML from this file. -->', markup('Button') + markup('TextField')));
+  const chain = await page.locator('.ld-theme').first().evaluate((el) => ['xl', 'lg', 'md', 'sm', 'xs'].filter((step) => !getComputedStyle(el).getPropertyValue(`--radius-${step}`)));
+  expect(chain, 'steps of the radius chain with no value').toEqual([]);
+  for (const part of ['.ld-btn', '.ld-field-input']) {
+    expect(await page.locator(part).first().evaluate((el) => parseFloat(getComputedStyle(el).borderTopLeftRadius)), part).toBeGreaterThan(0);
+  }
+});
+
 test('the live-components example mounts Lede and works', async ({ page }) => {
   const live = HTML.find((code) => code.includes('ReactDOM.createRoot'));
   expect(live, 'html.md has a live example').toBeTruthy();
