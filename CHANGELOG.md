@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.11.0
+
+Custom elements for pages with no build step, search with a ⌘K palette, Select, RadioGroup, Dialog, Notice and toasts,
+Next.js support, agent plans and questions, a filter bar, a sign-in screen, a trend chart, and an upgrade command that
+keeps your edits. Chat is steadier, and corners are round again on pages with no build step. The registry for this
+release is `https://lede.cloudcompute.com/r/v0.11.0/{name}.json`.
 
 ### Upgrading
 
