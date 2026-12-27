@@ -234,6 +234,20 @@
 .ld-field-hint { margin: 0; font-size: var(--text-footnote-size); line-height: var(--text-footnote-line-height); color: var(--muted-foreground); }
 .ld-field[data-invalid] .ld-field-hint { color: var(--destructive); }
 
+/* Select — a native `<select>` drawn as a field, with its arrow over the end */
+.ld-select-box { position: relative; display: grid; }
+.ld-select-input { padding-inline-end: calc(var(--space-3) + var(--size-icon-inline) + var(--space-2)); text-overflow: ellipsis; cursor: pointer; }
+/* A chosen option too long for its line wraps where the browser can, so large text is never cut. */
+.ld-field .ld-select-input { height: auto; padding-block: var(--space-1_5); white-space: normal; }
+.ld-select-input:disabled { cursor: default; opacity: 1; }
+.ld-select-input :is(option, optgroup) { background: var(--popover); color: var(--popover-foreground); }
+.ld-select-arrow { position: absolute; inset-block: 0; inset-inline-end: var(--space-3); margin-block: auto; width: var(--size-icon-inline); height: var(--size-icon-inline); color: var(--muted-foreground); pointer-events: none; }
+@media (width < 20em) {
+  .ld-field .ld-select-input { padding-inline: var(--space-2) calc(var(--size-icon-inline) + var(--space-2)); }
+  .ld-select-arrow { inset-inline-end: var(--space-1); }
+}
+.ld-select-input:disabled ~ .ld-select-arrow { color: var(--foreground-disabled); }
+
 /* SearchField: the glass sits in the field's start inset and the clear button fills its end, as tall as the field. */
 .ld-search-box { position: relative; display: flex; align-items: center; }
 .ld-search-icon {
@@ -493,6 +507,66 @@
 .ld-dialog-actions { display: flex; flex-wrap: wrap-reverse; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-5); }
 .ld-dialog-actions > .ld-btn { flex: 1 1 auto; }
 
+/* Dialog — Base UI Dialog on AlertDialog's box: a head and actions that stay, and a body that scrolls between them. On
+   a narrow window it's a sheet that rises from the bottom edge. */
+.ld-sheet-viewport { overflow: hidden; }
+.ld-sheet { display: flex; flex-direction: column; max-width: var(--layout-sheet-max-width); max-height: calc(100dvh - 2 * var(--space-4)); padding: 0; overflow: hidden; }
+.ld-sheet-head { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-2); padding: var(--space-4) var(--space-5) var(--space-3); }
+.ld-sheet-head > .ld-dialog-title:focus { outline: 0; }
+.ld-sheet-head > .ld-dialog-description { grid-column: 1 / -1; margin-top: 0; }
+.ld-sheet-close { margin-inline-end: calc(-1 * var(--space-2)); color: var(--muted-foreground); }
+.ld-sheet-body { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.ld-sheet-body:focus-visible { outline: var(--stroke-ring) solid var(--ring); outline-offset: calc(-1 * var(--stroke-ring)); }
+/* The inset sits inside the scroll box, so a field's focus ring has room and isn't clipped. */
+.ld-sheet-content { padding: var(--space-1) var(--space-5) var(--space-5); font-size: var(--text-body-size); line-height: var(--text-body-line-height); }
+.ld-sheet-actions { flex: none; margin-top: 0; padding: var(--space-3) var(--space-5) var(--space-5); }
+.ld-sheet-body + .ld-sheet-actions { border-top: 1px solid var(--border); }
+@media (width >= 40em) { .ld-sheet-actions > .ld-btn { flex: 0 1 auto; } }
+@media (width < 40em) {
+  .ld-sheet-viewport { place-items: end center; padding: 0; }
+  .ld-sheet {
+    max-width: none; max-height: calc(100dvh - var(--space-8)); border-end-start-radius: 0; border-end-end-radius: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .ld-sheet[data-starting-style], .ld-sheet[data-ending-style] { transform: translateY(var(--space-8)); }
+}
+
+/* Notice — one line in the page about what happened, with an action */
+.ld-notice {
+  display: flex; align-items: center; gap: var(--space-2); box-sizing: border-box; min-height: var(--size-hit-min); padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
+  border-radius: var(--radius-md); background: var(--card); box-shadow: var(--edge-surface); color: var(--card-foreground); font-family: var(--font-sans); font-size: var(--text-subheadline-size); line-height: var(--text-subheadline-line-height);
+}
+.ld-notice-text { flex: 1 1 auto; min-width: 0; padding-block: var(--space-1); overflow-wrap: break-word; }
+/* With enlarged text on a narrow window the buttons take a line of their own under the text. */
+@media (width < 20em) {
+  .ld-notice { flex-wrap: wrap; }
+  .ld-notice-text { flex-basis: calc(100% - var(--size-status-dot) - var(--space-2)); }
+}
+.ld-notice .ld-btn-plain { color: var(--ld-primary-on-tint); }
+.ld-notice .ld-notice-dismiss { color: var(--muted-foreground); }
+
+/* Toast — Base UI Toast: notices over the page, the newest nearest the edge they come in from */
+.ld-toasts {
+  position: fixed; z-index: var(--z-toast); inset-block-start: max(var(--space-4), env(safe-area-inset-top)); inset-inline: var(--space-4);
+  display: flex; flex-direction: column; gap: var(--space-2); margin-inline: auto; max-width: var(--layout-dialog-max-width); outline: 0; pointer-events: none;
+}
+.ld-toast {
+  background: var(--popover); color: var(--popover-foreground); box-shadow: 0 0 0 0.5px var(--glass-stroke), var(--shadow-float); pointer-events: auto; touch-action: pan-y;
+  transform: translateX(var(--toast-swipe-movement-x, 0)); transition: transform var(--ld-dur) var(--ld-spring), opacity var(--ld-dur) var(--ld-ease);
+}
+.ld-toast:focus-visible { outline: var(--stroke-ring) solid var(--ring); outline-offset: var(--stroke-ring-offset); }
+.ld-toast[data-limited] { display: none; }
+.ld-toast[data-swiping] { transition: none; }
+.ld-toast[data-starting-style], .ld-toast[data-ending-style] { opacity: 0; transform: translateY(calc(-1 * var(--space-4))); }
+.ld-toast[data-ending-style][data-swipe-direction] { transform: translateX(var(--toast-swipe-movement-x, 0)); }
+@media (width >= 56.25em) {
+  .ld-toasts { inset-block: auto var(--space-6); inset-inline: auto var(--space-6); flex-direction: column-reverse; width: var(--layout-dialog-max-width); }
+  .ld-toast[data-starting-style], .ld-toast[data-ending-style]:not([data-swipe-direction]) { transform: translateY(var(--space-4)); }
+}
+@container style(--ld-contrast: high) {
+  [data-theme$="-hc"] .ld-notice, [data-theme$="-hc"] .ld-toast { box-shadow: inset 0 0 0 1px var(--input); }
+}
+
 /* Menu — Base UI Menu (ListRow ••• actions) */
 .ld-menu-positioner { z-index: var(--z-menu); outline: 0; }
 .ld-menu {
@@ -683,6 +757,31 @@
   .ld-checkbox-input:checked + .ld-checkbox-box, .ld-checkbox-input:indeterminate + .ld-checkbox-box { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
 }
 
+/* RadioGroup — a native `<fieldset>` of radios, each drawn as a circle on Checkbox's hit area. The circles line up with
+   the legend, and each sits on the first line of its label. */
+.ld-radios { min-width: 0; margin: 0; padding: 0; border: 0; gap: 0; }
+.ld-radios > legend { padding: 0; }
+.ld-field.ld-radios > .ld-field-hint { padding: 0; }
+.ld-radio-field { align-items: flex-start; margin-inline-start: calc((var(--size-icon) - var(--ld-table-hit)) / 2); }
+.ld-radio-field > .ld-checkbox-label { padding-block: max(0px, calc((var(--ld-table-hit) - var(--text-body-line-height)) / 2)); }
+.ld-radio-field:has(:disabled) { color: var(--foreground-disabled); }
+.ld-radio-hint { display: block; font-size: var(--text-footnote-size); line-height: var(--text-footnote-line-height); color: var(--muted-foreground); }
+.ld-radio-field:has(:disabled) .ld-radio-hint { color: inherit; }
+.ld-radio-input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.ld-radio-box {
+  display: grid; place-items: center; width: var(--size-icon); height: var(--size-icon); box-sizing: border-box;
+  border: var(--stroke-control) solid var(--muted-foreground); border-radius: 999px; background: var(--card); color: var(--primary-foreground);
+  transition: background-color var(--ld-dur-quick) var(--ld-ease), border-color var(--ld-dur-quick) var(--ld-ease);
+}
+.ld-radios[data-invalid] .ld-radio-box { border-color: var(--destructive); }
+.ld-radio-input:checked + .ld-radio-box { background: var(--primary); border-color: var(--primary); }
+.ld-radio-input:checked + .ld-radio-box::after { content: ""; width: var(--size-status-dot); height: var(--size-status-dot); border-radius: 999px; background: currentColor; }
+.ld-radio-input:focus-visible + .ld-radio-box { outline: var(--stroke-ring) solid var(--ring); outline-offset: var(--stroke-ring-offset); }
+@container style(--ld-contrast: high) {
+  [data-theme$="-hc"] .ld-radio-box { border-width: var(--stroke-ring); border-color: var(--foreground); }
+}
+.ld-radio-input:disabled + .ld-radio-box { background: var(--fill-control); border-color: var(--foreground-disabled); color: var(--foreground-disabled); }
+
 /* Table — a real `<table>`: sticky header, fixed layout, tokens for every size.
    While the table fits, its box clips but doesn't scroll, so the header sticks to the page (or whatever scrolls the
    page). Only a table wider than its box gets its own scroll box (`[data-overflow]`): it scrolls sideways, and down
@@ -832,7 +931,7 @@
 @media (forced-colors: active) {
   .ld-glass, [data-glass] .ld-glass { background: Canvas; -webkit-backdrop-filter: none; backdrop-filter: none; }
   .ld-glass { border: 1px solid CanvasText; }
-  .ld-card, .ld-list-body, .ld-disc:not(.ld-disc-plain), .ld-menu, .ld-table-scroll, .ld-code-pre, .ld-dialog { border: 1px solid CanvasText; }
+  .ld-card, .ld-list-body, .ld-disc:not(.ld-disc-plain), .ld-menu, .ld-table-scroll, .ld-code-pre, .ld-dialog, .ld-notice { border: 1px solid CanvasText; }
   .ld-bar-sep { background: CanvasText; }
   .ld-avatar { outline: 1px solid CanvasText; outline-offset: -1px; }
   .ld-skel { background: GrayText; }
@@ -894,6 +993,12 @@
 
   .ld-checkbox-input:focus-visible + .ld-checkbox-box { outline-color: Highlight; }
   .ld-checkbox-input:is(:disabled, [aria-disabled="true"]) + .ld-checkbox-box { border-color: GrayText; }
+  .ld-radio-field:has(:disabled) { color: GrayText; }
+  .ld-radio-box { border-color: CanvasText; }
+  .ld-radio-input:checked + .ld-radio-box { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
+  .ld-radio-input:focus-visible + .ld-radio-box { outline-color: Highlight; }
+  .ld-radio-input:disabled + .ld-radio-box { border-color: GrayText; }
+  .ld-radio-input:checked:disabled + .ld-radio-box { background: GrayText; color: Canvas; }
   .ld-checkbox-input:is(:checked, :indeterminate):is(:disabled, [aria-disabled="true"]) + .ld-checkbox-box { background: GrayText; color: Canvas; }
 
   .ld-table-row[data-selected] > :first-child { border-inline-start: var(--stroke-marker) solid Highlight; padding-inline-start: calc(var(--space-4) - var(--stroke-marker)); }

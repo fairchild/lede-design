@@ -1,3 +1,5 @@
+'use client';
+
 import * as React from 'react';
 import { PageHeader } from '../blocks/page-header';
 import { SummaryCard, type SummaryCardProps } from '../blocks/summary-card';

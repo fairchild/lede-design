@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { withAppearance } from './appearance';
 import AxeBuilder from '@axe-core/playwright';
-import { allWorkItems, applyView, bigWorkItems, createWorkServer } from '../src/data/work-items';
+import { allWorkItems, applyView, bigWorkItems, createWorkServer, WORK_PAGE_SIZE } from '../src/data/work-items';
 
 const DEFAULT_SORT = { sort: [{ columnId: 'due', direction: 'ascending' as const }] };
 const ALWAYS = 'WI-1025';
@@ -10,8 +10,8 @@ const ONCE = 'WI-1026';
 const ONCE_TITLE = 'Send the September freelancer invoices';
 const ROW_1 = applyView(allWorkItems, DEFAULT_SORT)[0].id;
 const ROW_3 = applyView(allWorkItems, DEFAULT_SORT)[2].id;
-const LOCKED = applyView(allWorkItems, DEFAULT_SORT).slice(0, 50).find((w) => w.locked)!.id;
-const PLAIN = applyView(allWorkItems, DEFAULT_SORT).slice(0, 50).find((w) => !w.locked && !w.archiveFails)!.id;
+const LOCKED = applyView(allWorkItems, DEFAULT_SORT).slice(0, WORK_PAGE_SIZE).find((w) => w.locked)!.id;
+const PLAIN = applyView(allWorkItems, DEFAULT_SORT).slice(0, WORK_PAGE_SIZE).find((w) => !w.locked && !w.archiveFails)!.id;
 
 const row = (page: Page, id: string) => page.locator(`[data-row-id="${id}"]`);
 const alert = (page: Page) => page.getByRole('alert');
@@ -247,8 +247,9 @@ test('tabbing up the page under the message keeps focus in sight', async ({ page
   await bar(page).getByRole('button', { name: 'Archive' }).click();
   await expect(alert(page)).toBeVisible();
   const card = (await message(page).boundingBox())!;
-  await row(page, applyView(allWorkItems, DEFAULT_SORT)[34].id).getByRole('checkbox').focus();
-  for (let i = 0; i < 24; i++) {
+  // From the page's last row, up through the rows the message could cover.
+  await row(page, applyView(allWorkItems, DEFAULT_SORT)[WORK_PAGE_SIZE - 1].id).getByRole('checkbox').focus();
+  for (let i = 0; i < 20; i++) {
     await page.keyboard.press('Shift+Tab');
     const bottom = await page.evaluate(() => document.activeElement!.getBoundingClientRect().bottom);
     expect(bottom).toBeGreaterThan(card.y + card.height);

@@ -8,3 +8,5 @@ export { OnboardingFlow } from './onboarding';
 export type { OnboardingFlowProps, OnboardingData } from './onboarding';
 export { ProfileFlow } from './profile';
 export type { ProfileFlowProps, Profile } from './profile';
+export { SignInFlow } from './sign-in';
+export type { SignInFlowProps, SignInProvider } from './sign-in';

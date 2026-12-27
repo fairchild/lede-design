@@ -243,6 +243,16 @@ const GROUPS: Group[] = [
         ],
       },
       {
+        title: 'Custom elements where React is too much',
+        summary: <>A page with no build step gets everyday controls as custom elements, such as <code>{'<ld-switch>'}</code>, in <code>lede-elements.js</code>. DataTable, Chat, CommandPalette and the flows stay React only.</>,
+        why: <>A Claude artifact is often one page with a list, a few switches and a question before a delete. The elements do that in about {'20\u00a0KB'} beside the stylesheet, where React and <code>lede.js</code> take about {'800\u00a0KB'}, and one line of HTML makes each control. They render into the page itself, with no shadow root, so Lede’s stylesheet, a page’s own script and a form all reach the native input inside.</>,
+        cost: <>The nine controls exist twice, so a change to one of those components changes its element too. The elements are experimental, and take <code>heading</code> where React takes <code>title</code>, because HTML’s <code>title</code> is a tooltip.</>,
+        heldBy: [
+          <><Path to="tests/lede-elements.spec.ts" /> puts each element beside its React component in every theme and expects the same sizes, places, colors and accessibility tree. It also runs axe over the guide’s page in every theme and look, and drives each element by keyboard.</>,
+          <>The guide, <Path to="scripts/design-system/artifacts.md" />, is what that test opens, so an example that stops working fails.</>,
+        ],
+      },
+      {
         title: 'Generated screens draw with Lede',
         summary: <>The <code>json-render</code> item lets a model’s reply be a Lede screen: a catalog of components for its prompt, a registry that draws each one and <code>SpecView</code>.</>,
         why: <>A catalog, a registry and the components they draw only work when they agree. Shipped as one item, they change with each release, and an app’s own files import them from <code>@/components/lede/</code> like any other item.</>,
@@ -258,6 +268,16 @@ const GROUPS: Group[] = [
   {
     id: 'footprint', title: 'Footprint',
     decisions: [
+      {
+        title: 'Runs on a server and in the browser',
+        summary: <>Lede renders in Next.js as well as in a browser-only app. A file that runs in the browser says so with <code>'use client'</code>, and <code>ThemeScript</code> sets the theme before the first paint.</>,
+        why: 'A server can’t see whether the person’s system is dark. Without a script the page would start light and turn dark once React runs.',
+        cost: <>The script is inline, so a strict Content Security Policy has to pass its <code>nonce</code>. A server component can’t read a part such as <code>Table.Root</code>, so those go in a client file.</>,
+        heldBy: [
+          <><Path to="scripts/check-registry.mjs" /> fails a registry file that calls a hook, sets an event handler or builds on Base UI without <code>'use client'</code> on its first line.</>,
+          <><Path to="integrations/next/tests/next.spec.ts" /> loads a built Next app with its scripts held back, in a light, dark and high contrast system, and fails on a wrong theme or any console error.</>,
+        ],
+      },
       {
         title: 'Few dependencies',
         summary: `The registry installs ${PACKAGES.length} packages besides React, and every component arrives as source in your project.`,

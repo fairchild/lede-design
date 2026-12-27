@@ -3,10 +3,11 @@ import { useLocation } from 'react-router';
 import { AppShell } from '@lede/blocks/app-shell';
 import { DataTable } from '@lede/blocks/data-table';
 import { defineColumns } from '@lede/blocks/use-data-table';
+import { TrendChart } from '@lede/blocks/trend-chart';
 import { PageHeader } from '@lede/blocks/page-header';
 import { SummaryCard } from '@lede/blocks/summary-card';
 import { ListGroup, ListRow } from '@lede/list';
-import { PROJECT_TONE, WORKSPACE_ACTIVITY, WORKSPACE_PEOPLE, WORKSPACE_PROJECTS, WORKSPACE_STATS, WORKSPACE_SUMMARY, type Project } from '@/data/workspace';
+import { PROJECT_TONE, WORKSPACE_ACTIVITY, WORKSPACE_FINISHED, WORKSPACE_FINISHED_SUMMARY, WORKSPACE_PEOPLE, WORKSPACE_PROJECTS, WORKSPACE_STATS, WORKSPACE_SUMMARY, type Project } from '@/data/workspace';
 import { IconBook, IconClock, IconPeople, IconTable } from '@/icons';
 import { RouterLink } from '@/router-link';
 import { Status } from '@/work-columns';
@@ -52,6 +53,7 @@ export function SidebarExample() {
       <ul className="ld-summary-grid">
         {WORKSPACE_STATS.map((stat) => <li key={stat.title}><SummaryCard headingLevel={2} {...stat} /></li>)}
       </ul>
+      <TrendChart headingLevel={2} title="Projects finished each week" summary={WORKSPACE_FINISHED_SUMMARY} kind="columns" points={WORKSPACE_FINISHED} columns={{ label: 'Week of', value: 'Projects' }} className="docs-trend" />
       <section id="projects" tabIndex={-1} aria-labelledby="projects-title" className="docs-section docs-anchor">
         <h2 id="projects-title" className="text-title-3">Projects</h2>
         <DataTable aria-labelledby="projects-title" noun={NOUN} locale="en-US" columns={projectColumns} rows={WORKSPACE_PROJECTS} getRowId={(p) => p.name} rowHeader="name" narrow="cards" />

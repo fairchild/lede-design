@@ -2,7 +2,11 @@ import { test, expect, type Page, type Locator } from '@playwright/test';
 import { withAppearance, type Prefs } from './appearance';
 import AxeBuilder from '@axe-core/playwright';
 import { listen, spoken } from './spoken';
-import { allWorkItems, dueDate } from '../src/data/work-items';
+import { allWorkItems, dueDate, WORK_PAGE_SIZE as WP } from '../src/data/work-items';
+
+/** Daybook's Work list: its last page, and the rows on it. */
+const WLAST = Math.ceil(allWorkItems.length / WP);
+const WLASTROWS = allWorkItems.length - (WLAST - 1) * WP;
 
 const DOCS = '/blocks/data-table';
 const MODES = [
@@ -532,7 +536,7 @@ test.describe('DataTable', () => {
   test('sticky header: sticks to the page while the table fits; focus moving up is never hidden under it', async ({ page }) => {
     await open(page, '/app/work');
     const table = page.getByRole('table', { name: 'Work items' });
-    await expect(table.locator('tbody tr')).toHaveCount(50);
+    await expect(table.locator('tbody tr')).toHaveCount(WP);
     // The table fits, so its box is not a scroll container or a region: the page scrolls, and the header sticks to it.
     await expect(page.getByRole('region', { name: 'Work items' })).toHaveCount(0);
     await page.evaluate(() => window.scrollTo(0, 1200));
@@ -562,21 +566,21 @@ test.describe('DataTable', () => {
   test('server mode, pages: next and previous, ends stay focusable but inert', async ({ page }) => {
     await open(page, '/app/work');
     const table = page.getByRole('table', { name: 'Work items' });
-    await expect(table.locator('tbody tr')).toHaveCount(50);
+    await expect(table.locator('tbody tr')).toHaveCount(WP);
     const pager = page.getByRole('navigation', { name: 'Pages of work items' });
     await expect(pager.getByRole('button', { name: 'Previous' })).toHaveAttribute('aria-disabled', 'true');
     const firstPage = await rowHeaders(table);
     await pager.getByRole('button', { name: 'Next' }).click();
-    await expect(pager.getByText('Page 2 of 7')).toBeVisible();
+    await expect(pager.getByText(`Page 2 of ${WLAST}`)).toBeVisible();
     await expect.poll(async () => (await rowHeaders(table))[0]).not.toBe(firstPage[0]);
     await pager.getByRole('button', { name: 'Previous' }).click();
-    await expect(pager.getByText('Page 1 of 7')).toBeVisible();
+    await expect(pager.getByText(`Page 1 of ${WLAST}`)).toBeVisible();
     await expect(page.locator('.ld-dt-summary')).toBeFocused(); // the new page, from its summary line
-    await expect(page.locator('.ld-dt-summary')).toHaveText('Page 1 of 7 · 50 of 310 work items');
+    await expect(page.locator('.ld-dt-summary')).toHaveText(`Page 1 of ${WLAST} · ${WP} of 310 work items`);
     expect(await rowHeaders(table)).toEqual(firstPage); // from the cache
     await pager.getByRole('button', { name: 'Previous' }).focus();
     await page.keyboard.press('Enter');
-    await expect(pager.getByText('Page 1 of 7')).toBeVisible();
+    await expect(pager.getByText(`Page 1 of ${WLAST}`)).toBeVisible();
     await expect(pager.getByRole('button', { name: 'Previous' })).toBeFocused(); // at the first page it does nothing
   });
 
@@ -596,18 +600,18 @@ test.describe('DataTable', () => {
     await open(page, '/app/work');
     const table = page.getByRole('table', { name: 'Work items' });
     const pager = page.getByRole('navigation', { name: 'Pages of work items' });
-    await expect(pager.getByText('Page 1 of 7')).toBeVisible();
-    for (let i = 2; i <= 7; i++) {
+    await expect(pager.getByText(`Page 1 of ${WLAST}`)).toBeVisible();
+    for (let i = 2; i <= WLAST; i++) {
       await pager.getByRole('button', { name: 'Next' }).click();
-      await expect(pager.getByText(`Page ${i} of 7`)).toBeVisible();
+      await expect(pager.getByText(`Page ${i} of ${WLAST}`)).toBeVisible();
       await expect(table).not.toHaveAttribute('aria-busy');
     }
     await table.getByRole('checkbox', { name: 'Select all work items on this page' }).click();
     await page.getByRole('toolbar', { name: /selected/ }).getByRole('button', { name: 'Archive' }).click();
     // The takeaway first: what was archived, and that locked items were kept.
     await expect(page.getByRole('status').filter({ hasText: /^Archived \d+ work items?\./ })).toBeVisible();
-    // Locked items stay, so page 7 may keep a few rows; if it empties, the table steps back to page 6.
-    await expect(pager.getByText(/Page (6 of 6|7 of 7)/)).toBeVisible();
+    // Locked items stay, so the last page may keep a few rows; if it empties, the table steps back a page.
+    await expect(pager.getByText(new RegExp(`Page (${WLAST - 1} of ${WLAST - 1}|${WLAST} of ${WLAST})`))).toBeVisible();
     await expect(table.locator('tbody tr').first()).toBeVisible();
   });
 
@@ -615,13 +619,13 @@ test.describe('DataTable', () => {
     await open(page, '/app/work');
     const table = page.getByRole('table', { name: 'Work items' });
     const pager = page.getByRole('navigation', { name: 'Pages of work items' });
-    await expect(table.locator('tbody tr')).toHaveCount(50);
+    await expect(table.locator('tbody tr')).toHaveCount(WP);
     await expect(pager.getByText('Page 1 of 2')).toBeVisible(); // {atLeast: 100} so far
     await table.getByRole('button', { name: 'Title' }).click(); // cancels the Due count
     await expect(table.getByRole('columnheader', { name: 'Title' })).toHaveAttribute('aria-sort', 'ascending');
     await table.getByRole('button', { name: 'Due' }).click(); // back to Due, ascending: cached rows
     await expect(table.getByRole('columnheader', { name: 'Due' })).toHaveAttribute('aria-sort', 'ascending');
-    await expect(pager.getByText('Page 1 of 7')).toBeVisible();
+    await expect(pager.getByText(`Page 1 of ${WLAST}`)).toBeVisible();
   });
 
   test('truncated text: the full text shows on hover, also in rows covered by their link', async ({ page }) => {
@@ -653,7 +657,7 @@ test.describe('DataTable', () => {
 
     await page.goto('/app/work');
     const table = page.getByRole('table', { name: 'Work items' });
-    await expect(table.locator('tbody tr')).toHaveCount(50);
+    await expect(table.locator('tbody tr')).toHaveCount(WP);
     const id = (await rowHeaders(table))[2];
     await table.getByRole('link', { name: id, exact: true }).focus();
     await page.setViewportSize({ width: 480, height: 800 });
@@ -1113,7 +1117,7 @@ test('cards on a phone: the work list renders cards with a visible actions butto
   await open(page, '/app/work');
   await expect(page.getByRole('table')).toHaveCount(0);
   const cards = page.getByRole('list', { name: 'Work items' }).getByRole('listitem');
-  await expect(cards).toHaveCount(50);
+  await expect(cards).toHaveCount(WP);
   await expect(cards.first().getByRole('button', { name: /^More actions for WI-\d+$/ })).toBeVisible();
   // The title leads, and the ID still names the row's checkbox: titles repeat, IDs don't.
   await expect(cards.first().locator('.ld-row-title')).not.toHaveText(/^WI-/);
@@ -1123,7 +1127,7 @@ test('cards on a phone: the work list renders cards with a visible actions butto
   await expect(politeAnnouncer(page)).toHaveText('Sorted by ID, descending');
   await expect(cards.first()).toContainText('WI-1310');
   await page.getByRole('checkbox', { name: 'Select all work items on this page' }).check();
-  await expect(page.getByRole('toolbar', { name: '50 work items selected' })).toBeVisible();
+  await expect(page.getByRole('toolbar', { name: `${WP} work items selected` })).toBeVisible();
 });
 
 // Axe on the fixtures the route sweep can't reach: loaded rows with selection, every state, and cards.
@@ -1354,11 +1358,11 @@ test('work page: archiving one row keeps the rest of the selection, and says wha
   test.skip(isMobile, 'Table layout.');
   await open(page, '/app/work');
   const table = page.getByRole('table', { name: 'Work items' });
-  await expect(table.locator('tbody tr')).toHaveCount(50);
+  await expect(table.locator('tbody tr')).toHaveCount(WP);
   const rows = table.locator('tbody tr');
   // Two unlocked rows: find them by their menus.
   const unlocked: number[] = [];
-  for (let i = 0; i < 50 && unlocked.length < 2; i++) {
+  for (let i = 0; i < WP && unlocked.length < 2; i++) {
     const menu = await openRowMenu(page, rows.nth(i).getByRole('button', { name: /^More actions for/ }));
     const locked = (await menu.getByRole('menuitem', { name: /Archive/ }).getAttribute('aria-disabled')) === 'true';
     await closeMenu(page);
@@ -1381,8 +1385,8 @@ test('work page: archiving one row from "Select all" keeps every remaining row s
   test.skip(isMobile, 'Table layout.');
   await open(page, '/app/work');
   const table = page.getByRole('table', { name: 'Work items' });
-  await expect(table.locator('tbody tr')).toHaveCount(50);
-  await expect(page.getByText('50 of 310 work items')).toBeVisible();
+  await expect(table.locator('tbody tr')).toHaveCount(WP);
+  await expect(page.getByText(`${WP} of 310 work items`)).toBeVisible();
   await table.getByRole('checkbox', { name: /^Select all/ }).check();
   await page.getByRole('button', { name: 'Select all 310 work items' }).click();
   const bar = page.getByRole('toolbar', { name: /selected/ });
@@ -1390,7 +1394,7 @@ test('work page: archiving one row from "Select all" keeps every remaining row s
   // Archive the first unlocked row from its own menu.
   const rows = table.locator('tbody tr');
   let gone = '';
-  for (let i = 0; i < 50 && !gone; i++) {
+  for (let i = 0; i < WP && !gone; i++) {
     const menu = await openRowMenu(page, rows.nth(i).getByRole('button', { name: /^More actions for/ }));
     const item = menu.getByRole('menuitem', { name: /Archive/ });
     if ((await item.getAttribute('aria-disabled')) === 'true') { await closeMenu(page); continue; }
@@ -1398,12 +1402,12 @@ test('work page: archiving one row from "Select all" keeps every remaining row s
     await item.click();
   }
   // Rows, count, paging and the bulk target, together: 309 remain, all of them selected.
-  await expect(page.getByText('50 of 309 work items')).toBeVisible();
+  await expect(page.getByText(`${WP} of 309 work items`)).toBeVisible();
   await expect(table.getByRole('rowheader', { name: gone })).toHaveCount(0);
   await expect(bar).toHaveAccessibleName('309 work items selected');
   await expect(page.getByText('All 309 work items are selected.')).toBeVisible();
   for (const box of await table.locator('tbody input[type="checkbox"]').all()) await expect(box).toBeChecked();
-  await expect(page.getByRole('navigation', { name: 'Pages of work items' })).toContainText('Page 1 of 7');
+  await expect(page.getByRole('navigation', { name: 'Pages of work items' })).toContainText(`Page 1 of ${WLAST}`);
   // The bulk action acts on exactly those 309: everything unlocked is archived but for the two rows the server refuses,
   // and the locked ones are kept.
   await bar.getByRole('button', { name: 'Archive' }).click();
@@ -1412,7 +1416,10 @@ test('work page: archiving one row from "Select all" keeps every remaining row s
   const [archived, failed, kept] = ((await headline.innerText()).match(/\d+/g) ?? []).map(Number);
   expect(archived + failed + kept).toBe(309);
   // What is left is exactly the locked rows and the failed ones, and only the failed ones stay selected.
-  await expect(page.locator('.ld-dt-summary')).toHaveText(`${failed + kept} work items`);
+  const left = failed + kept;
+  await expect(page.locator('.ld-dt-summary')).toHaveText(
+    left > WP ? `Page 1 of ${Math.ceil(left / WP)} · ${WP} of ${left} work items` : `${left} work items`,
+  );
   await expect(bar).toHaveAccessibleName('2 work items selected');
 });
 
@@ -1421,29 +1428,29 @@ test('work page: after visiting the last page, archiving a row on the first page
   await open(page, '/app/work');
   const table = page.getByRole('table', { name: 'Work items' });
   const pager = page.getByRole('navigation', { name: 'Pages of work items' });
-  await expect(page.getByText('50 of 310 work items')).toBeVisible();
+  await expect(page.getByText(`${WP} of 310 work items`)).toBeVisible();
   // The last page gives the total itself, so the count now comes from a page, not from the count request.
-  for (let i = 2; i <= 7; i++) {
+  for (let i = 2; i <= WLAST; i++) {
     await pager.getByRole('button', { name: 'Next' }).click();
-    await expect(pager.getByText(`Page ${i} of 7`)).toBeVisible();
+    await expect(pager.getByText(`Page ${i} of ${WLAST}`)).toBeVisible();
   }
   // Wait for the last page's rows: its response is what carries the total.
-  await expect(page.locator('.ld-dt-summary')).toHaveText('Page 7 of 7 · 10 of 310 work items');
-  for (let i = 6; i >= 1; i--) {
+  await expect(page.locator('.ld-dt-summary')).toHaveText(`Page ${WLAST} of ${WLAST} · ${WLASTROWS} of 310 work items`);
+  for (let i = WLAST - 1; i >= 1; i--) {
     await pager.getByRole('button', { name: 'Previous' }).click();
-    await expect(pager.getByText(`Page ${i} of 7`)).toBeVisible();
+    await expect(pager.getByText(`Page ${i} of ${WLAST}`)).toBeVisible();
   }
   await expect(table).not.toHaveAttribute('aria-busy');
   const rows = table.locator('tbody tr');
   let done = false;
-  for (let i = 0; i < 50 && !done; i++) {
+  for (let i = 0; i < WP && !done; i++) {
     const menu = await openRowMenu(page, rows.nth(i).getByRole('button', { name: /^More actions for/ }));
     const item = menu.getByRole('menuitem', { name: /Archive/ });
     if ((await item.getAttribute('aria-disabled')) === 'true') { await closeMenu(page); continue; }
     await item.click();
     done = true;
   }
-  await expect(page.getByText('50 of 309 work items')).toBeVisible();
+  await expect(page.getByText(`${WP} of 309 work items`)).toBeVisible();
 });
 
 test.describe('a reader whose locale is en-GB', () => {

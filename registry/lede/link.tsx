@@ -1,3 +1,5 @@
+'use client';
+
 import * as React from 'react';
 
 /** Props every link component receives. A real anchor always renders, and a router only intercepts the navigation. */

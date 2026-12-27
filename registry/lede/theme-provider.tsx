@@ -1,3 +1,5 @@
+'use client';
+
 import * as React from 'react';
 import { useRender } from '@base-ui/react/use-render';
 import { mergeProps } from '@base-ui/react/merge-props';
@@ -82,17 +84,13 @@ export function pickOnColor(hex: string): string | null {
 }
 
 function useMedia(query: string) {
-  const [match, setMatch] = React.useState(() =>
-    typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(query).matches : false,
-  );
-  React.useEffect(() => {
-    if (!window.matchMedia) return undefined;
-    const m = window.matchMedia(query);
-    const on = () => setMatch(m.matches);
-    m.addEventListener('change', on);
-    return () => m.removeEventListener('change', on);
+  const subscribe = React.useCallback((changed: () => void) => {
+    const media = window.matchMedia?.(query);
+    media?.addEventListener('change', changed);
+    return () => media?.removeEventListener('change', changed);
   }, [query]);
-  return match;
+  // A server can't ask, so its markup says no. Hydration starts from that same answer and then asks.
+  return React.useSyncExternalStore(subscribe, () => window.matchMedia?.(query).matches ?? false, () => false);
 }
 
 function accentVars(accent?: string, foreground?: string) {
@@ -115,6 +113,8 @@ interface Scope {
   };
   accent?: string;
   accentForeground?: string;
+  /** Which halves of the theme follow the person's system, here or in the provider they're inherited from. */
+  auto: { scheme: boolean; contrast: boolean };
   parent: Scope | null;
 }
 
@@ -134,6 +134,31 @@ export function ThemeScope({ children }: { children?: React.ReactNode }) {
   let content = children;
   for (let scope = nearest; scope; scope = scope.parent) content = <div {...scope.props}>{content}</div>;
   return content;
+}
+
+const never = () => () => {};
+
+/** Runs before the page paints, on the ThemeProvider's element around the script. */
+const FOLLOW_SYSTEM = `(function(s,c){
+var el=document.currentScript.closest('.ld-theme'),is=function(q){return matchMedia(q).matches},was=el.dataset.theme;
+var dark=s?is('(prefers-color-scheme: dark)'):/^dark/.test(was),high=c?is('(prefers-contrast: more)'):/-hc$/.test(was);
+el.dataset.theme=(dark?'dark':'light')+(high?'-hc':'');el.classList.toggle('dark',dark);
+})`;
+
+/**
+ * For a page rendered on a server, which can't know whether the person's system is dark: a small inline script that sets
+ * the theme before the page first paints. Make it the first child of each ThemeProvider that follows the system. It
+ * renders nothing once React has started, and nothing in an app that renders only in the browser.
+ */
+export function ThemeScript({ nonce }: {
+  /** The page's Content Security Policy nonce, if it has one. */
+  nonce?: string;
+}) {
+  const scope = React.useContext(ScopeContext);
+  const onServer = React.useSyncExternalStore(never, () => false, () => true);
+  if (!onServer || !scope || !(scope.auto.scheme || scope.auto.contrast)) return null;
+  const { scheme, contrast } = scope.auto;
+  return <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: `${FOLLOW_SYSTEM}(${scheme},${contrast})` }} />;
 }
 
 /**
@@ -173,6 +198,8 @@ export function ThemeProvider(props: ThemeProviderProps) {
   const dark = scheme === 'auto' ? prefersDark : scheme === 'inherit' ? parentTheme.startsWith('dark') : scheme === 'dark';
   const high = contrast === 'auto' ? prefersMore : contrast === 'inherit' ? parentTheme.endsWith('-hc') : contrast === 'high';
   const theme = (dark ? 'dark' : 'light') + (high ? '-hc' : '');
+  const follows = (own: string, outerFollows: boolean | undefined) => own === 'auto' || (own === 'inherit' && !!outerFollows);
+  const auto = { scheme: follows(scheme, nearest?.auto.scheme), contrast: follows(contrast, nearest?.auto.contrast) };
 
   const foreground = accentForeground;
   const brand = accent
@@ -189,6 +216,7 @@ export function ThemeProvider(props: ThemeProviderProps) {
       style: vars as React.CSSProperties,
     },
     ...brand,
+    auto,
     parent: nearest,
   };
   const wrapper = useRender({
@@ -200,6 +228,8 @@ export function ThemeProvider(props: ThemeProviderProps) {
         ...scope.props,
         className: cn(scope.props.className, className as string),
         'data-surface': surface,
+        // ThemeScript may have set the theme before React arrives, which isn't a mistake to warn about.
+        suppressHydrationWarning: auto.scheme || auto.contrast || undefined,
         style: { ...scope.props.style, ...(style as React.CSSProperties) },
       } as React.HTMLAttributes<HTMLDivElement>,
       rest,

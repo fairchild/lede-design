@@ -33,9 +33,10 @@ node benchmarks/docs-agent/run.mjs --label "after"
 
 It needs Node 22.12 or later, the `claude` command line tool, Playwright's Chromium (`npx playwright install
 chromium`, or `PW_CHROMIUM=/path/to/chrome`) and access to the npm registry. Claude Code needs to sign in without your
-own settings, so set `ANTHROPIC_API_KEY`, which also turns on `--bare`. In a Claude Code cloud session the session's own
-credentials work. The install steps also reach `ui.shadcn.com`, for `shadcn init`. Where a sandbox blocks it, the agent
-works around it, and the run's numbers include that.
+own settings: set `CLAUDE_CODE_OAUTH_TOKEN` to the token `claude setup-token` prints, or set `ANTHROPIC_API_KEY`, which
+also turns on `--bare`. In a Claude Code cloud session the session's own credentials work. The install steps also reach
+`ui.shadcn.com`, for `shadcn init`. Where a sandbox blocks it, the agent works around it, and the run's numbers include
+that.
 
 The first run makes the starting app in `.cache/` with a pinned `create-vite`, and later runs copy it. Each run's
 transcript, a copy of the app the agent wrote, its screenshots and `metrics.json` go to `runs/`, which git ignores.

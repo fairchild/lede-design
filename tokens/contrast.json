@@ -44,6 +44,12 @@
    "on": ["@glass"]
   },
   {
+   "why": "TrendChart's wash under its line. The line and the rules draw the plot, and the wash carries nothing of its own.",
+   "role": "exempt",
+   "colors": ["primary 10%"],
+   "on": ["card"]
+  },
+  {
    "why": "A hovered or pressed .ld-bar-tool, and the critical one.",
    "role": "text",
    "colors": ["foreground", "ld-destructive-on-tint"],
@@ -182,7 +188,7 @@
    "on": ["@page", "fill-control over @page"]
   },
   {
-   "why": "Dims content behind an AlertDialog, and nothing is read against it: the dialog's own surface carries its text.",
+   "why": "Dims content behind an AlertDialog or a Dialog, and nothing is read against it: the dialog's own surface carries its text.",
    "role": "exempt",
    "colors": ["scrim"],
    "on": ["@page"]
@@ -202,6 +208,7 @@
    ".ld-chat-file": "A link to a file a message carries, named by its text; the pill only groups the name.",
    ".ld-chat-md :not(pre) > code": "Inline code in a reply's text, a run of text and no control.",
    ".ld-chat-md th": "A table's header row in a reply, text and no control.",
+   ".ld-cmd-item[data-highlighted]": "A hover, press or highlight: it follows the pointer or the keyboard, and the control is drawn at rest.",
    ".ld-chat-step-head:not(:disabled):hover": "A hover, press or highlight: it follows the pointer or the keyboard, and the control is drawn at rest.",
    ".ld-chat-chip": "An attached file's name; its Remove button is the control, drawn on its own.",
    ".ld-shell-link:hover": "A hover, press or highlight: it follows the pointer or the keyboard, and the control is drawn at rest.",
@@ -218,6 +225,7 @@
    ".ld-table-more:hover": "A hover, press or highlight: it follows the pointer or the keyboard, and the control is drawn at rest.",
    ".ld-table-more[data-popup-open]": "Its menu is open, and the menu shows that.",
    ".ld-step-mark": "A step's number, which its label names. It isn't a control.",
+   ".ld-plan-step[data-state=\"done\"] > .ld-step-mark": "A step's number, beside its state in words. It isn't a control.",
    ".ld-step[data-state=\"done\"] .ld-step-mark": "A step's number, which its label names. It isn't a control.",
    ".ld-inbox-count": "A count, read as text. It isn't a control.",
    ".ld-skel": "A placeholder while rows load. It isn't a control.",
@@ -232,6 +240,9 @@
    ".ld-table-sticky": "A cell of the table, which has the edge.",
    ".ld-table-row[data-selected] > *": "A selected row: its Checkbox carries the state, and -hc adds a primary marker.",
    ".ld-dt-card-selected .ld-row": "A selected card: its Checkbox carries the state.",
+   ".ld-select-input :is(option, optgroup)": "A line of the list the browser draws, with an edge of its own around it.",
+   ".ld-radio-box": "A circle drawn by its own border, muted-foreground and foreground in -hc.",
+   ".ld-radio-input:disabled + .ld-radio-box": "Disabled: WCAG 1.4.11 exempts it, and its foreground-disabled label shows the state.",
    ".ld-checkbox-box": "A box drawn by its own border, muted-foreground and foreground in -hc.",
    ".ld-btn:is(.ld-btn-filled, .ld-btn-tinted, .ld-btn-gray):is(:disabled, [aria-disabled=\"true\"])": "Disabled: WCAG 1.4.11 exempts it, and its foreground-disabled label shows the state.",
    ".ld-row-action:disabled": "Disabled: WCAG 1.4.11 exempts it, and its foreground-disabled label shows the state.",

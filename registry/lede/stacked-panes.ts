@@ -1,3 +1,5 @@
+'use client';
+
 import * as React from 'react';
 
 // The width under which MasterDetail and WorkbenchShell show one pane at a time, as in `lede.blocks.css`.

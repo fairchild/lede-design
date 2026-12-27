@@ -38,23 +38,29 @@ const LATEST = 'https://lede.cloudcompute.com/r';
 const CDN = `https://cdn.jsdelivr.net/npm/lede-design@${version}`;
 const LOOKS = registry.items.filter((item) => item.name.startsWith('look-')).map((item) => item.name.slice('look-'.length));
 const PAGE_CODE = `<!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alerts</title>
   <link rel="stylesheet" href="${CDN}/lede.css">
+  <script src="${CDN}/lede-elements.js" defer></script>
 </head>
-<body style="margin:0">
-  <div class="ld-theme" data-surface="grouped">
-    <!-- Lede's markup, copied from html.md -->
-  </div>
+<body>
+  <ld-page heading="Alerts" summary="Push on, email off">
+    <ld-list heading="Channels">
+      <ld-row heading="Push"><ld-switch name="push" checked></ld-switch></ld-row>
+      <ld-row heading="Email"><ld-switch name="email"></ld-switch></ld-row>
+    </ld-list>
+  </ld-page>
 </body>
 </html>`;
 const INSTRUCTIONS_CODE = `When I ask for a web page, an HTML file or an artifact with a UI, build it with Lede, unless I name another design system.
-- Before building, read ${CDN}/html.md. It has a page to start from, Lede's rules and every component's markup.
-- Link ${CDN}/lede.css, pinned to that exact version. Claude artifacts may load from cdn.jsdelivr.net, so the link works there as it is.
-- Wrap the page in <div class="ld-theme"> and copy each component's markup from html.md as it is: its elements, classes and ARIA attributes.
-- When a control has to work, such as a switch or a whole flow, load react.js, react-dom.js and lede.js from the same folder, in that order, and mount the component from window.Lede.
+- Before building, read ${CDN}/artifacts.md. It's short: a page to start from, custom elements for everyday controls and Lede's rules.
+- Link ${CDN}/lede.css and ${CDN}/lede-elements.js, pinned to that exact version. Claude artifacts may load from cdn.jsdelivr.net, so the links work there as they are.
+- Build the page from the elements, such as <ld-page>, <ld-list>, <ld-row> and <ld-switch>. They work with no React.
+- For a component artifacts.md doesn't cover, such as a Table, search ${CDN}/html.md and copy its markup as it is: its elements, classes and ARIA attributes.
+- For a DataTable, a chat or a whole flow, load react.js, react-dom.js and lede.js from the same folder, in that order, and mount the component from window.Lede.
 - Show code, commands and logs as CodeBlock markup and load lede-copy.js (or lede.js), so each block has a copy button.
 - Style anything of your own with Lede's tokens, such as var(--primary) and var(--space-4), in place of your own colors and sizes.`;
 
@@ -70,12 +76,14 @@ export function Integrations() {
       <PageHeader title="Integrations" back={{ href: '/', label: 'Overview' }} summary="Each integration runs Lede beside another project. A plain HTML page or a Claude artifact links Lede’s stylesheet with no build step, and json-render draws Lede screens from JSON specs, such as a model’s reply." />
       <section aria-labelledby="html" className="docs-section">
         <h2 id="html" className="text-title-3">HTML pages and artifacts</h2>
-        <p className="docs-intro">A page with no build step links Lede’s stylesheet and copies the markup each component renders. Each release publishes the files to npm as <code>lede-design</code>, so a CDN serves them at <code>{CDN}/</code>, and Lede’s site at <code>{FILES}/</code>. A release’s files never change.</p>
+        <p className="docs-intro">A page with no build step links Lede’s stylesheet, and a small script that adds everyday controls as custom elements, such as <code>{'<ld-switch>'}</code>. It needs no React. Each release publishes the files to npm as <code>lede-design</code>, so a CDN serves them at <code>{CDN}/</code>, and Lede’s site at <code>{FILES}/</code>. A release’s files never change.</p>
         <ul className="docs-rules list-disc">
-          <li><a href={`${LATEST}/html.md`}><code>html.md</code></a>: the guide, for people and agents. A page to start from, the themes, Lede’s rules, and every component’s props and markup, in one file.</li>
+          <li><a href={`${LATEST}/artifacts.md`}><code>artifacts.md</code></a>: the short guide, for people and agents. A page to start from, each element and the rules. Read it first.</li>
+          <li><a href={`${LATEST}/html.md`}><code>html.md</code></a>: the full guide. A page to start from, the themes, Lede’s rules, and every component’s props and markup, in one file.</li>
           <li><a href={`${LATEST}/lede.css`}><code>lede.css</code></a>: every token in four themes, and every component and block. Enough for a page on its own.</li>
           <li>{codeList(LOOKS.map((look) => `lede-${look}.css`))}: a look each, loaded after <code>lede.css</code> with <code>data-look</code> beside <code>data-theme</code>.</li>
-          <li>{codeList(['react.js', 'react-dom.js', 'lede.js'])}: React 19 and every component as <code>window.Lede</code>, for a control that has to work.</li>
+          <li><code>lede-elements.js</code>: a page, lists, switches, segmented controls, disclosures, dialogs, fields and row menus as custom elements, with no React. Experimental.</li>
+          <li>{codeList(['react.js', 'react-dom.js', 'lede.js'])}: React 19 and every component as <code>window.Lede</code>, for a DataTable, a chat or a flow.</li>
           <li><code>lede-copy.js</code>: a copy button on each CodeBlock, with no React. <code>lede.js</code> adds them too.</li>
         </ul>
         <CodeExample label="Lede on an HTML page" language="html" code={PAGE_CODE} defaultOpen />

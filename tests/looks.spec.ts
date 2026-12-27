@@ -120,9 +120,11 @@ for (const look of LOOKS) {
           await control.focus();
           const box = (await control.boundingBox())!;
           const clip = { x: box.x - 6, y: box.y - 6, width: box.width + 12, height: box.height + 12 };
-          const focused = await page.screenshot({ clip });
+          // A row's ••• fades in with focus, so each picture waits for the end of the fade.
+          const picture = () => page.screenshot({ clip, animations: 'disabled' });
+          const focused = await picture();
           await control.blur();
-          expect.soft(focused.equals(await page.screenshot({ clip })), await control.evaluate((el) => el.outerHTML.slice(0, 100))).toBe(false);
+          expect.soft(focused.equals(await picture()), await control.evaluate((el) => el.outerHTML.slice(0, 100))).toBe(false);
         }
       }
     });

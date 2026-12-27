@@ -97,8 +97,8 @@ const STEPS = GUIDE.steps;
 const LIMITS = readmeBlocks(readme, 'Limits');
 /** What each step's code shows, in order. A step the README adds later is named by its number. */
 const CODE_LABELS: Record<number, string[]> = { 2: ['CSS import'], 3: ['Import a component'], 4: ['Wrap your app', 'React Router adapter'] };
-/** What the code after the steps shows, in order: “Start from a new Vite app”. A block the README adds later is “Code”. */
-const AFTER_LABELS = ['Create the app', 'vite.config.ts', 'The alias in both tsconfig files', 'Replace src/index.css and run shadcn init', 'Append step 2’s import', 'src/main.tsx', 'src/App.tsx'];
+/** What the code after the steps shows, in order: upgrading, “Start from a new Vite app”, then “Use it in a Next.js app”. A block the README adds later is “Code”. */
+const AFTER_LABELS = ['Upgrade Lede', 'Create the app', 'vite.config.ts', 'The alias in both tsconfig files', 'Replace src/index.css and run shadcn init', 'Append step 2’s import', 'src/main.tsx', 'src/App.tsx', 'Inside <body> in app/layout.tsx', 'The RouterLinks file'];
 
 /**
  * README prose as the site writes it: code in `<code>`, bold, links to the repo, and curly quotes outside code. With
@@ -221,7 +221,7 @@ export function Overview() {
           <li><RouterLink href="/blocks">Blocks</RouterLink>{sep}{BLOCKS} layouts and larger parts of a screen.</li>
           <li><RouterLink href="/layouts">Layouts</RouterLink>{sep}{LAYOUTS.length} page structures, each a block you can install.</li>
           <li><RouterLink href="/app">Demo app</RouterLink>{sep}{FLOWS.length} hero flows, whole screens built from blocks: {listed(FLOWS)}.</li>
-          <li><RouterLink href="/integrations">Integrations</RouterLink>{sep}{EXAMPLE_APPS.length} example apps: Lede screens from json-render specs and in an AI SDK chat, and flows as tools for an AI agent.</li>
+          <li><RouterLink href="/integrations">Integrations</RouterLink>{sep}{EXAMPLE_APPS.length} example apps: Lede screens from json-render specs and in an AI SDK chat, flows as tools for an AI agent, and a Next.js app.</li>
           <li><RouterLink href="/decisions">Decisions</RouterLink>{sep}{decisionCount} records of how Lede is built and what keeps it that way.</li>
         </ul>
       </section>

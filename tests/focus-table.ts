@@ -154,7 +154,7 @@ export interface Arrival {
 }
 
 /** Routes in `tests/routes.ts` that the spec leaves out: fixture pages follow the blocks they host. */
-export const UNTABLED = new Set(['/fixtures/data-table', '/fixtures/segmented-control', '/fixtures/agent-changes', '/fixtures/list-row', '/fixtures/page-header', '/fixtures/inbox/m6']);
+export const UNTABLED = new Set(['/fixtures/data-table', '/fixtures/segmented-control', '/fixtures/agent-changes', '/fixtures/command-palette', '/fixtures/everyday', '/fixtures/list-row', '/fixtures/page-header', '/fixtures/inbox/m6']);
 
 /** Gets an onboarding draft to `step` (1 Preferences, 2 Review, 3 Done), using the pointer: the arrival is the test. */
 const onboardTo = (step: 1 | 2 | 3) => async (page: Page) => {
@@ -206,10 +206,16 @@ export const ARRIVALS: Arrival[] = [
     escape: { url: /\/blocks$/, target: link('Chat guide and live demo') },
   },
   {
-    route: '/blocks/chat/demo', arrival: h1('Chat demo'),
+    route: '/blocks/chat/demo', arrival: { desktop: field('Message'), phone: h1('Chat demo') },
     via: { from: '/blocks/chat', link: link('Open the full demo', main), back: link('Open the full demo', main) },
-    tabs: [{ role: 'region', name: 'Conversation' }],
-    shiftTab: link('Chat', main),
+    tabs: { desktop: [button('Attach files'), button('Send')], phone: [{ role: 'region', name: 'Conversation' }] },
+    shiftTab: { desktop: button('Lose the connection'), phone: link('Chat', main) },
+  },
+  {
+    route: '/blocks/command-palette', arrival: h1('Search and commands'),
+    via: { from: '/blocks', link: link('Search and commands guide'), back: link('Search and commands guide') },
+    shiftTab: link('Blocks', main),
+    escape: { url: /\/blocks$/, target: link('Search and commands guide') },
   },
   {
     route: '/blocks/data-table#dt-server', arrival: h2('Server mode'),
@@ -266,7 +272,7 @@ export const ARRIVALS: Arrival[] = [
   {
     route: '/integrations', arrival: h1('Integrations'),
     via: { from: '/', link: link('Integrations', main), back: link('Integrations', main) },
-    tabs: [link('html.md', main), link('lede.css', main)],
+    tabs: [link('artifacts.md', main), link('html.md', main), link('lede.css', main)],
     shiftTab: link('Overview', main),
     escape: { url: /:\d+\/$/, target: link('Integrations', main) },
   },
@@ -343,6 +349,12 @@ export const ARRIVALS: Arrival[] = [
     escape: { url: /\/app\/settings$/, target: link(/^Hana Sato/, main) },
   },
 
+  {
+    route: '/app/sign-in', arrival: h1('Sign in to Daybook'),
+    via: { from: '/app/settings', link: link('See the sign-in screen'), back: link('See the sign-in screen') },
+    tabs: [button('Continue with a passkey'), field('Email'), field('Password')],
+  },
+
   // Onboarding: the cursor goes where typing is next on a keyboard, and to the h1 on touch (spec §5).
   {
     route: '/app/welcome', arrival: { desktop: field('Name'), phone: h1('Create your account') },
@@ -417,6 +429,21 @@ export interface Action {
   viewport?: Each<{ width: number; height: number }>;
   pending?: Partial<Record<Part, Each<Pending | undefined>>>;
 }
+
+const PALETTE: Target = { role: 'dialog', name: 'Venue palette' };
+const PALETTE_FIELD: Target = { role: 'combobox', name: 'Venue palette', in: PALETTE };
+const VENUE_FIELD: Target = { role: 'combobox', name: 'Find a venue' };
+const COUNT: Target = { role: 'option', name: /Count one/, in: PALETTE };
+const paletteOpen = async (d: Driver) => {
+  await d.page.goto('/fixtures/command-palette');
+  await d.press(button('Open the palette'));
+  await locate(d.page, PALETTE_FIELD).waitFor();
+};
+const typeAndEnter = async (page: Page, text: string) => {
+  await page.keyboard.type(text);
+  await page.locator('.ld-cmd-item[data-highlighted]').filter({ hasText: /count one/i }).waitFor();
+  await page.keyboard.press('Enter');
+};
 
 const inbox = async ({ page }: Driver) => { await page.goto('/app/inbox'); };
 /** The Inbox fixture, whose Undo renders its restore a moment after the press. */
@@ -1115,14 +1142,14 @@ export const ACTIONS: Action[] = [
     screen: 'Work', action: 'Back to another page of Work with focus in a row',
     setup: async (d) => {
       await d.page.goto('/app/work?page=2');
-      await locate(d.page, row('WI-1053')).focus();
+      await locate(d.page, row('WI-1048')).focus();
       await d.press(link('Work', appNav));
       await d.page.waitForURL(/\/app\/work$/);
       await locate(d.page, row('WI-1039')).focus();
     },
     act: async ({ page }) => { await page.goBack(); },
-    done: ({ page }) => locate(page, row('WI-1053')).waitFor(),
-    target: row('WI-1053'), url: /\/app\/work\?page=2$/,
+    done: ({ page }) => locate(page, row('WI-1048')).waitFor(),
+    target: row('WI-1048'), url: /\/app\/work\?page=2$/,
   },
   {
     // A screen reader's browse cursor moves focus with no key or pointer event, so a script's focus() stands in for it.
@@ -1442,6 +1469,32 @@ export const ACTIONS: Action[] = [
     setup: async (d) => { await d.page.goto('/fixtures/page-header'); await d.press(button('Open the detail')); await d.press(button('Delete the venue')); },
     act: (d) => d.press(button('Cancel', { role: 'alertdialog', name: 'Delete Harbor Hall?' })),
     target: button('Delete the venue'),
+  },
+  {
+    screen: 'Everywhere', action: 'CommandPalette opens from its trigger',
+    setup: async ({ page }) => { await page.goto('/fixtures/command-palette'); },
+    act: (d) => d.press(button('Open the palette')),
+    target: PALETTE_FIELD,
+  },
+  {
+    screen: 'Everywhere', action: 'CommandPalette Close',
+    setup: paletteOpen,
+    act: (d) => d.press(button('Close', PALETTE)),
+    target: button('Open the palette'),
+  },
+  {
+    screen: 'Everywhere', action: 'CommandPalette runs a command that moves no focus',
+    setup: paletteOpen,
+    act: (d) => (d.device === 'phone' ? locate(d.page, COUNT).tap() : typeAndEnter(d.page, 'count')),
+    done: ({ page }) => page.getByText('Counted 1', { exact: true }).waitFor(),
+    target: button('Open the palette'),
+  },
+  {
+    screen: 'Everywhere', action: 'CommandSearch runs a command that moves no focus', only: 'desktop',
+    setup: async ({ page }) => { await page.goto('/fixtures/command-palette'); await locate(page, VENUE_FIELD).focus(); },
+    act: ({ page }) => typeAndEnter(page, 'count'),
+    done: ({ page }) => page.getByText('Counted 1', { exact: true }).waitFor(),
+    target: VENUE_FIELD,
   },
   {
     screen: 'Data table', action: 'Layout switch, table to cards', only: 'desktop',

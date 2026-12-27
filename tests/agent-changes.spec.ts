@@ -21,6 +21,22 @@ test.describe('AgentChanges', () => {
     await expect(heading).toHaveAccessibleDescription('Undone · Newsletters older than a week');
   });
 
+  test('an agent’s own icon takes the spark’s place at its size, and only the words name who acted', async ({ page }) => {
+    const section = page.locator('section[aria-labelledby="aa-agents"]');
+    const changes = section.getByRole('region', { name: '3 invites answered by Scheduler' });
+    const badge = changes.locator('.ld-agent-badge');
+    await expect(badge).toHaveAttribute('aria-hidden', 'true');
+    await expect(badge.locator('.ld-agent-glyph')).toHaveCount(0);
+    const fits = (el: Element) => { const r = el.getBoundingClientRect(), b = el.parentElement!.getBoundingClientRect(); return r.width > 0 && r.width <= b.width && r.height <= b.height; };
+    expect(await badge.locator('svg').evaluate(fits)).toBe(true);
+    const row = section.getByRole('listitem').filter({ hasText: 'Team sync' });
+    await expect(row.locator('.ld-agent-mark-icon')).toHaveAttribute('aria-hidden', 'true');
+    await expect(row.locator('.ld-agent-mark')).toHaveText('Changed by Scheduler, was Tue 10 AM');
+    // The icon is the size of the text around it.
+    const [icon, text] = await row.locator('.ld-agent-mark').evaluate((m) => [m.querySelector('svg')!.getBoundingClientRect().height, parseFloat(getComputedStyle(m).fontSize)]);
+    expect(icon).toBeLessThanOrEqual(text * 1.25);
+  });
+
   test('applied changes mark each row with its old value, and a dashed edge leaves', async ({ page }) => {
     const proposal = page.getByRole('region', { name: '3 changes from the assistant' });
     await expect(proposal).toHaveCSS('outline-style', 'dashed');

@@ -217,11 +217,3 @@ export const promptFixes: ReadonlyArray<readonly [string, string]> = [
   ['{"type":"Select","props":{"value":{"$bindState":"/form/country"},"options":["US","Canada","UK"]},"watch":{"/form/country":{"action":"loadCities","params":{"country":{"$state":"/form/country"}}}},"children":[]}',
     '{"type":"SegmentedControl","props":{"label":"Period","options":["Today","This week"],"value":{"$bindState":"/period"}},"watch":{"/period":{"action":"setState","params":{"statePath":"/page","value":1}}},"children":[]}'],
 ];
-
-/**
- * The system prompt for a model that writes Lede screens.
- * @deprecated Call `catalog.prompt({ mode })`, which gives the same text and asks for the mode. Removed in 0.10.0.
- */
-export function prompt(options: { system?: string; mode?: 'inline' | 'standalone' } = {}) {
-  return catalog.prompt({ mode: options.mode ?? 'inline', system: options.system });
-}

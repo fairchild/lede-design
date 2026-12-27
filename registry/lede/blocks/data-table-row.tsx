@@ -1,3 +1,5 @@
+'use client';
+
 import * as React from 'react';
 import { Menu } from '@base-ui/react/menu';
 import { Table } from '../table';

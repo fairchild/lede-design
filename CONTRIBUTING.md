@@ -40,6 +40,10 @@ In [CHANGELOG.md](CHANGELOG.md), add your lines under `## Unreleased` at the top
 release renames it to the version. A breaking change or a rename says what a consumer has to change, and a released
 section stays as it shipped, because it's the record of what that version did.
 
+A change that a project has to answer in its own code, such as a renamed prop or token, also gets a line under
+`### Upgrading` in the same section, worded as what to do. `npx lede-design@<version> upgrade` prints those lines to
+everyone who moves past that release.
+
 [docs/releasing.md](docs/releasing.md) covers a release: the release pull request, the tag and how to check it's
 live.
 
@@ -131,6 +135,12 @@ Lede has five layers, and dependencies only point down:
 4. `registry/lede/flows/*.tsx` holds the hero flows. A flow takes data, hrefs and callbacks, and it fetches nothing and
    imports no router.
 5. `src/` is the docs site and Daybook, the demo app, which wire the flows to React Router and sample data.
+
+`elements/` sits beside the components. It holds the custom elements a page with no build step uses, such as
+`<ld-switch>`, which render the components' own markup on native controls with no React. `scripts/build-web.mjs` builds
+them into `lede-elements.js` and adds their CSS to the end of `lede.css`; the site and the registry don't load them. A
+change to a component's markup or CSS changes its element in the same pull request, and `tests/lede-elements.spec.ts`
+fails when the two look or read differently.
 
 `integrations/` sits outside the layers. It holds self-contained apps that show Lede beside another project. They read
 `registry/`, and no layer imports them. `benchmarks/` sits outside them too: `benchmarks/docs-agent/` measures an agent

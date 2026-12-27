@@ -1,3 +1,5 @@
+'use client';
+
 import * as React from 'react';
 import { presets, type Preset } from '../theme-provider';
 import { cn, withLabels } from '../cn';

@@ -11,7 +11,7 @@ For Claude Code, install the `lede-design-system` skill of this release into the
 
 ```bash
 mkdir -p .claude/skills/lede-design-system
-curl -fsSL https://raw.githubusercontent.com/fairchild/lede-design/v0.10.0/.claude/skills/lede-design-system/SKILL.md \
+curl -fsSL https://raw.githubusercontent.com/fairchild/lede-design/v0.11.0/.claude/skills/lede-design-system/SKILL.md \
   -o .claude/skills/lede-design-system/SKILL.md
 ```
 
@@ -43,17 +43,17 @@ icons or assets.*
 
 ## Use it in a shadcn project
 
-You need Node 22.12 or later and a client-rendered React 19 project, such as a Vite app, with Tailwind v4, the `@/*`
+You need Node 22.12 or later and a React 19 project, such as a Vite or Next.js app, with Tailwind v4, the `@/*`
 path alias and a `components.json`. `npx shadcn@latest init` creates that file, or write the shorter one in
 [components.json](README.md#componentsjson) by hand. [Start from a new Vite app](#start-from-a-new-vite-app) sets up all of them
-in an app made with create-vite. Lede's CSS runs in Chrome and Edge 111, Safari 18 and Firefox 151 or later.
+in an app made with create-vite, and [Use it in a Next.js app](#use-it-in-a-nextjs-app) covers the rest of Next's setup. Lede's CSS runs in Chrome and Edge 111, Safari 18 and Firefox 151 or later.
 [Limits](#limits) covers server rendering and older browsers.
 
 1. Add the registry and the items you want. Keep `@lede/theme-provider` in the list: step 4 needs it, and most items
    don't install it.
 
    ```bash
-   npx shadcn@latest registry add '@lede=https://lede.cloudcompute.com/r/v0.10.0/{name}.json'
+   npx shadcn@latest registry add '@lede=https://lede.cloudcompute.com/r/v0.11.0/{name}.json'
    npx shadcn@latest add @lede/theme-provider @lede/list
    ```
 
@@ -104,8 +104,16 @@ in an app made with create-vite. Lede's CSS runs in Chrome and Edge 111, Safari 
      /^(https?:|mailto:|tel:|#)/.test(href) ? <a ref={ref} href={href} {...props} /> : <Link ref={ref} to={href} {...props} />;
    ```
 
-To move to a later release, read the [CHANGELOG](CHANGELOG.md), change the version in the registry URL in
-`components.json` and run the same `add` with `-o`. That overwrites your copies, including any edits you made to them.
+An agent can browse and install from the same registry through shadcn's own MCP server: once `components.json` names
+`@lede`, run `npx shadcn@latest mcp init` in the project and ask it for what `@lede` has.
+
+To move to a later release, commit your work and run this with the version you want. It keeps the edits you made to
+Lede's files, says where one needs you, and prints what to change in your own code. `--dry-run` shows it first, and
+[upgrading.md](https://lede.cloudcompute.com/r/upgrading.md) has the steps and each release's notes.
+
+```bash
+npx lede-design@<version> upgrade
+```
 
 ### Start from a new Vite app
 
@@ -192,6 +200,37 @@ export default function App() {
 }
 ```
 
+### Use it in a Next.js app
+
+The steps above work in an App Router app made by `create-next-app` with Tailwind, and the CSS file is
+`app/globals.css`. Set `"rsc": true` in `components.json`, so the CLI keeps the `'use client'` line that Lede's files
+start with. Two things differ in `app/layout.tsx`. `ThemeScript` sets a dark or high contrast theme before the page
+first paints, and the link adapter goes in a client file with its provider, because a server component can't pass one.
+
+```tsx
+<ThemeProvider surface="grouped" className="min-h-dvh">
+  <ThemeScript />
+  <RouterLinks>{children}</RouterLinks>
+</ThemeProvider>
+```
+
+```tsx
+'use client';
+
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+import { LinkProvider, type LinkComponent } from '@/components/lede/link';
+
+const RouterLink: LinkComponent = ({ href, ref, ...props }) =>
+  /^(https?:|mailto:|tel:|#)/.test(href) ? <a ref={ref} href={href} {...props} /> : <Link ref={ref} href={href} {...props} />;
+
+export function RouterLinks({ children }: { children: ReactNode }) {
+  return <LinkProvider component={RouterLink}>{children}</LinkProvider>;
+}
+```
+
+[integrations/next](integrations/next/) is a small app set up this way, which CI builds and tests on every pull request.
+
 ## components.json
 
 Lede's items name each file's place in your project, so the CLI reads only a few fields of `components.json`. This
@@ -206,19 +245,19 @@ download from ui.shadcn.com, so write this file by hand where that site is out o
   "rsc": false,
   "tailwind": { "css": "src/index.css", "baseColor": "" },
   "aliases": { "components": "@/components", "utils": "@/lib/utils" },
-  "registries": { "@lede": "https://lede.cloudcompute.com/r/v0.10.0/{name}.json" }
+  "registries": { "@lede": "https://lede.cloudcompute.com/r/v0.11.0/{name}.json" }
 }
 ```
 
 - `style`, `tailwind.css`, `tailwind.baseColor`, `aliases.components` and `aliases.utils` have to be there, or the CLI
   stops with "Invalid configuration". Lede reads none of them: its files import each other by relative path.
-- `rsc: false` says the project has no React Server Components. Lede renders on the client only, as
-  [Limits](#limits) says.
+- `rsc: false` says the project has no React Server Components. Set it to `true` in a Next.js App Router app, so the CLI
+  keeps the `'use client'` lines.
 - `init` also writes `ui`, `lib` and `hooks` aliases. Lede doesn't use them, and stock shadcn components do, so keep
   them if you add those.
 - Where lede.cloudcompute.com is out of reach too, point `@lede` at the copy of each release on GitHub, the
   `registry` branch of this repo:
-  `https://raw.githubusercontent.com/fairchild/lede-design/registry/r/v0.10.0/{name}.json`.
+  `https://raw.githubusercontent.com/fairchild/lede-design/registry/r/v0.11.0/{name}.json`.
 
 ## Tailwind and Lede's classes
 
@@ -237,8 +276,11 @@ as `flex gap-2` or `mx-auto max-w-xl p-4`.
 
 ## Limits
 
-- **Client rendering only.** Registry files have no `'use client'`, so Next's App Router fails at build. Inside a
-  `'use client'` file it builds, but `scheme="auto"` doesn't follow a dark OS after hydration.
+- **A server can't see the person's theme.** In Next.js or another app rendered on a server, put `ThemeScript` first
+  inside `ThemeProvider`, or a dark system sees a flash of light before React starts. Server rendering is tested with
+  Next's App Router alone.
+- **Some parts need a client file.** A server component can't pass a function or read a part such as `Table.Root`, so
+  a table, a flow or anything with a callback goes in a file of yours that starts with `'use client'`.
 - **`body` stays white.** Without `surface="grouped"` and `min-h-dvh` on `ThemeProvider`, a dark theme puts light text
   on white.
 - **Install from the registry URL.** The CLI's `owner/repo/item#tag` addresses don't work for Lede: `lede-theme` needs

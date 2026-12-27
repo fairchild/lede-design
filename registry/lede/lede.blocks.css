@@ -331,6 +331,8 @@ button.ld-back { background: none; border: 0; font-family: inherit; font-weight:
 @container style(--ld-contrast: high) {
   [data-theme$="-hc"] .ld-inbox-notice { box-shadow: inset 0 0 0 1px var(--input); }
 }
+.ld-inbox-notice-icon { display: inline-flex; vertical-align: middle; margin-inline-end: var(--space-1_5); color: var(--ld-primary-on-tint); }
+.ld-inbox-notice-icon :is(svg, img) { width: var(--size-icon-inline); height: var(--size-icon-inline); border-radius: var(--radius-capsule); object-fit: cover; }
 .ld-inbox-notice .ld-btn-plain { margin-inline-start: calc(-1 * var(--space-2)); color: var(--ld-primary-on-tint); }
 .ld-message { --ld-message-pad: var(--space-6); background: var(--card); color: var(--card-foreground); border-radius: var(--radius-xl); padding: var(--ld-message-pad); overflow: clip; box-shadow: var(--edge-surface); }
 @container style(--ld-contrast: high) {
@@ -393,6 +395,17 @@ button.ld-back { background: none; border: 0; font-family: inherit; font-weight:
 .ld-profile-error, .ld-flow-error { margin: 0 0 var(--space-4); padding: 0 var(--space-4); font-size: var(--text-subheadline-size); line-height: var(--text-subheadline-line-height); color: var(--destructive); overflow-wrap: anywhere; }
 .ld-profile-details .ld-row-subtitle { white-space: normal; }
 
+/* SignInFlow — one narrow column: other accounts, then the form */
+.ld-sign-in { max-width: var(--layout-dialog-max-width); margin-inline: auto; }
+.ld-sign-in-providers { display: grid; gap: var(--space-2); margin-bottom: var(--space-4); }
+.ld-sign-in-password { display: grid; gap: var(--space-1); }
+.ld-sign-in-password > .ld-checkbox-field { margin-inline-start: calc((var(--size-icon) - var(--ld-table-hit)) / 2); }
+.ld-sign-in-error { margin: 0; font-size: var(--text-subheadline-size); line-height: var(--text-subheadline-line-height); color: var(--destructive); overflow-wrap: anywhere; }
+.ld-sign-in-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2) var(--space-4); margin: var(--space-4) 0 0; padding: 0 var(--space-4); font-size: var(--text-subheadline-size); line-height: var(--text-subheadline-line-height); }
+.ld-sign-in-links > a { display: inline-flex; align-items: center; min-height: var(--size-hit-min); color: var(--ld-primary-on-tint); }
+.ld-sign-in-links > a:focus-visible { outline: var(--stroke-ring) solid var(--ring); outline-offset: var(--stroke-ring-offset); border-radius: var(--radius-xs); }
+.ld-sign-in-again { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); }
+
 /* AgentChanges — what an agent did or proposes, summary first. A dashed edge means not yet made, a solid one made. The
    state also reads in words, so the edge never carries it alone. */
 .ld-agent {
@@ -414,8 +427,11 @@ button.ld-back { background: none; border: 0; font-family: inherit; font-weight:
   [data-theme$="-hc"] .ld-agent-badge { box-shadow: 0 0 0 1px var(--input); }
 }
 .ld-agent-glyph { flex: none; width: var(--size-icon-inline); height: var(--size-icon-inline); }
-/* At large text sizes the spark stays inside its badge, which keeps its picture size. */
+/* At large text sizes the spark stays inside its badge, which keeps its picture size. An agent's own icon takes the
+   spark's size, and its avatar fills the badge. */
 .ld-agent-badge .ld-agent-glyph { max-width: 100%; max-height: 100%; }
+.ld-agent-badge svg:not(.ld-agent-glyph) { flex: none; width: var(--size-icon-inline); height: var(--size-icon-inline); max-width: 100%; max-height: 100%; }
+.ld-agent-badge img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
 .ld-agent-text { flex: 1 1 var(--layout-summary-min-width); min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-0_5); overflow-wrap: break-word; }
 .ld-agent-title {
   margin: 0; font-size: var(--text-headline-size); line-height: var(--text-headline-line-height); font-weight: var(--text-headline-weight);
@@ -443,10 +459,37 @@ button.ld-back { background: none; border: 0; font-family: inherit; font-weight:
 /* Undone and discarded changes never happened, so the spark goes quiet. */
 :is(.ld-agent-undone, .ld-agent-discarded) .ld-agent-badge { background: var(--fill-control); color: var(--muted-foreground); }
 
+/* AgentPlan and AgentQuestions — AgentChanges' head and edge over a list of steps or a form */
+.ld-agent-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-3); }
+.ld-plan { list-style: none; display: grid; margin: var(--space-3) 0 0; padding: 0; border-top: var(--stroke-hairline) solid var(--border); }
+.ld-plan-step {
+  display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: var(--stroke-hairline) solid var(--border);
+  font-size: var(--text-subheadline-size); line-height: var(--text-subheadline-line-height);
+}
+.ld-plan-step:last-child { border-bottom: 0; padding-bottom: 0; }
+.ld-plan-step > .ld-step-mark { flex: none; }
+.ld-plan-step > .ld-status { flex: none; min-height: var(--ld-step-mark, var(--size-step-mark)); }
+.ld-plan-text { flex: 1 1 auto; min-width: 0; display: grid; padding-block: calc((var(--size-step-mark) - var(--text-subheadline-line-height)) / 2); overflow-wrap: anywhere; }
+.ld-plan-detail { color: var(--muted-foreground); }
+.ld-plan-step[data-state="doing"] .ld-plan-title { font-weight: var(--weight-semibold); }
+.ld-plan-step[data-state="doing"] > .ld-step-mark { background: var(--primary); color: var(--primary-foreground); }
+.ld-plan-step[data-state="done"] > .ld-step-mark { background: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--ld-primary-on-tint); }
+.ld-plan-step[data-state="skipped"] .ld-plan-title { color: var(--muted-foreground); text-decoration: line-through; }
+.ld-agent-form { display: grid; gap: var(--space-4); margin-top: var(--space-3); padding-top: var(--space-3); border-top: var(--stroke-hairline) solid var(--border); }
+.ld-agent-form > .ld-agent-foot { margin-top: 0; }
+.ld-agent-question { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+.ld-agent-question .ld-field-label { color: var(--foreground); font-weight: var(--weight-semibold); }
+.ld-agent-question > .ld-field + .ld-field .ld-field-label { color: var(--muted-foreground); font-weight: inherit; }
+.ld-agent-answers { display: grid; gap: var(--space-2); margin: var(--space-3) 0 0; padding-top: var(--space-3); border-top: var(--stroke-hairline) solid var(--border); font-size: var(--text-subheadline-size); line-height: var(--text-subheadline-line-height); overflow-wrap: anywhere; }
+.ld-agent-answers dt { color: var(--muted-foreground); }
+.ld-agent-answers dd { margin: 0; font-weight: var(--weight-semibold); }
+
 /* AgentMark — a quiet mark on something an agent changed, in the size of the text around it. */
 .ld-agent-mark { color: var(--muted-foreground); white-space: normal; }
 /* Inline, and wrapping even in a one-line subtitle, so the old value is never cut off. */
 .ld-agent-mark .ld-agent-glyph { display: inline-block; vertical-align: middle; margin-inline-end: var(--space-1); color: var(--ld-primary-on-tint); }
+.ld-agent-mark-icon { display: inline-flex; vertical-align: middle; margin-inline-end: var(--space-1); color: var(--ld-primary-on-tint); }
+.ld-agent-mark-icon :is(svg, img) { width: var(--size-icon-inline); height: var(--size-icon-inline); border-radius: var(--radius-capsule); object-fit: cover; }
 
 /* Chat — a conversation and its composer. The conversation scrolls in its own region and the composer stays under it,
    so the block fills the height its parent gives it. */
@@ -471,13 +514,16 @@ button.ld-back { background: none; border: 0; font-family: inherit; font-weight:
 .ld-chat-msg[data-role="user"] .ld-chat-actions { justify-content: flex-end; }
 .ld-chat-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .ld-chat-ending { color: var(--muted-foreground); font-size: var(--text-footnote-size); line-height: var(--text-footnote-line-height); font-style: italic; }
-.ld-chat-actions { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-inline-start: calc(-1 * var(--space-2)); }
+/* The row keeps its height while it's empty, so nothing below it moves as a reply ends. */
+.ld-chat-actions { display: flex; flex-wrap: wrap; gap: var(--space-1); min-height: var(--size-control-sm); margin-inline-start: calc(-1 * var(--space-2)); }
 .ld-chat-msg[data-role="user"] .ld-chat-actions { margin-inline: 0 calc(-1 * var(--space-2)); }
 .ld-chat-actions .ld-btn-plain { color: var(--muted-foreground); }
 /* A short word such as Edit is narrower than a press; the button grows to the density's hit size, which is 44px in touch. */
 .ld-chat-actions .ld-btn { min-width: var(--size-hit-absolute-min); }
 .ld-chat-image { max-width: 100%; height: auto; border-radius: var(--radius-md); }
+/* On the bubble's own color a file reads in the bubble's two colors, swapped. */
 .ld-chat-file { justify-self: start; padding: var(--space-1) var(--space-3); border-radius: var(--radius-capsule); background: var(--fill-control); color: var(--foreground); font-size: var(--text-footnote-size); line-height: var(--text-footnote-line-height); overflow-wrap: anywhere; }
+.ld-chat-bubble .ld-chat-file { background: var(--primary-foreground); color: var(--primary); }
 .ld-chat-sources { display: grid; gap: var(--space-1); font-size: var(--text-footnote-size); line-height: var(--text-footnote-line-height); }
 .ld-chat-sources-title { margin: 0; color: var(--muted-foreground); font-weight: var(--weight-semibold); }
 .ld-chat-sources ul { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin: 0; padding: 0; list-style: none; }
@@ -504,9 +550,9 @@ button.ld-back { background: none; border: 0; font-family: inherit; font-weight:
 .ld-chat-md tr:last-child td { border-bottom: 0; }
 
 /* Reasoning and tool steps: one quiet line each, which opens to the detail. */
-.ld-chat-steps { display: grid; gap: var(--space-0_5); margin: 0; padding: 0; list-style: none; }
+.ld-chat-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-0_5); margin: 0; padding: 0; list-style: none; }
 .ld-chat-step-head {
-  display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: var(--size-hit-min); box-sizing: border-box;
+  display: flex; align-items: center; gap: var(--space-2); width: calc(100% + 2 * var(--space-2)); min-height: var(--size-hit-min); box-sizing: border-box;
   margin: 0; padding: var(--space-1) var(--space-2); margin-inline-start: calc(-1 * var(--space-2)); border: 0; border-radius: var(--radius-sm);
   background: none; color: var(--muted-foreground); font: inherit; font-size: var(--text-subheadline-size); line-height: var(--text-subheadline-line-height); text-align: start; cursor: pointer;
 }
@@ -545,7 +591,7 @@ span.ld-chat-chevron { width: calc(var(--size-chevron) / 2); }
 
 .ld-chat-empty { display: grid; gap: var(--space-4); justify-items: start; padding-block: var(--space-6); }
 .ld-chat-suggestions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.ld-chat-more { padding-top: var(--space-2); }
+.ld-chat-suggestions[data-hidden] { visibility: hidden; }
 .ld-chat-failure { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); font-size: var(--text-footnote-size); line-height: var(--text-footnote-line-height); }
 /* Over the conversation's foot, in the same grid cell, while the person has scrolled away from the end. */
 .ld-chat-latest { grid-row: 1; grid-column: 1; align-self: end; justify-self: center; margin-bottom: var(--space-3); z-index: var(--z-tabbar); }
@@ -574,11 +620,12 @@ span.ld-chat-chevron { width: calc(var(--size-chevron) / 2); }
 .ld-chat-chip-remove:focus-visible { outline: var(--stroke-ring) solid var(--ring); outline-offset: calc(-1 * var(--stroke-ring)); }
 .ld-chat-field {
   grid-column: 1; align-self: center; min-height: var(--size-hit-min); max-height: var(--layout-chat-field-max-height); box-sizing: border-box; margin: 0;
-  padding: var(--space-1) 0; border: 0; background: none; color: inherit; font: inherit; font-size: var(--text-body-size); line-height: var(--text-body-line-height); resize: none; field-sizing: content; overflow-y: auto;
+  padding: calc((var(--size-hit-min) - var(--text-body-line-height)) / 2) 0; border: 0; background: none; color: inherit; font: inherit; font-size: var(--text-body-size); line-height: var(--text-body-line-height); resize: none; field-sizing: content; overflow-y: auto;
 }
 .ld-chat-field:focus { outline: none; }
 .ld-chat-field::placeholder { color: var(--muted-foreground); opacity: 1; }
 .ld-chat-tools { grid-column: 2; display: flex; align-items: center; gap: var(--space-1); }
+@media not ((hover: hover) and (pointer: fine)) { .ld-chat-tools .ld-btn-icononly { --ld-btn-control: var(--size-hit-min); } }
 
 /* In a narrow container, such as a side panel or a phone, a reply takes the whole width: the heading already names who wrote it. */
 @container (width < 440px) {
@@ -590,6 +637,46 @@ span.ld-chat-chevron { width: calc(var(--size-chevron) / 2); }
 
 /* DataTable */
 .ld-dt { display: grid; gap: var(--space-3); min-width: 0; font-family: var(--font-sans); }
+/* TrendChart — one measure over time. Every word is HTML over the plot, so text scales and wraps as it does elsewhere. */
+.ld-trend { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--card); color: var(--card-foreground); font-family: var(--font-sans); box-shadow: var(--edge-surface); }
+@container style(--ld-contrast: high) {
+  [data-theme$="-hc"] .ld-trend { box-shadow: 0 0 0 1px var(--input); }
+}
+.ld-trend-title { margin: 0; font-size: var(--text-subheadline-size); line-height: var(--text-subheadline-line-height); font-weight: var(--weight-semibold); color: var(--muted-foreground); }
+.ld-trend-summary { margin: 0; font-size: var(--text-title-3-size); line-height: var(--text-title-3-line-height); font-weight: var(--weight-semibold); overflow-wrap: break-word; }
+.ld-trend-body { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-2); row-gap: var(--space-1); padding-top: var(--space-6); font-size: var(--text-footnote-size); line-height: var(--text-footnote-line-height); color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.ld-trend-scale { display: flex; flex-direction: column; justify-content: space-between; text-align: end; margin-block: calc(var(--text-footnote-line-height) / -2); }
+.ld-trend-plot { position: relative; height: var(--size-chart); cursor: crosshair; touch-action: pan-y; border-radius: var(--radius-xs); }
+.ld-trend-plot:has(.ld-trend-read:focus-visible) { outline: var(--stroke-ring) solid var(--ring); outline-offset: var(--stroke-ring-offset); }
+.ld-trend-rule { position: absolute; inset-inline: 0; border-top: 1px solid var(--border); }
+.ld-trend-rule[data-zero] { border-top-color: var(--muted-foreground); }
+.ld-trend-column { position: absolute; max-width: var(--space-6); transform: translateX(-50%); background: var(--primary); border-radius: var(--radius-xs) var(--radius-xs) 0 0; }
+.ld-trend-column[data-below] { border-radius: 0 0 var(--radius-xs) var(--radius-xs); }
+.ld-trend-plot:has(.ld-trend-column[data-chosen]) .ld-trend-column:not([data-chosen]) { opacity: var(--opacity-resting); }
+.ld-trend-line { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ld-trend-line polyline { fill: none; stroke: var(--primary); stroke-width: var(--stroke-ring); stroke-linecap: round; stroke-linejoin: round; }
+.ld-trend-line polygon { fill: color-mix(in srgb, var(--primary) 10%, transparent); }
+.ld-trend-hair { position: absolute; inset-block: 0; border-left: 1px solid var(--muted-foreground); }
+.ld-trend-dot { position: absolute; width: var(--size-status-dot); height: var(--size-status-dot); transform: translate(-50%, -50%); border-radius: 999px; background: var(--primary); box-shadow: 0 0 0 var(--stroke-ring-offset) var(--card); }
+.ld-trend-end, .ld-trend-tip { position: absolute; width: max-content; max-width: 100%; margin-bottom: var(--space-2); transform: translateX(var(--ld-trend-lean)); color: var(--card-foreground); pointer-events: none; }
+.ld-trend-end { font-weight: var(--weight-semibold); }
+.ld-trend-tip { z-index: 1; padding: var(--space-1) var(--space-2); border-radius: var(--radius-xs); background: var(--popover); color: var(--popover-foreground); box-shadow: 0 0 0 1px var(--input); }
+.ld-trend-read { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; touch-action: inherit; }
+.ld-trend > .ld-trend-numbers { margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--space-3)); }
+.ld-trend-span { grid-column: 2; display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: var(--space-2); overflow-wrap: anywhere; }
+.ld-trend-span > * { max-width: 100%; }
+.ld-trend-span > :last-child { margin-inline-start: auto; }
+
+/* FilterBar — a search field and a menu per filter, over a table */
+.ld-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-family: var(--font-sans); }
+.ld-filters > .ld-search { flex: 1 1 var(--size-menu-min-width); min-width: 0; max-width: var(--layout-dialog-max-width); }
+.ld-filter-text { min-width: 0; overflow-wrap: anywhere; }
+.ld-filter-arrow, .ld-filter-check { flex: none; display: block; width: var(--size-icon-inline); height: var(--size-icon-inline); }
+.ld-filter-arrow { margin-inline-end: calc(-1 * var(--space-1)); }
+.ld-filter-menu { max-height: var(--available-height); overflow-y: auto; }
+.ld-filter-option { gap: var(--space-2); }
+.ld-filter-check[data-unchecked] { visibility: hidden; }
+
 .ld-dt-top { display: grid; gap: var(--space-2); }
 .ld-dt-summary { margin: 0; font-size: var(--text-subheadline-size); line-height: var(--text-subheadline-line-height); color: var(--muted-foreground); outline: none; }
 .ld-dt-summary:focus-visible { outline: var(--stroke-ring) solid var(--ring); outline-offset: var(--stroke-ring-offset); }
@@ -649,6 +736,69 @@ span.ld-chat-chevron { width: calc(var(--size-chevron) / 2); }
 }
 .ld-dt-select:focus-visible { outline: var(--stroke-ring) solid var(--ring); outline-offset: var(--stroke-ring-offset); }
 
+/* CommandPalette and CommandSearch — Base UI Autocomplete: a field and a listbox of links and commands. The palette is a
+   Dialog near the top of the window, so it stays put as its results come and go; the field's results drop below it. */
+.ld-cmd-viewport { place-items: start center; padding-top: var(--layout-command-inset); }
+@media not ((hover: hover) and (pointer: fine)) { .ld-cmd-viewport { padding-top: var(--space-4); } }
+.ld-cmd { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); max-width: var(--layout-command-max-width); padding: 0; overflow: hidden; }
+.ld-cmd:not([data-ending-style]) { transition: none; }
+.ld-cmd-head { display: flex; align-items: center; gap: var(--space-2); padding-inline-end: var(--space-3); border-bottom: 1px solid var(--border); }
+.ld-cmd-box { flex: 1; min-width: 0; }
+.ld-cmd-box .ld-search-icon { inset-inline-start: var(--space-5); }
+.ld-cmd-input {
+  appearance: none; width: 100%; min-width: 0; min-height: var(--size-control-lg); box-sizing: border-box; margin: 0; border: 0; outline: 0; background: transparent; color: inherit;
+  padding-inline: calc(var(--space-5) + var(--size-icon-inline) + var(--space-3)) 0; font: inherit; font-size: var(--text-body-size); line-height: var(--text-body-line-height);
+}
+.ld-cmd-input::placeholder { color: var(--muted-foreground); }
+.ld-cmd-close {
+  appearance: none; flex: none; min-height: var(--size-hit-min); margin: 0; padding: 0 var(--space-2); border: 0; border-radius: var(--radius-sm); background: transparent;
+  color: var(--primary); font: inherit; font-size: var(--text-subheadline-size); line-height: var(--text-subheadline-line-height); cursor: pointer;
+}
+.ld-cmd-close:focus-visible { outline: var(--stroke-ring) solid var(--ring); outline-offset: calc(-1 * var(--stroke-ring)); }
+.ld-cmd-list { max-height: var(--layout-command-max-height); overflow-y: auto; overscroll-behavior: contain; padding: var(--space-2); scroll-padding-block: var(--space-2); outline: 0; }
+.ld-cmd .ld-cmd-list { height: var(--layout-command-max-height); }
+.ld-cmd-popup .ld-cmd-list[data-empty] { padding: 0; }
+.ld-cmd-group + .ld-cmd-group { margin-top: var(--space-2); }
+.ld-cmd-group-label { padding: var(--space-1) var(--space-3); font-size: var(--text-footnote-size); line-height: var(--text-footnote-line-height); font-weight: var(--weight-semibold); color: var(--muted-foreground); }
+.ld-cmd-group-label + .ld-cmd-item { scroll-margin-top: calc(var(--text-footnote-line-height) + 2 * var(--space-1)); }
+.ld-cmd-item {
+  display: flex; align-items: center; gap: var(--space-3); min-height: var(--size-hit-min); box-sizing: border-box; padding: var(--space-1_5) var(--space-3);
+  border-radius: var(--radius-sm); color: inherit; text-decoration: none; cursor: pointer; outline: 0; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.ld-cmd-item[data-highlighted] { background: var(--fill-control-strong); color: var(--foreground); }
+.ld-cmd-icon { flex: none; display: flex; width: var(--size-icon); height: var(--size-icon); color: var(--muted-foreground); }
+.ld-cmd-icon svg { width: 100%; height: 100%; }
+.ld-cmd-text { flex: 1; min-width: 0; display: grid; }
+.ld-cmd-title { font-size: var(--text-callout-size); line-height: var(--text-callout-line-height); overflow-wrap: anywhere; }
+.ld-cmd-mark { background: transparent; color: inherit; font-weight: var(--weight-semibold); text-decoration: underline; text-underline-offset: var(--space-0_5); }
+.ld-cmd-description { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--text-footnote-size); line-height: var(--text-footnote-line-height); color: var(--muted-foreground); }
+.ld-cmd-kind { flex: none; font-size: var(--text-footnote-size); line-height: var(--text-footnote-line-height); color: var(--muted-foreground); }
+.ld-cmd-item[data-highlighted] :is(.ld-cmd-description, .ld-cmd-kind, .ld-cmd-icon) { color: inherit; }
+.ld-cmd-foot {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-4); padding: var(--space-2) var(--space-5);
+  border-top: 1px solid var(--border); font-size: var(--text-footnote-size); line-height: var(--text-footnote-line-height); color: var(--muted-foreground);
+}
+.ld-cmd-status { min-width: 0; overflow-wrap: anywhere; }
+.ld-cmd-keys { display: none; align-items: center; gap: var(--space-1); margin-inline-start: auto; }
+@media (hover: hover) and (pointer: fine) { .ld-cmd-keys { display: inline-flex; } }
+@media not ((hover: hover) and (pointer: fine)) { .ld-cmd-foot:not(:has(.ld-cmd-status:not(:empty))) { display: none; } }
+.ld-kbd {
+  display: inline-flex; align-items: center; justify-content: center; min-width: var(--space-5); box-sizing: border-box; padding: 0 var(--space-1); border: 1px solid var(--border);
+  border-radius: var(--radius-xs); font-family: var(--font-sans); font-size: var(--text-caption-1-size); line-height: var(--text-caption-1-line-height); color: var(--muted-foreground);
+}
+.ld-cmd-popup { width: var(--anchor-width); padding: 0; overflow: hidden; }
+.ld-cmd-popup .ld-cmd-foot { padding-inline: var(--space-4); }
+.ld-cmd-button {
+  appearance: none; position: relative; display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: var(--size-control-md); box-sizing: border-box; margin: 0;
+  padding: 0 var(--space-2) 0 calc(var(--space-3) + var(--size-icon-inline) + var(--space-2)); border: 0; border-radius: var(--radius-sm); background: var(--fill-control);
+  box-shadow: inset 0 0 0 var(--stroke-input) var(--input), var(--depth-well); color: var(--muted-foreground);
+  font-family: var(--font-sans); font-size: var(--text-callout-size); line-height: var(--text-callout-line-height); text-align: start; cursor: pointer;
+}
+@media not ((hover: hover) and (pointer: fine)) { .ld-cmd-button .ld-kbd { display: none; } }
+.ld-cmd-button-label { flex: 1; min-width: 0; }
+.ld-cmd-button:hover { color: var(--foreground); }
+.ld-cmd-button:focus-visible { outline: var(--stroke-ring) solid var(--ring); outline-offset: var(--stroke-ring-offset); }
+
 /* Forced colors: the same drawing as in `components.css`. */
 @media (forced-colors: active) {
   .ld-skip { border: 1px solid currentColor; }
@@ -659,8 +809,16 @@ span.ld-chat-chevron { width: calc(var(--size-chevron) / 2); }
   }
 
   .ld-summary-card, .ld-form-body, .ld-message, .ld-inbox-notice, .ld-agent-made, .ld-dt-notice, .ld-dt-empty, .ld-dt-select { border: 1px solid CanvasText; }
+  .ld-trend { border: 1px solid CanvasText; }
+  .ld-trend-column, .ld-trend-dot { forced-color-adjust: none; background: CanvasText; box-shadow: none; }
+  .ld-trend-column[data-chosen] { background: Highlight; }
+  .ld-trend-line polyline { stroke: CanvasText; }
+  .ld-trend-line polygon { display: none; }
   .ld-dt-error { border: var(--stroke-ring) solid CanvasText; }
   .ld-dt-card-selected .ld-row { border-inline-start: var(--stroke-marker) solid Highlight; padding-inline-start: calc(var(--space-4) - var(--stroke-marker)); }
+
+  .ld-cmd-button, .ld-kbd { border: 1px solid CanvasText; }
+  .ld-cmd-item[data-highlighted] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 
   .ld-summary-chevron { opacity: 1; color: inherit; }
   .ld-agent-pending { outline-color: CanvasText; }

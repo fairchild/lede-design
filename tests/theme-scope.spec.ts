@@ -326,41 +326,45 @@ test.describe('Nested providers', () => {
     });
   }
 
-  // `matchMedia` answers `os` for both queries. Nothing else in these trees reads `window`.
-  function renderUnderOS(os: boolean, tree: ReactElement) {
-    Object.assign(globalThis, { window: { matchMedia: () => ({ matches: os }) } });
-    try {
-      return renderToString(tree);
-    } finally {
-      Reflect.deleteProperty(globalThis, 'window');
-    }
-  }
-
   const FOLLOWS_OS = {
     scheme: { fromOS: (os: boolean) => (os ? 'dark' : 'light'), inTheme: (theme: string) => theme.split('-')[0] },
     contrast: { fromOS: (os: boolean) => (os ? 'high' : 'standard'), inTheme: (theme: string) => (theme.endsWith('-hc') ? 'high' : 'standard') },
   };
 
   for (const [prop, { fromOS, inTheme }] of Object.entries(FOLLOWS_OS)) {
-    test(`Every ${prop} inherits when unset and wins when set, and 'auto' follows the OS`, () => {
+    test(`Every ${prop} inherits when unset and wins when set, and 'auto' follows the OS`, async ({ page }) => {
       expect(optionsOf(prop)).toEqual(expect.arrayContaining(['auto', 'inherit']));
       const children = [undefined, ...optionsOf(prop)];
       const parents = children.filter((option) => option !== 'inherit');
+      // The browser build of Lede, since only a browser has a setting to follow.
+      await page.goto('/');
+      for (const file of ['react.js', 'react-dom.js', 'lede.js']) await page.addScriptTag({ url: `/r/${file}` });
       const actual: Record<string, string> = {};
       const expected: Record<string, string> = {};
+      const nestings = parents.flatMap((parent) => children.map((child) => ({ parent, child })));
       for (const os of [false, true]) {
+        await page.emulateMedia({ colorScheme: os ? 'dark' : 'light', contrast: os ? 'more' : 'no-preference' });
+        const themes = await page.evaluate(({ prop, nestings }) => {
+          const { React, ReactDOM, Lede } = window as unknown as Record<string, any>;
+          return nestings.map(({ parent, child }) => {
+            const box = document.createElement('div');
+            const root = ReactDOM.createRoot(box);
+            const provider = (option: string | undefined, inside?: unknown) => React.createElement(Lede.ThemeProvider, { [prop]: option }, inside);
+            ReactDOM.flushSync(() => root.render(provider(parent, provider(child))));
+            const found = [...box.querySelectorAll('[data-theme]')].map((el) => el.getAttribute('data-theme')!);
+            root.unmount();
+            return found;
+          });
+        }, { prop, nestings });
         const resolved = (option = 'auto') => (option === 'auto' ? fromOS(os) : option);
-        for (const parent of parents) {
-          for (const child of children) {
-            const name = `${child ?? 'unset'} under ${parent ?? 'unset'}, OS ${fromOS(os)}`;
-            const html = renderUnderOS(os, h(ThemeProvider, { [prop]: parent }, h(ThemeProvider, { [prop]: child })));
-            const [root, nested] = [...html.matchAll(/data-theme="([^"]*)"/g)].map((match) => inTheme(match[1]));
-            actual[`${name}: root`] = root;
-            expected[`${name}: root`] = resolved(parent);
-            actual[name] = nested;
-            expected[name] = resolved(child === undefined || child === 'inherit' ? parent : child);
-          }
-        }
+        nestings.forEach(({ parent, child }, i) => {
+          const name = `${child ?? 'unset'} under ${parent ?? 'unset'}, OS ${fromOS(os)}`;
+          const [root, nested] = themes[i].map(inTheme);
+          actual[`${name}: root`] = root;
+          expected[`${name}: root`] = resolved(parent);
+          actual[name] = nested;
+          expected[name] = resolved(child === undefined || child === 'inherit' ? parent : child);
+        });
       }
       expect(actual).toEqual(expected);
     });

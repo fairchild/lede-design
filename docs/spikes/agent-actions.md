@@ -32,11 +32,15 @@ changes, but draws none of it.
 1. **InboxFlow.** The flow's notice (“Archived 2 messages. Undo”) is the natural home for “14 archived by the
    assistant”. Wiring AgentChanges in means the notice takes a `by` and a list, and keeps its sticky place and Undo
    focus rules. Not done here, because it changes a stable flow's API.
+   Partly done (#184): the notice takes an `icon`, so an agent's action can carry the spark while its text names who
+   acted. An `actor` on the flow's callbacks wasn't added: the flow calls them only for a person's press, and an
+   agent's tool calls the app's own function, which already knows who acted.
 2. **A history model.** UI SDK's `createHistory` records each change's source (person, agent or app). Lede could take a
    small `useAgentHistory()` that produces AgentChanges props, so apps don't hand-write state transitions.
 3. **How long Undo lasts.** The docs say “for as long as it's true”; a flow may want a time or a navigation boundary.
 4. **The agent's name and avatar.** Only AgentMark takes `by`; AgentChanges carries the agent in its title, and the
    spark is fixed. A product with several agents may want `by` and an `icon` on AgentChanges too.
+   Done (#184): AgentChanges and AgentMark take `icon`. AgentChanges takes no `by`, since its title names who acted.
 5. **Agent tools (item 5.5).** Flow callbacks exposed as tools would produce exactly these states, and the screen-use
    benchmark (5.3) can measure them.
 6. **Slow actions.** Done: an `onSelect` that returns a Promise marks the block `aria-busy` and its actions

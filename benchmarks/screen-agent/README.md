@@ -35,10 +35,12 @@ node benchmarks/screen-agent/run.mjs --label "before"
 | `--headed` | off | Shows the browser window |
 | `--no-record` | off | Leaves `results.md` alone |
 
-It needs Node 22.12 or later, the `claude` command line tool signed in (or `ANTHROPIC_API_KEY`, which also turns on
-`--bare`) and Playwright's Chromium (`npx playwright install chromium`, or `PW_CHROMIUM=/path/to/chrome`). It checks
-that Claude Code can answer before the first run and stops if it can't. Each run's tool calls (`calls.jsonl`), the
-transcript, a screenshot of the screen at the end and `metrics.json` go to `runs/`, which git ignores.
+It needs Node 22.12 or later, the `claude` command line tool and a way for it to sign in. Each agent gets a fresh config
+folder, so a claude.ai sign-in kept in the macOS Keychain doesn't reach it: run `claude setup-token` once and set
+`CLAUDE_CODE_OAUTH_TOKEN` to the token it prints, or set `ANTHROPIC_API_KEY`, which also turns on `--bare`. It also
+needs Playwright's Chromium (`npx playwright install chromium`, or `PW_CHROMIUM=/path/to/chrome`). It checks that Claude
+Code can answer before the first run and stops if it can't. Each run's tool calls (`calls.jsonl`), the transcript, a
+screenshot of the screen at the end and `metrics.json` go to `runs/`, which git ignores.
 
 ### An agent the harness doesn't start
 

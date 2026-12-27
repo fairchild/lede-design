@@ -53,6 +53,13 @@ export const WORKSPACE_STATS: Array<{ title: string; figure: string; summary: st
   { title: 'Reviews', figure: '7', summary: '2 are older than a week.', status: { tone: 'caution', label: 'Slowing' } },
 ];
 
+/** Each week since September, the last being the one before the demo's today. */
+export const WORKSPACE_FINISHED = [
+  { label: 'Sep 7', value: 2 }, { label: 'Sep 14', value: 3 }, { label: 'Sep 21', value: 2 }, { label: 'Sep 28', value: 4 },
+  { label: 'Oct 5', value: 3 }, { label: 'Oct 12', value: 5 }, { label: 'Oct 19', value: 4 }, { label: 'Oct 26', value: 6 },
+];
+export const WORKSPACE_FINISHED_SUMMARY = '6 last week, the most since September';
+
 export const WORKSPACE_PEOPLE = [
   { name: 'Ada Okafor', role: 'Design', projects: 4 },
   { name: 'Ben Lindqvist', role: 'Engineering', projects: 3 },

@@ -19,6 +19,8 @@ import { GlassBar, GlassToolbar } from '../registry/lede/glass-bar';
 import { SegmentedControl } from '../registry/lede/segmented-control';
 import { Switch } from '../registry/lede/switch';
 import { TextField } from '../registry/lede/text-field';
+import { Select } from '../registry/lede/select';
+import { RadioGroup } from '../registry/lede/radio-group';
 import { SearchField } from '../registry/lede/search-field';
 import { ThemeProvider } from '../registry/lede/theme-provider';
 
@@ -82,7 +84,7 @@ test('llms.txt opens with a Start here section, and each size it prints is the s
   const start = llms.slice(llms.indexOf('## Start here'), llms.indexOf('## Docs'));
   const kilobytes = (text: string) => Math.max(1, Math.round(Buffer.byteLength(text, 'utf8') / 1024));
   const sized = [...start.matchAll(/\]\(https:\/\/lede\.cloudcompute\.com(\/[^)]+)\) \((\d+) KB\)/g)];
-  expect(sized.map(([, path]) => path)).toEqual(['/overview.md', '/choose.md', '/layouts.md', '/blocks.md', '/reference/index.md', '/r/html.md', '/foundations.md', '/llms-full.txt']);
+  expect(sized.map(([, path]) => path)).toEqual(['/overview.md', '/choose.md', '/layouts.md', '/blocks.md', '/reference/index.md', '/r/artifacts.md', '/r/html.md', '/foundations.md', '/llms-full.txt']);
   for (const [, path, size] of sized) expect(`${path} ${kilobytes(await read(request, path))} KB`).toBe(`${path} ${size} KB`);
   // The range of the reference pages, from every one the build serves.
   const names = (JSON.parse(readFileSync('registry.json', 'utf8')) as { items: { name: string }[] }).items.map((item) => item.name);
@@ -116,7 +118,8 @@ test('Overview’s agent prompt pins this release, names every README install st
   const checks = [
     `Set up Lede ${version}`,
     `'@lede=${SITE}/r/v${version}/{name}.json'`,
-    'Client rendering only.',
+    'A server can\'t see the person\'s theme.',
+    'Some parts need a client file.',
     'Install from the registry URL.',
     `UI uses Lede ${version}.`,
     ...steps,
@@ -396,6 +399,16 @@ const TAKES: Record<string, { sentence: string; component: ComponentType<any>; r
     sentence: 'Switch also takes the attributes of `<span>`, such as `aria-describedby`.',
     component: Switch,
     renders: [{ props: { label: 'Wi-Fi' }, tag: 'span', has: 'role="switch"' }, { props: { 'aria-label': 'Wi-Fi' }, tag: 'span', has: 'role="switch"' }],
+  },
+  Select: {
+    sentence: 'Select also takes the attributes of `<select>`, such as `aria-describedby`.',
+    component: Select,
+    renders: [{ props: { label: 'Region', options: ['Oregon'] }, tag: 'select' }],
+  },
+  RadioGroup: {
+    sentence: 'RadioGroup also takes the attributes of `<fieldset>`, such as `className`.',
+    component: RadioGroup,
+    renders: [{ props: { label: 'Access', options: ['Only you'] }, tag: 'fieldset' }],
   },
   SearchField: {
     sentence: 'SearchField also takes the attributes of `<input>`, such as `aria-describedby`.',

@@ -1,0 +1,9 @@
+node_modules
+.next
+next-env.d.ts
+components/lede
+styles/lede
+test-results
+*.tsbuildinfo
+AGENTS.md
+CLAUDE.md

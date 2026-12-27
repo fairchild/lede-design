@@ -174,6 +174,25 @@ const MARKS_CODE = `import { AgentMark } from '@/components/lede/blocks/agent-ch
 // In a row's subtitle, or under a field: the old value, and who changed it ("the assistant" unless \`by\` says otherwise).
 <ListRow title="Team sync" subtitle={<AgentMark was="Tue 10 AM" />} value="Wed 2 PM" />`;
 
+const AGENTS_CODE = `import { AgentChanges, AgentGlyph, AgentMark } from '@/components/lede/blocks/agent-changes';
+
+// Each agent's own icon in place of the spark. The words still name it: the title, \`by\` and the notice's text.
+<AgentChanges icon={<CalendarIcon />} state="applied" title="3 invites answered by Scheduler" summary="Each one fits your working hours" changes={answers} />
+<ListRow title="Team sync" subtitle={<AgentMark by="Scheduler" icon={<CalendarIcon />} was="Tue 10 AM" />} value="Wed 2 PM" />
+
+// InboxFlow's notice takes a mark too, for an action an agent took through the flow's own callbacks.
+<InboxFlow notice={{ id, text: 'The assistant archived 14 messages.', icon: <AgentGlyph />, action: { label: 'Undo', onSelect: undo } }} … />`;
+
+/** A stand-in for a product's own agent icon. */
+function CalendarIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+      <rect x="2" y="3" width="12" height="11" rx="2" />
+      <path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" />
+    </svg>
+  );
+}
+
 const STATES: [AgentChangesState, string, string][] = [
   ['proposed', '2 meetings to move, from the assistant', 'To clear Thursday afternoon'],
   ['needs-you', 'The assistant wants to cancel Friday’s standup', 'It sends a note to 6 people, so it waits for you'],
@@ -257,6 +276,21 @@ export function AgentActions() {
             </ListGroup>
           </Live>
           <CodeExample label="Code for a changed-by mark" language="tsx" code={MARKS_CODE} />
+        </div>
+      </section>
+
+      <section aria-labelledby="aa-agents" className="docs-section">
+        <h2 id="aa-agents" className="text-title-3">More than one agent</h2>
+        <p className="docs-intro">A product with several agents gives each its own icon in place of the spark, and names it the same way every time. The icon is hidden from assistive tech, so the words carry who acted.</p>
+        <div className="docs-demo-col">
+          <Live>
+            <AgentChanges icon={<CalendarIcon />} state="applied" title="3 invites answered by Scheduler" summary="Each one fits your working hours" changes={[]} />
+            <ListGroup title="Next week" headingLevel={3}>
+              <ListRow title="Team sync" subtitle={<AgentMark by="Scheduler" icon={<CalendarIcon />} was="Tue 10 AM" />} value="Wed 2 PM" />
+              <ListRow title="Email digest" subtitle={<AgentMark was="Every message" />} value="Daily at 8 AM" />
+            </ListGroup>
+          </Live>
+          <CodeExample label="Code for more than one agent" language="tsx" code={AGENTS_CODE} />
         </div>
       </section>
 

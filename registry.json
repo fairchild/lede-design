@@ -263,6 +263,49 @@
       ]
     },
     {
+      "name": "select",
+      "type": "registry:component",
+      "title": "Select",
+      "description": "A labeled native `<select>` on Base UI Field, with option groups, a hint and an error.",
+      "meta": {
+        "stability": "experimental"
+      },
+      "dependencies": [
+        "@base-ui/react@^1.9.0"
+      ],
+      "registryDependencies": [
+        "@lede/lede-theme",
+        "@lede/lede-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/lede/select.tsx",
+          "type": "registry:component",
+          "target": "components/lede/select.tsx"
+        }
+      ]
+    },
+    {
+      "name": "radio-group",
+      "type": "registry:component",
+      "title": "RadioGroup",
+      "description": "A native `<fieldset>` of radio inputs, one to a row, each with room for a line that says what it means.",
+      "meta": {
+        "stability": "experimental"
+      },
+      "registryDependencies": [
+        "@lede/lede-theme",
+        "@lede/lede-utils"
+      ],
+      "files": [
+        {
+          "path": "registry/lede/radio-group.tsx",
+          "type": "registry:component",
+          "target": "components/lede/radio-group.tsx"
+        }
+      ]
+    },
+    {
       "name": "search-field",
       "type": "registry:component",
       "title": "SearchField",
@@ -398,6 +441,81 @@
       ],
       "dependencies": [
         "@base-ui/react@^1.9.0"
+      ]
+    },
+    {
+      "name": "dialog",
+      "type": "registry:component",
+      "title": "Dialog",
+      "description": "A modal for a short task, with a title, a body that scrolls and actions that stay in view. On a narrow screen it’s a sheet at the bottom.",
+      "meta": {
+        "stability": "experimental"
+      },
+      "dependencies": [
+        "@base-ui/react@^1.9.0"
+      ],
+      "registryDependencies": [
+        "@lede/lede-theme",
+        "@lede/lede-utils",
+        "@lede/button",
+        "@lede/theme-provider"
+      ],
+      "files": [
+        {
+          "path": "registry/lede/dialog.tsx",
+          "type": "registry:component",
+          "target": "components/lede/dialog.tsx"
+        }
+      ]
+    },
+    {
+      "name": "notice",
+      "type": "registry:component",
+      "title": "Notice",
+      "description": "One line in the page about what just happened, with an action such as Undo.",
+      "meta": {
+        "stability": "experimental"
+      },
+      "dependencies": [
+        "@react-aria/live-announcer@^3.5.1"
+      ],
+      "registryDependencies": [
+        "@lede/lede-theme",
+        "@lede/lede-utils",
+        "@lede/button"
+      ],
+      "files": [
+        {
+          "path": "registry/lede/notice.tsx",
+          "type": "registry:component",
+          "target": "components/lede/notice.tsx"
+        }
+      ]
+    },
+    {
+      "name": "toast",
+      "type": "registry:component",
+      "title": "ToastProvider",
+      "description": "Messages above the page for news with no place in it, shown with `useToast`.",
+      "meta": {
+        "stability": "experimental"
+      },
+      "dependencies": [
+        "@base-ui/react@^1.9.0"
+      ],
+      "registryDependencies": [
+        "@lede/lede-theme",
+        "@lede/lede-utils",
+        "@lede/button",
+        "@lede/notice",
+        "@lede/theme-provider"
+      ],
+      "files": [
+        {
+          "path": "registry/lede/toast.tsx",
+          "type": "registry:component",
+          "target": "components/lede/toast.tsx"
+        }
       ]
     },
     {
@@ -769,6 +887,45 @@
       ]
     },
     {
+      "name": "agent-plan",
+      "type": "registry:block",
+      "title": "AgentPlan, AgentQuestions",
+      "description": "What an agent means to do and how far it is, as a list of steps under a one-line count, and the questions it needs answered first, in one form with room for an answer it didn't offer.",
+      "meta": {
+        "stability": "experimental"
+      },
+      "registryDependencies": [
+        "@lede/lede-theme",
+        "@lede/lede-utils",
+        "@lede/agent-changes",
+        "@lede/button",
+        "@lede/checkbox",
+        "@lede/radio-group",
+        "@lede/status-text",
+        "@lede/text-field"
+      ],
+      "files": [
+        {
+          "path": "registry/lede/blocks/agent-plan.tsx",
+          "type": "registry:component",
+          "target": "components/lede/blocks/agent-plan.tsx"
+        },
+        {
+          "path": "registry/lede/blocks/agent-questions.tsx",
+          "type": "registry:component",
+          "target": "components/lede/blocks/agent-questions.tsx"
+        },
+        {
+          "path": "registry/lede/blocks/agent-frame.tsx",
+          "type": "registry:component",
+          "target": "components/lede/blocks/agent-frame.tsx"
+        }
+      ],
+      "categories": [
+        "blocks"
+      ]
+    },
+    {
       "name": "chat",
       "type": "registry:block",
       "title": "Chat",
@@ -782,7 +939,8 @@
         "@lede/avatar",
         "@lede/button",
         "@lede/code-block",
-        "@lede/status-text"
+        "@lede/status-text",
+        "@lede/theme-provider"
       ],
       "dependencies": [
         "@base-ui/react"
@@ -794,9 +952,131 @@
           "target": "components/lede/blocks/chat.tsx"
         },
         {
+          "path": "registry/lede/blocks/chat-props.ts",
+          "type": "registry:component",
+          "target": "components/lede/blocks/chat-props.ts"
+        },
+        {
+          "path": "registry/lede/blocks/chat-messages.ts",
+          "type": "registry:component",
+          "target": "components/lede/blocks/chat-messages.ts"
+        },
+        {
+          "path": "registry/lede/blocks/chat-labels.ts",
+          "type": "registry:component",
+          "target": "components/lede/blocks/chat-labels.ts"
+        },
+        {
+          "path": "registry/lede/blocks/chat-message.tsx",
+          "type": "registry:component",
+          "target": "components/lede/blocks/chat-message.tsx"
+        },
+        {
+          "path": "registry/lede/blocks/chat-steps.tsx",
+          "type": "registry:component",
+          "target": "components/lede/blocks/chat-steps.tsx"
+        },
+        {
+          "path": "registry/lede/blocks/chat-composer.tsx",
+          "type": "registry:component",
+          "target": "components/lede/blocks/chat-composer.tsx"
+        },
+        {
+          "path": "registry/lede/blocks/chat-keys.ts",
+          "type": "registry:component",
+          "target": "components/lede/blocks/chat-keys.ts"
+        },
+        {
           "path": "registry/lede/blocks/chat-markdown.tsx",
           "type": "registry:component",
           "target": "components/lede/blocks/chat-markdown.tsx"
+        },
+        {
+          "path": "registry/lede/blocks/chat-markdown-blocks.ts",
+          "type": "registry:component",
+          "target": "components/lede/blocks/chat-markdown-blocks.ts"
+        },
+        {
+          "path": "registry/lede/blocks/use-chat-scroll.ts",
+          "type": "registry:component",
+          "target": "components/lede/blocks/use-chat-scroll.ts"
+        },
+        {
+          "path": "registry/lede/blocks/use-chat-draft.ts",
+          "type": "registry:component",
+          "target": "components/lede/blocks/use-chat-draft.ts"
+        },
+        {
+          "path": "registry/lede/blocks/use-chat-focus.ts",
+          "type": "registry:component",
+          "target": "components/lede/blocks/use-chat-focus.ts"
+        },
+        {
+          "path": "registry/lede/blocks/use-chat-announcement.ts",
+          "type": "registry:component",
+          "target": "components/lede/blocks/use-chat-announcement.ts"
+        },
+        {
+          "path": "registry/lede/blocks/use-held-message.ts",
+          "type": "registry:component",
+          "target": "components/lede/blocks/use-held-message.ts"
+        },
+        {
+          "path": "registry/lede/blocks/use-reply-outcome.ts",
+          "type": "registry:component",
+          "target": "components/lede/blocks/use-reply-outcome.ts"
+        }
+      ],
+      "categories": [
+        "blocks"
+      ]
+    },
+    {
+      "name": "command-palette",
+      "type": "registry:block",
+      "title": "CommandPalette, CommandSearch",
+      "description": "Search over pages, records and commands in one ranked list, as a modal that \u2318K opens or a field in the page. Words match as they're typed, and results from a second search, such as one by meaning on your server, blend in.",
+      "meta": {
+        "stability": "experimental"
+      },
+      "registryDependencies": [
+        "@lede/lede-theme",
+        "@lede/lede-utils",
+        "@lede/theme-provider"
+      ],
+      "dependencies": [
+        "@base-ui/react@^1.9.0"
+      ],
+      "files": [
+        {
+          "path": "registry/lede/blocks/command-palette.tsx",
+          "type": "registry:component",
+          "target": "components/lede/blocks/command-palette.tsx"
+        },
+        {
+          "path": "registry/lede/blocks/command-search.tsx",
+          "type": "registry:component",
+          "target": "components/lede/blocks/command-search.tsx"
+        },
+        {
+          "path": "registry/lede/blocks/command-results.tsx",
+          "type": "registry:component",
+          "target": "components/lede/blocks/command-results.tsx"
+        },
+        {
+          "path": "registry/lede/blocks/use-command-results.ts",
+          "type": "registry:component",
+          "target": "components/lede/blocks/use-command-results.ts"
+        },
+        {
+          "path": "registry/lede/blocks/use-command-shortcut.ts",
+          "type": "registry:component",
+          "target": "components/lede/blocks/use-command-shortcut.ts"
+        },
+        {
+          "path": "registry/lede/blocks/search-rank.ts",
+          "type": "registry:component",
+          "target": "components/lede/blocks/search-rank.ts"
         }
       ],
       "categories": [
@@ -902,6 +1182,63 @@
         "@tanstack/react-table@^9.3.1",
         "@react-aria/live-announcer@^3.5.1",
         "@base-ui/react@^1.9.0"
+      ],
+      "categories": [
+        "blocks"
+      ]
+    },
+    {
+      "name": "filter-bar",
+      "type": "registry:block",
+      "title": "FilterBar",
+      "description": "A search field and a menu of checkboxes for each thing a table narrows by. It reads and writes DataTable's `view.filter`, and `filterRows` applies it for a table that has all its rows.",
+      "meta": {
+        "stability": "experimental"
+      },
+      "dependencies": [
+        "@base-ui/react@^1.9.0",
+        "@react-aria/live-announcer@^3.5.1"
+      ],
+      "registryDependencies": [
+        "@lede/lede-theme",
+        "@lede/lede-utils",
+        "@lede/button",
+        "@lede/data-table",
+        "@lede/search-field",
+        "@lede/selection-bar",
+        "@lede/theme-provider"
+      ],
+      "files": [
+        {
+          "path": "registry/lede/blocks/filter-bar.tsx",
+          "type": "registry:component",
+          "target": "components/lede/blocks/filter-bar.tsx"
+        }
+      ],
+      "categories": [
+        "blocks"
+      ]
+    },
+    {
+      "name": "trend-chart",
+      "type": "registry:block",
+      "title": "TrendChart",
+      "description": "One measure over time, as a line or columns from zero, under its takeaway. The plot reads a point at a time by pointer or arrow keys, and a table holds every number.",
+      "meta": {
+        "stability": "experimental"
+      },
+      "registryDependencies": [
+        "@lede/lede-theme",
+        "@lede/lede-utils",
+        "@lede/disclosure",
+        "@lede/table"
+      ],
+      "files": [
+        {
+          "path": "registry/lede/blocks/trend-chart.tsx",
+          "type": "registry:component",
+          "target": "components/lede/blocks/trend-chart.tsx"
+        }
       ],
       "categories": [
         "blocks"
@@ -1116,6 +1453,36 @@
           "path": "registry/lede/flows/profile.tsx",
           "type": "registry:component",
           "target": "components/lede/flows/profile.tsx"
+        }
+      ],
+      "categories": [
+        "flows"
+      ]
+    },
+    {
+      "name": "sign-in",
+      "type": "registry:block",
+      "title": "SignInFlow",
+      "description": "A hero flow for signing in with a password, a code sent by email or another account, in any mix. Fields fill from password managers, and a failure keeps the email and says what went wrong.",
+      "meta": {
+        "stability": "experimental"
+      },
+      "dependencies": [
+        "@react-aria/live-announcer@^3.5.1"
+      ],
+      "registryDependencies": [
+        "@lede/lede-theme",
+        "@lede/lede-utils",
+        "@lede/button",
+        "@lede/checkbox",
+        "@lede/page-header",
+        "@lede/text-field"
+      ],
+      "files": [
+        {
+          "path": "registry/lede/flows/sign-in.tsx",
+          "type": "registry:component",
+          "target": "components/lede/flows/sign-in.tsx"
         }
       ],
       "categories": [

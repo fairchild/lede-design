@@ -11,9 +11,12 @@
 @source not "../../benchmarks";
 @source not "../../scripts/design-system";
 @source not "../../scripts/llms";
+@source not "../../scripts/upgrade";
 @source not "../../tests";
 /* The smoke tests for a deployed site, which read it as a visitor does and add nothing to its CSS. */
 @source not "../../smoke";
+/* The custom elements for pages with no build step, which the site doesn't load. */
+@source not "../../elements";
 /* The icon pack, which the site doesn't use. */
 @source not "../../brand";
 @import "./lede.tokens.css";
@@ -46,10 +49,11 @@ html, body { margin: 0; background: var(--background-grouped); color: var(--fore
 @container style(--ld-contrast: high) {
   [data-theme$="-hc"] .docs-page-foot { border-top: 1px solid var(--input); }
 }
-@media (width >= 56.25em) { .docs-page-foot { display: none; } }
+@media (width >= 56.25em) { .docs-page-foot, .docs-search-top { display: none; } }
+.docs-search-top { margin-bottom: var(--space-4); }
 
 .docs-section { margin: 0 0 var(--space-8); }
-.docs-section > h2 { margin: 0 0 var(--space-1); overflow-wrap: break-word; }
+.docs-section > h2 { scroll-margin-top: var(--space-4); margin: 0 0 var(--space-1); overflow-wrap: break-word; }
 /* Overview's index of the site: each place's link, then one line on what it holds, in two columns where they fit. */
 .docs-index { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3) var(--space-6); grid-template-columns: repeat(auto-fill, minmax(min(var(--layout-summary-wide-min-width), 100%), 1fr)); font-size: var(--text-subheadline-size); line-height: var(--text-subheadline-line-height); color: var(--muted-foreground); }
 .docs-index > li { min-width: 0; overflow-wrap: anywhere; }
@@ -93,10 +97,15 @@ html, body { margin: 0; background: var(--background-grouped); color: var(--fore
 /* The Chat guide's live chat: Chat fills its parent, so the demo gives it a window's worth of height. */
 .docs-chat-demo { height: min(44rem, 80dvh); border-radius: var(--radius-xl); background: var(--background-grouped); box-shadow: inset 0 0 0 1px var(--border); }
 .docs-chat-preview { height: min(28rem, 70dvh); }
+.docs-command-demo { max-width: var(--layout-command-max-width); }
 .docs-buttons { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 /* The full demo: a header over the chat, which fills the rest of the window and scrolls inside itself. */
 .docs-chat-full { display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); height: 100dvh; }
-.docs-chat-full > .ld-page-header { width: 100%; max-width: var(--layout-message-max-width); box-sizing: border-box; margin: 0 auto; padding: var(--space-4) var(--space-4) 0; }
+.docs-chat-full > .ld-page-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-4); margin: 0; padding: var(--space-3) var(--space-4); border-bottom: var(--stroke-hairline) solid var(--border); }
+.docs-chat-full .ld-page-title { font-size: var(--text-headline-size); line-height: var(--text-headline-line-height); }
+.docs-chat-full .ld-chat-empty { align-content: center; min-height: 100%; }
+.docs-chat-full .ld-chat-content:has(> .ld-chat-empty) { height: 100%; }
+.docs-chat-welcome { display: grid; gap: var(--space-2); }
 .docs-page-demo { border: 0.5px solid var(--border); border-radius: var(--radius-lg); background: var(--background-grouped); }
 .docs-theme-panel { display: grid; gap: var(--space-4); padding: var(--space-4); border-radius: var(--radius-lg); }
 /* Code examples: one surface, the Disclosure's card, so a syntax color is measured against one background. */

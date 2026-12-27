@@ -1,3 +1,5 @@
+'use client';
+
 import * as React from 'react';
 import { createStateStore, type InferActionParams, type Spec, type StateStore } from '@json-render/core';
 import { JSONUIProvider, Renderer, type ComponentRenderer } from '@json-render/react';

@@ -2,7 +2,7 @@ import { renderToString } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
 import { JSONUIProvider, Renderer, type ComponentRenderer } from '@json-render/react';
 import { SpecView, specStore } from '@/components/lede/json-render/spec-view';
-import { catalog, functions, prompt, promptFixes, rules } from '@/components/lede/json-render/catalog';
+import { catalog, functions, promptFixes, rules } from '@/components/lede/json-render/catalog';
 import { registry } from '@/components/lede/json-render/registry';
 import { check } from '@/components/lede/json-render/check';
 import { fit } from '@/components/lede/json-render/catalog-fit';
@@ -219,13 +219,11 @@ test('the prompt names only this catalog’s components and actions in its examp
   expect(text).toContain('its binding is an array');
 });
 
-test('catalog.prompt is Lede’s prompt in the mode asked for, and the deprecated prompt() gives the same text', () => {
+test('catalog.prompt is Lede’s prompt in the mode asked for', () => {
   const inline = catalog.prompt({ mode: 'inline' });
   expect(inline).toContain(promptFixes[0][1]);
   expect(inline).toContain('its binding is an array');
   expect(inline).not.toBe(catalog.prompt({ mode: 'standalone' }));
-  expect(prompt()).toBe(inline);
-  expect(prompt({ mode: 'standalone', system: 'Hi.' })).toBe(catalog.prompt({ mode: 'standalone', system: 'Hi.' }));
   // A rule of the app's own comes after Lede's.
   const own = catalog.prompt({ mode: 'inline', customRules: ['Answer in French.'] });
   expect(own.indexOf('Answer in French.')).toBeGreaterThan(own.indexOf('its binding is an array'));

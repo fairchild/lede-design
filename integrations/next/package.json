@@ -1,0 +1,36 @@
+{
+  "name": "lede-next",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lede": "node scripts/install-lede.mjs",
+    "dev": "npm run lede && next dev",
+    "build": "npm run lede && tsc --noEmit && next build",
+    "test": "playwright test"
+  },
+  "dependencies": {
+    "@base-ui/react": "1.9.0",
+    "@react-aria/interactions": "3.28.1",
+    "@react-aria/live-announcer": "3.5.1",
+    "@tanstack/react-table": "9.3.1",
+    "next": "16.5.3",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@playwright/test": "1.64.1",
+    "@tailwindcss/postcss": "4.3.3",
+    "@types/node": "22.18.0",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "tailwindcss": "4.3.3",
+    "typescript": "5.9.3"
+  },
+  "overrides": {
+    "playwright-core": "1.64.1"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

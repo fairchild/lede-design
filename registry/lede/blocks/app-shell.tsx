@@ -1,3 +1,5 @@
+'use client';
+
 import * as React from 'react';
 import { GlassBar } from '../glass-bar';
 import { useLinkComponent } from '../link';
@@ -21,6 +23,8 @@ export interface AppShellProps {
   current: string;
   /** Accessible name of the primary navigation. Default `'Primary'`. */
   navLabel?: string;
+  /** Extra sidebar content between the brand and the nav, on wide screens only, such as a CommandButton that opens search. */
+  sidebarHeader?: React.ReactNode;
   /** Extra sidebar content under the nav, on wide screens only, such as a footer link. */
   sidebarFooter?: React.ReactNode;
   /** The `<main>`'s id, which the skip link targets. Default `'main'`; give each shell its own when a page has two. */
@@ -46,6 +50,7 @@ export function AppShell(props: AppShellProps) {
       <a className="ld-skip" href={`#${mainId}`}>{l.skipToContent}</a>
       <nav className="ld-shell-sidebar" aria-label={label}>
         <div className="ld-shell-brand">{props.brand}</div>
+        {props.sidebarHeader ?? null}
         <ul className="ld-shell-nav">
           {props.nav.map((it) => (
             <li key={it.value}>

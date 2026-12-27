@@ -1,5 +1,107 @@
 # Changelog
 
+## 0.11.0
+
+Custom elements for pages with no build step, search with a ⌘K palette, Select, RadioGroup, Dialog, Notice and toasts,
+Next.js support, agent plans and questions, a filter bar, a sign-in screen, a trend chart, and an upgrade command that
+keeps your edits. Chat is steadier, and corners are round again on pages with no build step. The registry for this
+release is `https://lede.cloudcompute.com/r/v0.11.0/{name}.json`.
+
+### Upgrading
+
+- Call `catalog.prompt({ mode: 'standalone' })` or `catalog.prompt({ mode: 'inline' })` where you called json-render's
+  `prompt()`.
+- Take `noun` out of `useDataTable`'s options. `DataTable` still needs it.
+
+### Added
+
+- **Custom elements for pages with no build step** (experimental): `lede-elements.js` adds `<ld-page>`, `<ld-list>`,
+  `<ld-row>`, `<ld-menu>`, `<ld-switch>`, `<ld-segmented>`, `<ld-disclosure>`, `<ld-alert-dialog>` and
+  `<ld-text-field>`, which look and read like the React components and need no React. A page such as a Claude artifact
+  loads about 20 KB of script for them, in place of 800 KB. The controls inside are native, so they submit and reset with a
+  form and their `change` events bubble. `artifacts.md` is a short guide to them, and `/integrations` has lines to paste
+  into your instructions for Claude. `DataTable`, `Chat`, `CommandPalette` and the flows still need `lede.js`.
+- **A switch that works without a script** on those pages: `lede.css` styles a native checkbox as Lede's Switch.
+- **CommandPalette and CommandSearch** (experimental, `@lede/command-palette`): one search over pages, records and
+  commands, in a modal that ⌘K or Ctrl K opens, or in a field in the page. Words in `items` match as they're typed, and
+  `search` asks a second search, such as one by meaning on your server. The two orders blend by rank, and the
+  highlighted result stays where it is when the second one answers. Results with `href` are links and those with
+  `onSelect` are commands. `CommandButton` is a trigger that shows the keys, and `rankItems` and `fuseRanks` do the
+  ranking alone, on a server too. A question such as "how do I change the accent color" finds what its telling words
+  name, and `fallback` offers somewhere to go when nothing matches. `/blocks/command-palette` has a live demo and the code. Three new tokens size it:
+  `layout-command-max-width`, `layout-command-max-height` and `layout-command-inset`.
+- **Select, RadioGroup, Dialog, Notice and ToastProvider** (all experimental). `@lede/select` is a labeled native
+  `<select>` with a placeholder, option groups, a hint and an error. `@lede/radio-group` is a native fieldset of radios
+  with a line under each option. `@lede/dialog` is a modal for a short task, with a body that scrolls and actions that
+  stay in view, and it's a sheet at the bottom of a narrow screen. `@lede/notice` is one line in the page with an action
+  such as Undo. `@lede/toast` shows messages above the page with `useToast`, and one with an action stays until it's
+  closed. Two new tokens: `layout-sheet-max-width` and `z-toast`.
+- **AgentPlan and AgentQuestions** (experimental, `@lede/agent-plan`). AgentPlan lists what an agent means to do and how
+  far it is, with a one-line count that's read as it changes. AgentQuestions asks what the agent needs to know in one
+  form, with nothing chosen for the person and room for an answer it didn't offer, then shows what was asked and said.
+- **FilterBar** (experimental, `@lede/filter-bar`). A search field and a menu of checkboxes for each thing a table narrows
+  by, over DataTable. What's chosen is `view.filter`, so a server gets it with the sort, and `filterRows` applies it to
+  rows the page already has. A filter's button says what it holds, and the number of rows found is read to screen
+  readers.
+- **SignInFlow** (experimental, `@lede/sign-in`): a screen for signing in with a password, a code sent by email or another
+  account, in any mix. Password managers and a phone's code suggestion fill it, and a failure keeps the email and is read
+  aloud. Daybook's is at `/app/sign-in`.
+- **TrendChart** (experimental, `@lede/trend-chart`): one measure over time, as a line or columns from zero, under its
+  takeaway. The plot reads a point at a time by pointer, touch or arrow keys, and a table holds every number. The left
+  bar layout's overview uses it. A new token, `size-chart`, is the plot's height.
+- **An upgrade that keeps your edits.** `npx lede-design@<version> upgrade` moves the Lede files in a project to that
+  release. It merges Lede's changes into each file you edited, marks the lines you both changed, and prints what to
+  change in your own code since the release you were on. `/r/upgrading.md` has the steps and every release's notes.
+- **Lede works in Next.js.** Every registry file that runs in the browser starts with `'use client'`, so the App Router
+  builds it from a server component. `ThemeScript`, first inside ThemeProvider, gives a dark or high contrast system its
+  theme before the page first paints. The README has the setup, and `integrations/next` is an app that CI builds and
+  tests.
+- **The agent skill asks for what's missing.** When Lede has no part for a screen, the agent builds it from what's
+  there, then offers once to request it, and files nothing without a yes.
+- **AppShell takes `sidebarHeader`**, content between the brand and the nav on wide screens, such as a CommandButton.
+- **The docs have search.** ⌘K or Ctrl K, or the Search button on every page, finds a page, a part by what it's for, or
+  a command such as "Use dark mode". It knows the names other libraries use, such as "tabs" for SegmentedControl and
+  "accordion" for Disclosure.
+- **An agent's own icon** ([#184](https://github.com/fairchild/lede-design/issues/184)): AgentChanges and AgentMark
+  take `icon` in place of the spark, for a product with more than one agent, and InboxFlow's notice takes `icon` for a
+  mark before its text, such as `<AgentGlyph />` when an agent archived the messages. Each is hidden from assistive
+  tech, so the words say who acted. /agent-actions shows them under *More than one agent*.
+
+### Changed
+
+- **Chat feels steadier.** Nothing moves when a reply ends, stops or closes its reasoning, and the view keeps following
+  a long reply on a phone. Markdown still arriving shows finished, with bold and code closed and a table held until its
+  columns are known (`ChatMarkdown` takes `streaming`). Editing a message sets the draft aside and brings it back, and a
+  canceled message returns to the composer. Escape in the conversation stops a reply, files can be pasted, and after a
+  tap the on-screen keyboard stays down. `ChatMessage`'s `actions` keeps its room when the list is empty. Copy stays on
+  earlier replies while a new one streams, and shows only on a message with text.
+- **The chat demo tells one story**: your week, a 1:1 to move with your say-so, old newsletters, an install guide and a
+  reply that loses its connection, with suggestions that follow the last answer. It opens in the composer, or on its
+  title on a touch screen. The Chat guide says how it's built. `@lede/chat` installs as small files, and its imports
+  stay on `blocks/chat`.
+- **Daybook's Work page shows 25 rows a page, not 50** ([#183](https://github.com/fairchild/lede-design/issues/183)).
+  At 50 rows a browser agent's snapshot of the page passed 30,000 characters, more than some agents read in one go; at
+  25 it is about half that. Only the demo changes: `DataTable`'s own page size is the app's choice, as before. The
+  benchmarks' READMEs say how to sign them in with `CLAUDE_CODE_OAUTH_TOKEN` where the keychain isn't reachable.
+
+### Removed
+
+- **json-render's `prompt()`**, deprecated in 0.9.0 and due out in 0.10.0
+  ([#182](https://github.com/fairchild/lede-design/issues/182)). Call `catalog.prompt({ mode })`, which gives the same
+  text.
+- **`useDataTable`'s `noun` option**, deprecated in 0.9.0 and due out in 0.10.0. The hook never read it. `DataTable`
+  still takes `noun`.
+
+### Fixed
+
+- **Chat on a phone**: a tool call that asks no longer runs past the window's edge. A file's name in the person's bubble
+  has the contrast its text needs, “This reply failed.” leaves once a retry succeeds, Stop no longer sends a draft, and
+  taking a file off keeps focus in the composer.
+- **Chat's Copy says “Copied” only when it copied**, where it said so even when the browser refused.
+- **Corners are round on pages with no build step.** `lede.css` in 0.9.0 and 0.10.0 had three closing braces too many,
+  so a browser dropped the rule after them, the one that sets `--radius-xl` to `--radius-xs`, and buttons, fields and
+  cards had square corners. Apps that install Lede from the registry weren't affected.
+
 ## 0.10.0
 
 Chat, a conversation block on the AI SDK's useChat() with a full-screen demo and the json-render chat built on it, a
@@ -77,6 +179,12 @@ the site. The registry for this release is `https://lede.cloudcompute.com/r/v0.9
 Agent actions (AgentChanges and AgentMark), Lede with no build step on npm and jsDelivr, flow callbacks as agent tools,
 a screen benchmark, and the 0.9.0 review fixes across tables, shells, flows and the registry host. The registry for this
 release is `https://lede.cloudcompute.com/r/v0.9.0/{name}.json`.
+
+### Upgrading
+
+- Pass `mode` to json-render's `catalog.prompt()`: `'inline'` for a chat, `'standalone'` for a spec alone. A call with no
+  options used to mean `'standalone'`, and no longer type-checks.
+- Read the catalog's members from `catalog` itself. `{ ...catalog }` is empty now.
 
 ### Added
 
@@ -276,6 +384,11 @@ and on production after the deploy. The registry for this release is
 Looks ship: a whole visual style over the same components, set with <ThemeProvider look>. Skeuomorphic, Neo-brutalist
 and Broadsheet come as @lede/look-* registry items and pass the same contrast, forced-colours and focus gates as Lede.
 The registry for this release is `https://lede.cloudcompute.com/r/v0.8.0/{name}.json`.
+
+### Upgrading
+
+- Rename any `--look-*` token you set or read. The table under [0.8.0 › Changed](https://github.com/fairchild/lede-design/blob/main/CHANGELOG.md#080) has each new
+  name.
 
 ### Added
 
@@ -669,6 +782,10 @@ The docs site has an Integrations page, linked from Overview. The registry for t
 
 SpecView lets a model's reply be a Lede screen, and `Table.Row` drops the `linked` prop deprecated in 0.4.0. The
 registry for this release is `https://lede.cloudcompute.com/r/v0.5.0/{name}.json`.
+
+### Upgrading
+
+- Delete `linked` from each `Table.Row`. A row that holds a `Table.RowLink` is linked on its own.
 
 ### Added
 

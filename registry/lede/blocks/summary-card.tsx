@@ -1,3 +1,5 @@
+'use client';
+
 import * as React from 'react';
 import { useLinkComponent } from '../link';
 import { cn } from '../cn';

@@ -21,11 +21,15 @@ Lede's site. A release's files never change.
 | {{LOOK_FILES}} | | A look: {{LOOKS}}. Load one after `lede.css` and set `data-look` beside `data-theme`. |
 | `react.js`, `react-dom.js` | {{SIZE_REACT}} | React {{REACT_VERSION}}'s production builds, assigning `window.React` and `window.ReactDOM`. |
 | `lede.js` | {{SIZE_JS}} | Every component, block and flow as `window.Lede`, on that React. |
+| `lede-elements.js` | {{SIZE_ELEMENTS}} | Everyday controls as custom elements, such as `<ld-switch>`, with no React. |
 | `lede-copy.js` | {{SIZE_COPY}} | Copy buttons on CodeBlock markup, with no React. `lede.js` does the same. |
+| `artifacts.md` | {{SIZE_ARTIFACTS}} | The short guide to a page made of those elements. |
 | `html.md` | | This file: how to build a page, the rules, and each component's markup. |
 
-Most pages need only `lede.css` and the markup below. Add the three scripts when the page needs a
-component to work, such as a switch that toggles or a flow with its screens.
+Start with `artifacts.md`, which is enough for most pages: `lede.css`, and `lede-elements.js` for switches, lists,
+disclosures, dialogs and fields that work. Come here for a component it doesn't cover: its markup alone needs only
+`lede.css`. Add the three React scripts when the page needs one of these components live, such as a DataTable, a chat or
+a flow with its screens.
 
 ## A page
 
@@ -87,7 +91,8 @@ dark and contrast settings:
 
 ## Live components
 
-Load the scripts in this order, after the stylesheet, and mount inside the `ld-theme` element:
+For a switch, a list, a disclosure, a dialog or a field, `lede-elements.js` does it with less, as `artifacts.md` shows.
+For any other component, load the scripts in this order, after the stylesheet, and mount inside the `ld-theme` element:
 
 ```html
 <div class="ld-theme" data-surface="grouped"><div id="app"></div></div>
@@ -151,7 +156,7 @@ blocks and components. Then a layout block (AppShell, WorkbenchShell) and the bl
 
 The markup is what each component renders before its script runs. A control that changes, such as a Switch, a
 SegmentedControl or a Disclosure, works and is named for a screen reader only once it's mounted from `lede.js`; its
-markup alone shows how it looks. Each component's ids start with its name, so markup from several components can share
+markup alone shows how it looks. `lede-elements.js` has a working element for each of those three. Each component's ids start with its name, so markup from several components can share
 a page. To use one component's markup twice, change the second copy's ids and the attributes that point to them, such
 as `aria-labelledby` and `for`.
 

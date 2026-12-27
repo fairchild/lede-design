@@ -35,6 +35,7 @@ export function SettingsPage() {
           rows: [
             { id: 'sync', title: 'Sync across devices', toggle: { checked: sync, onCheckedChange: (on) => dispatch({ type: 'sync', on }) } },
             { id: 'onboarding', title: 'Replay onboarding', href: '/app/welcome' },
+            { id: 'sign-in', title: 'See the sign-in screen', href: '/app/sign-in' },
           ],
         },
       ]}

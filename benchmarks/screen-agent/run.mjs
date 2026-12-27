@@ -89,7 +89,7 @@ if (args.agent === 'claude') {
     reply = JSON.parse(check.stdout);
   } catch {}
   if (!reply || reply.is_error) {
-    console.error(`Claude Code can't run here: ${reply?.result ?? check.stderr ?? check.stdout}\nSet ANTHROPIC_API_KEY, or drive the runs with --agent external (README.md).`);
+    console.error(`Claude Code can't run here: ${reply?.result ?? check.stderr ?? check.stdout}\nEach agent gets a fresh config folder, so a claude.ai sign-in kept in the macOS Keychain doesn't reach it. Set CLAUDE_CODE_OAUTH_TOKEN (from \`claude setup-token\`) or ANTHROPIC_API_KEY, or drive the runs with --agent external (README.md).`);
     process.exit(1);
   }
 }

@@ -1,3 +1,5 @@
+'use client';
+
 import * as React from 'react';
 import { flushSync } from 'react-dom';
 import { Menu } from '@base-ui/react/menu';
@@ -20,7 +22,7 @@ import {
 export type BulkAction = Omit<SelectionAction, 'onSelect'> & { onSelect: (selection: Selection) => void };
 
 export type DataTableProps<Row> = TableLabel &
-  Omit<DataTableOptions<Row>, 'noun'> & {
+  DataTableOptions<Row> & {
     /** What a row is, singular and plural, for counts, the empty state and checkbox names. */
     noun: Noun;
     bulkActions?: BulkAction[];

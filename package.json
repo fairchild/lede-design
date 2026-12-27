@@ -1,7 +1,7 @@
 {
   "name": "lede-design",
   "private": true,
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Summary first, depth on request. A content-first design system for React, shipped as a shadcn registry.",
   "license": "MIT",
   "homepage": "https://lede.cloudcompute.com/",
@@ -67,13 +67,14 @@
     "tailwindcss": "4.3.3",
     "turndown": "7.2.5",
     "typescript": "5.9.3",
-    "vite": "8.3.4",
+    "vite": "8.3.8",
     "wrangler": "4.156.2",
     "yaml": "2.9.1",
     "zod": "4.6.7"
   },
   "overrides": {
     "minimatch": "^11.0.8",
-    "cross-spawn": "^7.1.2"
+    "cross-spawn": "^7.1.2",
+    "ws": "^8.22.3"
   }
 }
